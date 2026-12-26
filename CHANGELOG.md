@@ -1,12 +1,16 @@
 # Versions
 
-The current version number is at the bottom of the site. With every update, add a version at the top of this list and change the number at the bottom of `index.html` to match.
+The current version number is at the bottom of the site. With every update, add a version at the top of this list and change the number at the bottom of `index.html` to match. Also change the two `?v=` numbers near the top of `index.html`, so browsers load the new styles and script right away.
 
 Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2.0).
 
 The code after each date is the commit for that version.
 
-## 2.1 (December 25, 2026)
+## 2.2 (December 25, 2026)
+
+- Fixed: returning visitors could see the new page with the old styles, so pictures ran off the screen.
+
+## 2.1 (December 25, 2026, `c424ece`)
 
 - Screenshots of the Command Center dashboard and shift report in the first project.
 
