@@ -111,12 +111,12 @@ function globes() {
    The second set is a closer crop for small screens. */
 const screen = $("screen"), dash = $("view-dash"), report = $("view-report"), deck = $("deck");
 const views = [
-  { img: dash, at: [0, 0, 1918], note: "The live dashboard. It refreshes every 4 seconds and tracks nine performance indicators." },
-  { img: dash, at: [624, 36, 452], near: [640, 44, 330], note: "The most urgent chutes, ranked so the worst problem is first." },
-  { img: dash, at: [467, 262, 941], near: [474, 270, 402], note: "One card for each problem chute: how long it has been a problem, its priority and how many packages are waiting to drop." },
-  { img: dash, at: [1024, 408, 894], near: [1358, 455, 560], note: "A rule-based forecast for the next 15 minutes, with a warning for the next chute likely to back up." },
-  { img: report, at: [0, 0, 1917], note: "The shift report: trends, clear times and problems by hour." },
-  { img: report, at: [1181, 340, 736], near: [1184, 366, 600], note: "How long chutes took to get cleared. In this sample shift, 22 of 42 were cleared within 5 minutes." }
+  { img: dash, at: [0, 0, 1918], note: "Live dashboard. Refreshes every 4 seconds and tracks nine indicators." },
+  { img: dash, at: [624, 36, 452], near: [640, 44, 330], note: "Most urgent chutes, worst first." },
+  { img: dash, at: [467, 262, 941], near: [474, 270, 402], note: "Every problem chute, with its age, priority and packages waiting to drop." },
+  { img: dash, at: [1024, 408, 894], near: [1358, 455, 560], note: "Rule-based 15-minute forecast, with a warning for the next chute likely to back up." },
+  { img: report, at: [0, 0, 1917], note: "Shift report, with trends, clear times and problems by hour." },
+  { img: report, at: [1181, 340, 736], near: [1184, 366, 600], note: "Time to clear. In this sample shift, 22 of 42 chutes were cleared within 5 minutes." }
 ];
 const viewTabs = [...$("views").children];
 let view = 0;
@@ -168,33 +168,30 @@ function scrolled() { moving = 0; mark(); land(); light(); root.classList.toggle
 for (const type of ["scroll", "resize"]) addEventListener(type, () => { moving = moving || requestAnimationFrame(scrolled); }, { passive: true });
 scrolled();
 
-/* ---------- Panels catch the light from the pointer ---------- */
-if (mouse.matches) addEventListener("pointermove", e => {
-  const lit = e.target.closest?.(".lit, .file, .seal, .explorer");
-  if (!lit) return;
+/* ---------- The certification case catches the light near the pointer ---------- */
+const lit = document.querySelector(".lit");
+if (mouse.matches) lit.addEventListener("pointermove", e => {
   const r = lit.getBoundingClientRect();
   lit.style.setProperty("--x", e.clientX - r.left + "px");
   lit.style.setProperty("--y", e.clientY - r.top + "px");
 }, { passive: true });
 
-/* ---------- Test squares, counters and reveals ---------- */
+/* ---------- One square for each of the 183 tests ---------- */
 $("cells").append(...Array.from({ length: 183 }, (_, i) => { const e = document.createElement("i"); e.style.animationDelay = (i * 7 + i * 37 % 90) + "ms"; return e; }));
 if (!calm.matches) {
-  const reveal = new IntersectionObserver(all => all.forEach(e => {
-    if (!e.isIntersecting && e.boundingClientRect.top > 0) return;
-    reveal.unobserve(e.target);
-    e.target.classList.add("shown");
-    for (const n of $$("[data-count]", e.target)) count(n);
-  }), { rootMargin: "0px 0px -12% 0px" });
-  const count = n => {
-    const end = parseInt(n.textContent), rest = n.textContent.replace(/^\d+/, ""), start = performance.now();
-    const step = now => { const p = Math.min(1, (now - start) / 1100); n.textContent = Math.round(end * (1 - (1 - p) ** 3)) + rest; if (p < 1) requestAnimationFrame(step); };
-    step(start);
-  };
-  for (const e of $$(".sec > .top, .pane, .file, .files, .explorer, .numbers, .skillbox, .log > li, .registry, .contact")) if (e.getBoundingClientRect().top > innerHeight) { e.classList.add("wait"); reveal.observe(e); }
-  /* Diagrams only move while they are on the screen */
-  const live = new IntersectionObserver(all => all.forEach(e => e.target.classList.toggle("live", e.isIntersecting)));
-  for (const e of $$(".seq, .lanes, .path, .track, .console, .hero")) live.observe(e);
+  const box = document.querySelector(".tests"), n = box.querySelector("[data-count]"), end = +n.textContent;
+  if (box.getBoundingClientRect().top > innerHeight) {
+    box.classList.add("wait");
+    near(box, () => {
+      box.classList.add("shown");
+      const start = performance.now();
+      const step = now => { const p = Math.max(0, Math.min(1, (now - start) / 1100)); n.textContent = Math.round(end * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(step); };
+      step(start);
+    }, "0px 0px -12% 0px");
+  }
+  /* The diagram only moves while it is on the screen */
+  const seq = document.querySelector(".seq");
+  new IntersectionObserver(all => seq.classList.toggle("live", all.at(-1).isIntersecting)).observe(seq);
 }
 
 /* ---------- CloudTrail events ---------- */
@@ -242,40 +239,18 @@ soon(async () => {
   if (location.hash && !moved) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
 });
 
-/* ---------- Certificate patterns ---------- */
-near($("seal"), async () => {
-  const { createRosette } = await load("rosette"), rows = $$(".certs li"), canvas = $("seal").firstElementChild, big = createRosette(canvas, 0, 36);
-  const again = animate(canvas, time => big.draw(time, still()));
-  let now = 0;
-  const show = i => {
-    if (i === now) return;
-    now = i; big.show(i);
-    $("seal").querySelector("b").textContent = rows[i].querySelector("h3").textContent;
-    $("seal").querySelector("span").textContent = rows[i].querySelector(".by").textContent;
-    rows.forEach((r, n) => r.classList.toggle("on", n === i));
-    again();
-  };
-  rows[0].classList.add("on");
-  rows.forEach((r, i) => {
-    const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); r.prepend(c);
-    createRosette(c, i, 9).draw(0, true);
-    for (const type of ["pointerenter", "focusin"]) r.addEventListener(type, () => show(i));
-  });
-  new ResizeObserver(again).observe(canvas);
-});
-
 /* ---------- Terminal: one in the overview, one that opens from anywhere ---------- */
 let drawer = null, opener = null;
-$("term-pane").hidden = false;
-soon(async () => $("term-here").append((await load("terminal")).createTerminal({ play }).el));
-async function talk(first) {
+$("term-here").hidden = false;
+soon(async () => $("term-here").append((await load("terminal")).createTerminal({ play, first: "help" }).el));
+async function talk() {
   if (!drawer) {
     const { createTerminal } = await load("terminal");
     drawer = document.createElement("section");
     drawer.className = "drawer"; drawer.id = "drawer"; drawer.hidden = true;
     drawer.setAttribute("role", "dialog"); drawer.setAttribute("aria-label", "Terminal");
     const top = document.createElement("div"), x = document.createElement("button");
-    top.className = "drawer-top"; top.innerHTML = "<span>Terminal</span><small><kbd>Ctrl</kbd> + <kbd>`</kbd> opens and closes it</small>";
+    top.className = "drawer-top"; top.textContent = "Terminal";
     x.type = "button"; x.className = "round"; x.setAttribute("aria-label", "Close terminal"); x.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-close"/></svg>'; x.onclick = hush;
     top.append(x);
     drawer.term = createTerminal({ play, close: hush, move: hash => (hash === "#home" ? root : document.querySelector(hash)).scrollIntoView() });
@@ -286,12 +261,10 @@ async function talk(first) {
   if (drawer.hidden) { opener = document.activeElement; drawer.hidden = false; root.classList.add("termed"); play("open"); unfold(false); }
   /* On touch screens the keyboard would cover the page, so wait for a tap */
   (mouse.matches ? drawer.term.input : drawer.querySelector("button")).focus({ preventScroll: true });
-  if (first) drawer.term.run(first);
 }
 function hush() { drawer.hidden = true; root.classList.remove("termed"); play("close"); (opener?.isConnected && opener !== document.body ? opener : $("open-term")).focus({ preventScroll: true }); }
 $("open-term").title = "Terminal (Ctrl + `)";
 $("open-term").onclick = () => drawer && !drawer.hidden ? hush() : talk();
-$("prompt-open").onclick = () => talk("help");
 addEventListener("keydown", e => {
   if (e.ctrlKey && (e.key === "`" || e.code === "Backquote")) { e.preventDefault(); drawer && !drawer.hidden ? hush() : talk(); }
   else if (e.key === "Escape" && nav.classList.contains("open")) { unfold(false); menu.focus(); }

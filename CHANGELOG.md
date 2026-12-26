@@ -6,7 +6,19 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 5.0 (December 26, 2026)
+## 5.1 (December 26, 2026)
+
+- Certifications show the official badges from CompTIA, the Linux Professional Institute and PeopleCert in one gallery. The Verify links are the same. The animated line patterns are gone.
+- Education is its own section, with the WGU logo and the degree up front.
+- Rewrote the text to be shorter and plainer. Removed the introductions under headings, the status label, the interface captions and the notes about how things work.
+- Section headings are smaller. Most boxes, pills, gradients and glows are gone.
+- Projects start with a list, and each case file has its own layout.
+- The overview is a table of where I did each kind of work, next to the terminal.
+- Experience is written in full sentences from my résumé.
+- Skill cards say what I did with each skill, not what the skill is.
+- Contact is on the left, with the globe rising on the right.
+
+## 5.0 (December 26, 2026, `f691391`)
 
 - Full redesign as a cyber operations command center: near-black background, emerald and cyan light, one design system for every section.
 - The first screen has a live 3D globe with a real world map, network connections, orbits and a radar sweep. Drag it to turn it. The traffic is simulated, and the page says so.

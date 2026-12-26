@@ -11,16 +11,16 @@ const row = (left, ...right) => make("p", "row", make("span", "", left), make("s
 const note = t => make("p", "faint", t);
 const head = t => make("p", "strong", t);
 
-const jobs = () => $$(".log > li").map(li => ({ when: say($(".when b", li)), role: say($("h3", li)), firm: say($(".firm", li)), did: $$(".did dt", li).map(say) }));
+const jobs = () => $$(".log > li").map(li => ({ when: say($(".when b", li)), role: say($("h3", li)), did: $$(".did li", li).map(say) }));
 const areas = () => $$("#skill-list > li").map(li => ({ name: say($("h3", li)), list: $$("ul li", li).map(say) }));
 const files = () => $$(".files a").map(a => ({ id: a.hash, name: say($("b", a)), kind: say($("span", a)) }));
 const same = (a, b) => a.toLowerCase().replace(/[^a-z0-9+]/g, "").includes(b.toLowerCase().replace(/[^a-z0-9+]/g, ""));
 
 /* go: where the page moves to when the command runs in the pop-up terminal */
 const commands = {
-  help: { about: "List every command", run: t => [...Object.entries(commands).filter(([, c]) => c.about).map(([n, c]) => row(t.button(n), c.about)), note("Tab completes a command. The up and down arrows bring back earlier ones.")] },
-  whoami: { about: "Who this site belongs to", run: () => [head(say(".hero .name")), ...$$(".hero .say").map(e => make("p", "", say(e))), note(say(".status"))] },
-  about: { about: "A short introduction", go: "#home", run: () => [make("p", "", say(".summary")), make("p", "", say(".roles")), make("p", "", say("#contact .contact > p").split(". ").pop())] },
+  help: { about: "List every command", run: t => [...Object.entries(commands).filter(([, c]) => c.about).map(([n, c]) => { const r = row(t.button(n), c.about); r.classList.add("slim"); return r; }), note("Tab completes a command. The up and down arrows bring back earlier ones.")] },
+  whoami: { about: "Who this site belongs to", run: () => [head(say(".brand")), make("p", "", say("h1 span"))] },
+  about: { about: "A short introduction", go: "#home", run: () => [make("p", "", say(".summary")), make("p", "", say("#contact .contact > p").split(". ").pop())] },
   skills: { about: "Skills by area. Try: skills networking", go: "#skills", run: (t, arg) => {
     const all = areas(), hit = arg && all.find(a => same(a.name, arg));
     if (hit) return [head(hit.name), ...hit.list.map(s => make("p", "item", s))];
@@ -30,16 +30,16 @@ const commands = {
   } },
   projects: { about: "All projects. Try: projects 2", go: "#projects", run: (t, arg) => {
     const all = files();
-    if (!arg) return [...all.map((f, i) => row(t.button("projects " + (i + 1), String(i + 1)), f.name, make("em", "", f.kind))), note("Pick a number to open a file.")];
+    if (!arg) return [...all.map((f, i) => row(t.button("projects " + (i + 1), String(i + 1)), f.name, make("em", "", f.kind)))];
     const f = all[arg - 1] || all.find(f => same(f.name + f.id, arg));
     if (!f) return [note(`There is no project "${arg}". There are ${all.length}.`), t.button("projects")];
     const at = $(f.id), parts = $$(".dossier > div", at);
     t.go = f.id;
-    return [head(f.name), note(say($(".tag", at))), ...(parts.length ? parts.map(d => row(say($("dt", d)), say($("dd", d)))) : [make("p", "", say($(".lead", at))), ...$$(".numbers > div", at).map(d => row(say($("dt", d)), say($("dd", d))))])];
+    return [head(f.name), note(say($(".tag", at))), ...$$(".lead", at).map(p => make("p", "", say(p))), ...parts.map(d => row(say($("dt", d)), say($("dd", d))))];
   } },
-  experience: { about: "Work history", go: "#experience", run: () => [...jobs().flatMap(j => [row(j.when, make("b", "", j.role), make("em", "", j.firm)), row("", j.did.join(", "))]), note(say("#experience .top p").split(". ")[1] + ".")] },
-  education: { about: "Degrees", go: "#education", run: () => $$("#education article").map(a => row(say($(".tag", a)), make("b", "", say($("h3", a))), make("em", "", say($("h3 + p", a))))) },
-  certs: { about: "Certifications, with links to verify them", go: "#certifications", run: () => $$(".certs li").map(li => row(say($(".by", li)), make("b", "", say($("h3", li))), ...($("a", li) ? [outside($("a", li), "Verify " + say($("h3", li)))] : []))) },
+  experience: { about: "Work history", go: "#experience", run: () => [note(say(".firm")), ...jobs().flatMap(j => [row(j.when, make("b", "", j.role)), ...j.did.map(d => make("p", "item", d))])] },
+  education: { about: "Degrees", go: "#education", run: () => [note($(".wgu img").alt), ...$$("#education article").flatMap(a => [head(say($("h3", a))), make("p", "", say($(".tag", a)))])] },
+  certs: { about: "Certifications, with links to verify them", go: "#certifications", run: () => $$(".certs li").map(li => { const a = $("a", li), name = say($("h3", li)); return row(name, a ? Object.assign(outside(a, "Verify"), { ariaLabel: "Verify " + name }) : say($("p", li))); }) },
   resume: { about: "Download my résumé (PDF)", run: () => { const a = $("a[download]"); a.click(); return [make("p", "", "Downloading the résumé. If nothing happens, ", Object.assign(link(a.href, "use this link"), { download: "" }), ".")]; } },
   contact: { about: "How to reach me", go: "#contact", run: () => { const m = $(".mail"); return [row("Email", link(m.href, say(m))), ...$$("#contact .actions a[target]").map(a => row(say(a), outside(a, a.href.replace(/^https:\/\/(www\.)?|\/$/g, ""))))]; } },
   github: { about: "Open my GitHub", run: () => open("GitHub") },
@@ -60,8 +60,9 @@ function apart(a, b) {
   return r[b.length];
 }
 
-/* move(hash): scrolls the page. close(): closes the pop-up. Both are only given to the pop-up. */
-export function createTerminal({ move, close, play = () => {} } = {}) {
+/* move(hash): scrolls the page. close(): closes the pop-up. Both are only given to the pop-up.
+   first: a command to start with. It stays out of the history. */
+export function createTerminal({ move, close, first, play = () => {} } = {}) {
   const out = make("div", "out"), input = make("input"), ghost = make("span", "ghost"), caret = make("i", "caret"), tips = make("div", "tips");
   out.setAttribute("role", "log"); out.setAttribute("aria-label", "Terminal output"); out.tabIndex = 0;
   for (const [k, v] of Object.entries({ type: "text", "aria-label": "Type a command", autocomplete: "off", autocapitalize: "none", spellcheck: "false", enterkeyhint: "go", maxlength: "60" })) input.setAttribute(k, v);
@@ -76,13 +77,13 @@ export function createTerminal({ move, close, play = () => {} } = {}) {
     el, input, go: "",
     button(command, label = command) { const b = make("button", "cmd", label); b.type = "button"; b.dataset.run = command; if (label !== command) b.setAttribute("aria-label", command); return b; },
     clear() { out.replaceChildren(); },
-    run(typed) {
+    run(typed, quiet) {
       const text = typed.trim().replace(/\s+/g, " ");
       const echo = make("p", "echo", who(), " " + text);
       out.append(echo);
       input.value = ""; back = 0; draft = "";
       if (text) {
-        if (past.at(-1) !== text) past.push(text);
+        if (!quiet && past.at(-1) !== text) past.push(text);
         const [word, ...rest] = text.split(" "), key = word.toLowerCase(), name = Object.hasOwn(commands, key) ? key : Object.hasOwn(also, key) ? also[key] : "";
         if (["exit", "quit", "close"].includes(key) && close) return close();
         term.go = commands[name]?.go || "";
@@ -141,6 +142,6 @@ export function createTerminal({ move, close, play = () => {} } = {}) {
     else if (e.target.closest(".line")) input.focus({ preventScroll: true });
   });
   tips.append(...["help", "projects", "skills", "experience", "certs", "education", "contact", "resume"].map(c => term.button(c)));
-  out.append(make("p", "", "Hi. This terminal answers questions about my work."), note("Type a command and press Enter, or pick one below."));
+  if (first) term.run(first, true); else out.append(note("Type help for a list of commands."));
   return term;
 }

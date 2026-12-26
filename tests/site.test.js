@@ -45,20 +45,17 @@ function check(name, ok, info = "") {
       await page.waitForSelector(".board .leaf", { state: "attached" }); await page.waitForSelector("#term-here .term");
       const wide = await page.evaluate(() => {
         const bad = [...document.querySelectorAll("body *")].filter(e => {
-          if (e.closest(".screen, .skip, svg, .scene, .deck, details:not([open]) dl, nav:not(.open), .tips, .filter, .hide")) return false;
+          if (e.closest(".screen, .skip, svg, .scene, .deck, details:not([open]) dl, nav:not(.open), .tips, .filter, .views, .steps, .hide")) return false;
           const r = e.getBoundingClientRect();
           return r.width && (r.right > innerWidth + 1 || r.left < -1);
         }).map(e => e.tagName + "." + e.className);
         return [document.documentElement.scrollWidth - innerWidth, ...bad.slice(0, 4)];
       });
       check(`nothing runs off the screen at ${width}px`, wide.length === 1 && wide[0] <= 0, wide.length > 1 ? wide.join(" ") : "");
-      const hit = await page.$$eval(".certs li", all => all.filter(li => {
-        const link = li.querySelector("a"), text = document.createRange();
-        text.selectNodeContents(li.querySelector("h3"));
-        const a = text.getBoundingClientRect(), b = link?.getBoundingClientRect();
-        return a.right > li.getBoundingClientRect().right - 8 || (b && a.right > b.left && b.right > a.left && a.bottom > b.top + 12 && b.bottom > a.top);
-      }).map(li => li.querySelector("h3").textContent));
-      check(`certification names and Verify links stay apart at ${width}px`, !hit.length, hit.join());
+      /* All nine badges load, share one size, and sit inside the case with their text */
+      await page.evaluate(() => Promise.all([...document.querySelectorAll(".certs img, .wgu img")].map(i => { i.loading = "eager"; return i.decode(); })));
+      const badges = await page.$$eval(".certs li", all => all.map(li => { const q = li.querySelector("img").getBoundingClientRect(), r = li.getBoundingClientRect(), t = document.createRange(); t.selectNode(li.querySelector("h3").lastChild); const h = t.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height), h.right <= r.right + 1 && h.left >= r.left - 1 && h.top >= q.bottom]; }));
+      check(`nine badges of one size at ${width}px`, badges.length === 9 && new Set(badges.map(b => b[0] + "x" + b[1])).size === 1 && badges[0][0] === badges[0][1] && badges[0][0] >= 64 && badges.every(b => b[2]), badges[0].join());
       /* No two labels on the skills map may touch */
       const touch = await page.evaluate(() => {
         const all = [...document.querySelectorAll(".board button")].filter(b => b.offsetParent).map(b => [b.textContent, b.getBoundingClientRect()]), bad = [];
@@ -73,8 +70,8 @@ function check(name, ok, info = "") {
   async function first() {
     for (const [width, height] of [[1366, 768], [1440, 900], [1920, 1080], [1280, 720], [1100, 768]]) {
       const page = await open({ viewport: { width, height } });
-      const low = await page.evaluate(() => Math.max(...[...document.querySelectorAll("h1, .roles, .hero .actions, .proof")].map(e => e.getBoundingClientRect().bottom)));
-      check(`role, buttons and qualifications fit the first screen at ${width}x${height}`, low <= height, Math.round(low));
+      const low = await page.evaluate(() => Math.max(...[...document.querySelectorAll("h1, .summary, .hero .actions, .proof")].map(e => e.getBoundingClientRect().bottom)));
+      check(`name, buttons and qualifications fit the first screen at ${width}x${height}`, low <= height, Math.round(low));
       await page.context().close();
     }
     const page = await open({ viewport: { width: 390, height: 844 } });
@@ -85,7 +82,7 @@ function check(name, ok, info = "") {
   async function menu() {
     const page = await open();
     await page.waitForSelector("#skillbox.ready", { state: "attached" });
-    for (const id of ["projects", "skills", "experience", "certifications", "contact", "home"]) {
+    for (const id of ["projects", "skills", "experience", "certifications", "education", "contact", "home"]) {
       await page.click(`#nav a[href="#${id}"]`);
       const there = await until(page, id => {
         const top = (id === "home" ? document.getElementById(id) : document.querySelector(`#${id} h2`)).getBoundingClientRect().top;
@@ -103,8 +100,11 @@ function check(name, ok, info = "") {
     check("outside links open in a new tab and say so", !out.length, out.join());
     const verify = await page.$$eval(".certs a", a => a.map(x => x.href));
     check("seven different Verify links", verify.length === 7 && new Set(verify).size === 7 && verify.every(v => /^https:\/\/cp\.certmetrics\.com\/comptia\/en\/public\/verify\/credential\//i.test(v)));
-    const say = await page.evaluate(() => ({ cells: document.querySelectorAll("#cells i").length, tests: document.querySelector(".p-tests b").textContent, certs: document.querySelectorAll(".certs li").length, labs: document.querySelectorAll(".stack i").length }));
-    check("the overview numbers match the page", say.cells === 183 && say.certs === 9 && say.labs === 8, JSON.stringify(say));
+    const say = await page.evaluate(() => ({ cells: document.querySelectorAll("#cells i").length, tests: +document.querySelector(".tests b").textContent, certs: document.querySelectorAll(".certs li").length, proof: document.querySelector(".proof").textContent, cards: document.querySelectorAll(".matrix tbody tr").length }));
+    check("the numbers on the first screen match the page", say.cells === 183 && [183, 0].includes(say.tests) && say.certs === 9 && /Nine certifications/.test(say.proof) && /183/.test(say.proof), JSON.stringify(say));
+    const art = await page.$$eval(".certs img, .wgu img", i => i.map(x => x.getAttribute("src")));
+    check("each badge has its own file, stored with the site", new Set(art).size === 10 && art.every(a => /^badges\/[a-z0-9-]+\.(webp|svg)$/.test(a)));
+    check("only the seven CompTIA badges link to a record", await page.$$eval(".certs li", l => l.map(x => !!x.querySelector("a")).join()) === "true,true,true,true,true,true,true,false,false");
     await page.context().close();
   }
 
@@ -139,7 +139,7 @@ function check(name, ok, info = "") {
     const names = ["help", "whoami", "about", "skills", "projects", "experience", "education", "certs", "resume", "contact", "github", "linkedin", "clear"];
     const help = await type("help");
     check("help lists every command", names.every(n => help.includes(n)));
-    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "Technical problem solver."], ["about", "Cybersecurity graduate", "bilingual"], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Academic project"], ["experience", "Point of Contact", "Sep 2025", "not formal IT"], ["education", "Bachelor of Science", "Starts January 2027"], ["certs", "Security+", "ITIL 4 Foundation", "Verify CySA+"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
+    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "Technical problem solver."], ["about", "Amazon Air", "English and Spanish"], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Academic project"], ["experience", "Point of Contact", "Sep 2025", "Operations at Amazon Air"], ["education", "Western Governors University", "Bachelor of Science", "starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
       const answer = await type(command);
       check(`command "${command}"`, words.every(w => answer.includes(w)), words.every(w => answer.includes(w)) ? "" : answer.slice(0, 200));
     }
@@ -179,9 +179,7 @@ function check(name, ok, info = "") {
     check("Ctrl + ` opens it again", await page.isVisible("#drawer"));
     await type("exit");
     check('"exit" closes it', await page.isHidden("#drawer"));
-    await jump(page, "#home", 0); await page.waitForTimeout(100); await page.click("#prompt-open");
-    check("the prompt on the first screen opens it with help", (await last()).includes("List every command"));
-    await page.keyboard.press("Escape");
+    check("the terminal in the overview starts with the command list, and that stays out of the history", (await page.textContent("#term-here .out")).includes("List every command") && await page.evaluate(() => document.activeElement.closest("#term-here") === null));
     await page.locator("#term-here input").fill("education"); await page.keyboard.press("Enter");
     check("the terminal in the overview answers in place", (await page.textContent("#term-here .out")).includes("Master of Science"));
     await page.context().close();
@@ -191,8 +189,8 @@ function check(name, ok, info = "") {
     const page = await open();
     await page.waitForSelector("#skillbox.ready", { state: "attached" });
     await jump(page, ".board", 100); await page.waitForTimeout(1800);
-    const same = await page.evaluate(() => ({ list: document.querySelectorAll("#skill-list ul li").length, map: document.querySelectorAll(".board .leaf").length, core: document.querySelector(".core b").textContent, areas: document.querySelectorAll(".board .hub").length }));
-    check("the map shows every skill from the list", same.list === same.map && +same.core === same.list && same.areas === 8, JSON.stringify(same));
+    const same = await page.evaluate(() => ({ list: document.querySelectorAll("#skill-list ul li").length, map: document.querySelectorAll(".board .leaf").length, areas: document.querySelectorAll(".board .hub").length }));
+    check("the map shows every skill from the list", same.list === same.map && same.areas === 8, JSON.stringify(same));
     const leaf = name => page.locator(".board .leaf", { hasText: name });
     await leaf("Autopsy").hover();
     check("pointing at a skill explains it", await page.isVisible("#skill-card") && (await page.textContent("#skill-card")).includes("Windows forensics"));
@@ -213,9 +211,6 @@ function check(name, ok, info = "") {
     check("the map is one Tab stop", await page.$$eval(".board button[tabindex='0']", b => b.length) === 1);
     await page.click("#skill-view button:nth-child(2)");
     check("the plain list replaces the map", await page.isVisible("#skill-list") && await page.isHidden(".board"));
-    await jump(page, ".registry"); await page.waitForSelector(".certs canvas", { state: "attached" });
-    await page.hover(".certs li:nth-child(4)");
-    check("the big certificate pattern follows the list", (await page.textContent("#seal p")).includes("CySA+"));
     await page.context().close();
   }
 
@@ -293,7 +288,7 @@ function check(name, ok, info = "") {
     await page.evaluate(() => document.getElementById("hold").click()); await page.waitForTimeout(300);
     await page.evaluate(() => { draws = 0; }); await page.waitForTimeout(400);
     check("the pause button stops the globe", await page.evaluate(() => draws) === 0);
-    check("the page says the traffic is simulated", (await page.textContent("#prompt")).includes("Simulated network traffic, not live security data") && (await page.textContent("footer")).includes("simulated traffic"));
+    check("the page says the traffic is simulated", (await page.textContent(".hero .sim")) === "Simulated traffic" && await page.isVisible(".hero .sim"));
     await context.close();
     /* A browser that can't do WebGL at all */
     const none = await browser.newContext({ viewport: { width: 1366, height: 768 } }), bare = await none.newPage();
@@ -309,7 +304,7 @@ function check(name, ok, info = "") {
     page.on("pageerror", e => errors.push(e.message));
     await page.addInitScript(() => { window.made = 0; const Real = AudioContext; window.AudioContext = class extends Real { constructor() { super(); made++; window.audio = this; } }; });
     await page.goto(url); await page.waitForTimeout(500);
-    await page.click(".hero .roles"); await page.click("#open-term"); await page.keyboard.press("Escape");
+    await page.click(".hero .summary"); await page.click("#open-term"); await page.keyboard.press("Escape");
     check("no sound until the visitor asks for it", await page.evaluate(() => made === 0) && await page.getAttribute("#sound", "aria-pressed") === "false");
     await page.click("#sound");
     check("the sound button turns it on", await until(page, () => window.audio?.state === "running") && await page.getAttribute("#sound", "aria-pressed") === "true");
@@ -351,7 +346,7 @@ function check(name, ok, info = "") {
     check("the version number is the same everywhere", v.size === 1 && html.includes(`Version ${[...v][0]},`), [...v].join());
   }
 
-  const groups = { layout: () => Promise.all([layout([320, 390, 700, 768, 1024, 1366]), layout([360, 600, 760, 1121, 1280, 1920]), layout([520, 820, 960, 1001, 1261, 2560])]), first, menu, projects, terminal, skills, phone, motion, globe, sound, access };
+  const groups = { layout: () => Promise.all([layout([320, 390, 700, 768, 1024, 1366]), layout([360, 600, 760, 1121, 1300, 1920]), layout([520, 820, 960, 1001, 1261, 2560])]), first, menu, projects, terminal, skills, phone, motion, globe, sound, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

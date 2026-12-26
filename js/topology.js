@@ -16,8 +16,7 @@ export function createMap(list, titles, still) {
   board.setAttribute("role", "group"); board.setAttribute("aria-label", "Skills map. Use the arrow keys to move between skills.");
   canvas.setAttribute("aria-hidden", "true");
   card.id = "skill-card"; card.hidden = true;
-  const count = areas.reduce((n, a) => n + a.skills.length, 0);
-  const core = make("p", "core"); core.append(make("b", "", String(count)), " skills");
+  const core = make("div", "core"); core.setAttribute("aria-hidden", "true"); core.append(document.querySelector(".brand svg").cloneNode(true));
   board.append(canvas, core);
   el.append(filter, board);
 
@@ -81,10 +80,9 @@ export function createMap(list, titles, still) {
     open = { n, pinned }; hover = n;
     n.b.classList.add("on"); n.b.setAttribute("aria-expanded", "true"); n.b.setAttribute("aria-controls", card.id);
     const s = n.skill, a = areas[n.area], used = make("p", "used"), uses = s ? s.uses.map(u => ["#" + u, titles[u]]) : a.links.map(l => [l.hash, l.textContent]);
-    card.replaceChildren(make("h3", "", s ? s.name : a.name), make("p", "", s ? s.about : `${a.skills.length} skills in this area.`));
-    if (uses.length) { used.append(s ? "Used in: " : "Related work: "); uses.forEach(([h, t]) => { const l = make("a", "", t); l.href = h; used.append(l, " "); }); }
-    else used.append("Listed on my résumé.");
-    card.append(used); card.hidden = false; n.b.after(card);
+    card.replaceChildren(make("h3", "", s ? s.name : a.name), ...(s ? [make("p", "", s.about)] : []));
+    if (uses.length) { used.append(s ? "See: " : "Related work: "); uses.forEach(([h, t]) => { const l = make("a", "", t); l.href = h; used.append(l, " "); }); card.append(used); }
+    card.hidden = false; n.b.after(card);
     if (mode === "phone") {
       card.style.left = "44px"; card.style.top = n.b.offsetTop + n.b.offsetHeight + 8 + "px"; card.dataset.side = "below";
       board.style.minHeight = card.offsetTop + card.offsetHeight + 8 + "px"; H = board.clientHeight;
