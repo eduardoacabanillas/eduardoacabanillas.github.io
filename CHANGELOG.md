@@ -6,7 +6,18 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 2.3 (December 25, 2026)
+## 3.0 (December 25, 2026)
+
+- Full redesign: new colors, fonts, spacing and cards.
+- The first screen says who I am, which jobs I want and my main qualifications.
+- Projects come first. The Command Center has large screenshots with buttons that zoom in on each part.
+- The Defender, CloudTrail and Wireshark projects each have their own diagram. Longer details open with a click.
+- Skills are cards that link to related projects. Experience is a timeline.
+- Certifications and education share one section, and every Verify link is still there.
+- Removed the lighthouse game.
+- Browser tests in `tests/`.
+
+## 2.3 (December 25, 2026, `e907023`)
 
 - Links to other sites and full-size screenshots open in a new tab.
 
