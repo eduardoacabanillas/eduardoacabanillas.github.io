@@ -6,7 +6,19 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 4.0 (December 26, 2026)
+## 5.0 (December 26, 2026)
+
+- Full redesign as a cyber operations command center: near-black background, emerald and cyan light, one design system for every section.
+- The first screen has a live 3D globe with a real world map, network connections, orbits and a radar sweep. Drag it to turn it. The traffic is simulated, and the page says so.
+- A working terminal, on the page and in a pop-up you can open from anywhere. It answers from the page's own text.
+- An overview with my real numbers: tests, certifications, labs, degrees and recent work.
+- Projects are case files with scenario, analysis and findings.
+- Skills are an interactive map with 46 skills in 8 areas. A plain list is one click away.
+- Certifications are a registry, each with its own line pattern.
+- Optional interface sounds. They are off until you turn them on.
+- Removed the lighthouse, the sea and everything that went with them.
+
+## 4.0 (December 26, 2026, `4191269`)
 
 - The first screen is a live 3D night sea with a lighthouse and a turning beam. The Contact section goes back to it.
 - The Command Center dashboard floats in pieces and comes together as you scroll. The zoom buttons work as before.
