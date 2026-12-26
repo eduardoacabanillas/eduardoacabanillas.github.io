@@ -59,7 +59,7 @@ const play = name => { if (loud) sound?.play(name); };
 async function hear(yes) {
   loud = yes;
   $("sound").setAttribute("aria-pressed", yes);
-  $("sound").title = `Interface sounds: ${yes ? "on" : "off"}`;
+  $("sound").title = `Sound ${yes ? "on" : "off"}`;
   if (yes) sound ??= (await load("sound")).createSound();
   await sound?.on(loud);
   play("open");
@@ -116,12 +116,12 @@ function scenes() {
    The second set is a closer crop for small screens. */
 const screen = $("screen"), dash = $("view-dash"), report = $("view-report"), deck = $("deck");
 const views = [
-  { img: dash, at: [0, 0, 1918], note: "Live dashboard. Refreshes every 4 seconds and tracks nine indicators." },
-  { img: dash, at: [624, 36, 452], near: [640, 44, 330], note: "Most urgent chutes, worst first." },
-  { img: dash, at: [467, 262, 941], near: [474, 270, 402], note: "Every problem chute, with its age, priority and packages waiting to drop." },
-  { img: dash, at: [1024, 408, 894], near: [1358, 455, 560], note: "Rule-based 15-minute forecast, with a warning for the next chute likely to back up." },
-  { img: report, at: [0, 0, 1917], note: "Shift report, with trends, clear times and problems by hour." },
-  { img: report, at: [1181, 340, 736], near: [1184, 366, 600], note: "Time to clear. In this sample shift, 22 of 42 chutes were cleared within 5 minutes." }
+  { img: dash, at: [0, 0, 1918], note: "Floor health, problem chutes and the forecast on one screen." },
+  { img: dash, at: [624, 36, 452], near: [640, 44, 330], note: "Ranked worst first." },
+  { img: dash, at: [467, 262, 941], near: [474, 270, 402], note: "Age, priority and packages waiting to drop." },
+  { img: dash, at: [1024, 408, 894], near: [1358, 455, 560], note: "Warns which chute is likely to back up next." },
+  { img: report, at: [0, 0, 1917], note: "Trends, clear times and problems by hour." },
+  { img: report, at: [1181, 340, 736], near: [1184, 366, 600], note: "Sample shift: 22 of 42 chutes cleared within 5 minutes." }
 ];
 const viewTabs = [...$("views").children];
 let view = 0;
@@ -213,18 +213,17 @@ if (!calm.matches) {
 
 /* ---------- CloudTrail events ---------- */
 const asks = [
-  ["All 4,032 events", "I searched the full dataset in Splunk Enterprise with SPL."],
-  ["Compromised IAM account", "I followed the activity of the account the attacker was using."],
-  ["S3 object access", "The account opened objects it was not authorized to access."],
-  ["Persistence", "A new IAM account and group changes let the attacker get back in."]
+  "I searched the full dataset in Splunk Enterprise with SPL.",
+  "I followed the activity of the IAM account the attacker was using.",
+  "The account opened S3 objects it was not authorized to access.",
+  "A new IAM account and group changes let the attacker get back in."
 ];
 const steps = [...$("steps").children];
 let field = null, step = 0, redraw = () => {};
 function ask(i) {
   step = i;
   steps.forEach((t, n) => t.setAttribute("aria-pressed", n === i));
-  $("answer").firstElementChild.textContent = asks[i][0];
-  $("answer").lastChild.textContent = " " + asks[i][1];
+  $("answer").textContent = asks[i];
   field?.pick(i); redraw();
 }
 steps.forEach((t, i) => t.onclick = () => ask(i));
@@ -270,7 +269,7 @@ async function talk() {
     top.className = "drawer-top"; top.textContent = "Terminal";
     x.type = "button"; x.className = "round"; x.setAttribute("aria-label", "Close terminal"); x.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-close"/></svg>'; x.onclick = hush;
     top.append(x);
-    drawer.term = createTerminal({ play, close: hush, move: async hash => { (await cases)(hash); (hash === "#home" ? root : document.querySelector(hash)).scrollIntoView(); } });
+    drawer.term = createTerminal({ play, first: "whoami", close: hush, move: async hash => { (await cases)(hash); (hash === "#home" ? root : document.querySelector(hash)).scrollIntoView(); } });
     drawer.append(top, drawer.term.el);
     drawer.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); hush(); } });
     document.body.append(drawer);
@@ -280,7 +279,7 @@ async function talk() {
   (mouse.matches ? drawer.term.input : drawer.querySelector("button")).focus({ preventScroll: true });
 }
 function hush() { drawer.hidden = true; root.classList.remove("termed"); play("close"); (opener?.isConnected && opener !== document.body ? opener : $("open-term")).focus({ preventScroll: true }); }
-$("open-term").title = "Terminal (Ctrl + `)";
+$("open-term").setAttribute("aria-keyshortcuts", "Control+`");
 $("open-term").onclick = () => drawer && !drawer.hidden ? hush() : talk();
 addEventListener("keydown", e => {
   if (e.ctrlKey && (e.key === "`" || e.code === "Backquote")) { e.preventDefault(); drawer && !drawer.hidden ? hush() : talk(); }

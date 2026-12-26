@@ -24,12 +24,13 @@ export function steps(article) {
   if (!list || !stage) return;
   const items = [...list.children], buttons = items.map((li, i) => {
     const h = li.querySelector("h4"), p = li.querySelector("p"), b = make("button", "", h.textContent), fold = make("div", "fold");
-    b.type = "button"; h.replaceChildren(b); p.replaceWith(fold); fold.append(p); fold.id = `${article.id}-step-${i}`;
-    b.setAttribute("aria-controls", fold.id); b.onclick = () => pick(i);
+    b.type = "button"; b.onclick = () => pick(i); h.replaceChildren(b);
+    if (p) { p.replaceWith(fold); fold.append(p); fold.id = `${article.id}-step-${i}`; b.setAttribute("aria-controls", fold.id); }
     return b;
   });
-  /* In the wide layout of the phishing case every step stays open, so its buttons only say which one is current */
-  const wide = matchMedia("(min-width:1001px)"), open = () => article.classList.contains("long") && wide.matches;
+  /* In the wide layout of the phishing case every step stays open, and the forensics steps have nothing to open.
+     There the buttons only say which one is current. */
+  const wide = matchMedia("(min-width:1001px)"), open = () => !list.querySelector("p") || article.classList.contains("long") && wide.matches;
   const pick = i => {
     stage.dataset.on = i;
     items.forEach((li, n) => {
@@ -47,7 +48,7 @@ export function steps(article) {
 export function fingerprint(box) {
   if (!globalThis.crypto?.subtle) return;
   const first = "7:39 PM, chute 514 cleared, took 0.8 min";
-  const label = make("label", "", "Sample event"), input = make("input"), bits = make("div", "bits"), verdict = make("div", "verdict"), text = make("span"), undo = make("button", "", "Restore it");
+  const label = make("label", "", "Sample event"), input = make("input"), bits = make("div", "bits"), verdict = make("div", "verdict"), text = make("span"), undo = make("button", "", "Restore");
   input.type = "text"; input.value = first; input.maxLength = 80; input.spellcheck = false; input.autocomplete = "off"; label.append(input);
   bits.setAttribute("aria-hidden", "true"); text.setAttribute("role", "status"); undo.type = "button"; undo.hidden = true;
   const cells = Array.from({ length: 256 }, () => make("i")); bits.append(...cells); verdict.append(text, undo); box.append(label, bits, verdict);
@@ -59,7 +60,7 @@ export function fingerprint(box) {
     kept ??= now;
     let changed = 0;
     now.forEach((b, i) => { const odd = b !== kept[i]; if (odd) changed++; cells[i].className = odd ? "new" : b ? "one" : ""; });
-    text.textContent = changed ? `Record changed. ${changed} of 256 bits no longer match.` : "Fingerprint matches the record.";
+    text.textContent = changed ? `Record changed. ${changed} of 256 bits no longer match.` : "Fingerprint matches.";
     undo.hidden = !changed;
   };
   input.oninput = check; undo.onclick = () => { input.value = first; check(); input.focus(); };

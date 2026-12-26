@@ -34,7 +34,8 @@ export function createMap(list, titles, still, icon) {
     const a = areas[i]; panel.setAttribute("aria-labelledby", a.b.id);
     rack.replaceChildren(...a.skills.map((s, n) => {
       const li = make("li"), text = make("div"), to = make("div", "to");
-      text.append(make("b", "", short(s.name)), make("p", "", s.about));
+      text.append(make("b", "", short(s.name)));
+      if (s.about) text.append(make("p", "", s.about));
       for (const u of s.uses) { const l = make("a", "", titles[u]); l.href = "#" + u; to.append(l); }
       li.append(icon(s.name), text, to);
       if (!quiet && !still()) li.animate([{ opacity: 0, transform: "translateX(-26px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 90 + n * 45, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });

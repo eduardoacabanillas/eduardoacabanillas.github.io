@@ -59,7 +59,8 @@ canvas{display:block}
 #sound[aria-pressed=true],#hold[aria-pressed=true]{color:var(--ice);border-color:var(--blue)}
 
 /* ============ Header ============ */
-.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:20px;height:var(--bar);padding:0 var(--gutter);background:var(--bg);border-bottom:1px solid var(--rule);transition:background .35s,border-color .35s}
+/* Not quite solid. Behind a solid bar, some browsers skip that part of a live scene and leave a black strip at its other end. */
+.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:20px;height:var(--bar);padding:0 var(--gutter);background:#070b14fe;border-bottom:1px solid var(--rule);transition:background .35s,border-color .35s}
 .js:not(.away) .bar:not(:has(.open)){background:#070b1400;border-color:#1a2b4200}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto;font:550 17.500px/1 var(--title);font-stretch:112%;letter-spacing:-.012em;color:var(--ink);text-decoration:none;white-space:nowrap;min-height:44px}
 .brand svg{width:26px;height:26px}
@@ -104,8 +105,6 @@ h1 span{display:block;margin-top:.62em;font-size:clamp(23px,.40em,36px);line-hei
 .proof span{display:block;font-size:16px;line-height:1.5;color:#a9b7cb}
 .summary{margin-top:clamp(14px,2.400svh,24px);max-width:32em;font-size:17px;line-height:1.55;color:var(--ink)}
 .hero .actions{margin-top:clamp(18px,3svh,32px)}
-.sim{font-size:14px;line-height:1.4;color:var(--muted)}
-.hero .sim{position:absolute;right:var(--gutter);bottom:22px}
 
 .who{color:var(--muted)}
 .who b{font-weight:400;color:var(--blue)}
@@ -220,7 +219,6 @@ h1 span{display:block;margin-top:.62em;font-size:clamp(23px,.40em,36px);line-hei
 .explorer figcaption{display:flex;justify-content:space-between;gap:8px 32px;margin-top:16px;font-size:17px;line-height:1.5;color:var(--ink)}
 .explorer figcaption a{flex:none;display:inline-flex;align-items:center;align-self:flex-start;gap:4px;min-height:28px}
 .explorer figcaption .i{width:16px;height:16px}
-.sample{margin-top:4px;font-size:16px;color:var(--muted);max-width:none}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(14px,1fr));gap:5px;margin-bottom:18px}
 .cells i{aspect-ratio:1;border-radius:1px;background:var(--blue)}
 .cells i:nth-child(5n+2){opacity:.82}.cells i:nth-child(7n+3){opacity:.66}
@@ -264,8 +262,6 @@ h1 span{display:block;margin-top:.62em;font-size:clamp(23px,.40em,36px);line-hei
 .shot{position:relative}
 .shot img{width:100%;height:auto}
 .shot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.stage figcaption{position:absolute;right:var(--gutter);bottom:4px;font-size:14.500px;line-height:1.5;color:var(--muted)}
-.flip .stage figcaption{right:auto;left:var(--gutter)}
 .shot span{position:absolute;translate:-50% -50%;padding:3px 10px;border-radius:3px;background:#070b14b3;font-size:15px;line-height:1.4;white-space:nowrap;color:var(--ink);transition:color .4s}
 .shot path{fill:none;stroke:var(--blue);stroke-width:1.500;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;transition:stroke .5s,opacity .5s,stroke-dashoffset 1s var(--ease)}
 .shot .go,.shot .way{vector-effect:none}
@@ -335,7 +331,6 @@ h1 span{display:block;margin-top:.62em;font-size:clamp(23px,.40em,36px);line-hei
 .wide .answer{margin-top:18px;max-width:none}
 .wide .found{margin-top:26px}
 .answer{font-size:17px;line-height:1.5;color:var(--muted)}
-.answer b{display:block;font:500 21px/1.3 var(--title);font-stretch:112%;letter-spacing:-.015em;color:var(--ink)}
 .out .answer,.term .answer{min-height:0;margin:0;font:inherit;color:inherit}
 .term .answer>*{animation:line-in .3s calc(var(--i,0)*28ms) backwards}
 @keyframes line-in{from{opacity:0;transform:translateX(-6px)}}
@@ -388,7 +383,6 @@ h1 span{display:block;margin-top:.62em;font-size:clamp(23px,.40em,36px);line-hei
 .firm{margin-top:14px;max-width:none}
 .firm b{display:block;font:400 clamp(44px,6.600vw,104px)/.98 var(--title);font-stretch:120%;letter-spacing:-.045em;color:var(--ink)}
 .firm span{display:block;margin-top:14px;font-size:18px;color:#a9b7cb}
-.arrive .sim{position:absolute;right:0;bottom:clamp(34px,3vw,48px)}
 .log{position:relative;display:grid;gap:clamp(52px,5.500vw,84px);--lit:0}
 .log::before,.log::after{content:"";position:absolute;left:20%;top:14px;bottom:0;width:1px;background:var(--rule)}
 .log::after{background:var(--blue);transform:scaleY(var(--lit));transform-origin:50% 0}
@@ -497,7 +491,6 @@ footer a{display:inline-block;min-height:24px}
   .hero .scene::before{content:"";position:absolute;z-index:1;inset:0 0 auto;height:calc(var(--bar) + 30px);background:linear-gradient(#070b14d9 60%,#070b1400);pointer-events:none}
   .intro{max-width:none;padding:59vw 0 36px}
   h1{font-size:clamp(38px,9.400vw,76px)}
-  .hero .sim{right:var(--gutter);bottom:auto;top:calc(var(--bar) + 59vw - 28px)}
   .last{padding-bottom:clamp(280px,40vw,420px)}
   .last .globe{width:clamp(620px,118vw,1200px);left:62%;top:calc(100% - clamp(230px,34vw,380px))}
   .last::after{height:60%;inset:0 0 auto;background:linear-gradient(var(--bg) 62%,#070b1400)}
@@ -510,7 +503,6 @@ footer a{display:inline-block;min-height:24px}
   .file .beats,.file .found,.file .more{order:2}
   .file .beats{margin-top:0}
   .shot{overflow:hidden}
-  .stage figcaption,.flip .stage figcaption{position:static;padding:0 var(--gutter) 14px}
   .role{grid-template:none/minmax(0,1fr)}
   .score{grid-column:1;grid-row:auto;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:20px 32px;margin-top:18px}
   .school{grid-template-columns:minmax(0,1fr)}
@@ -576,14 +568,13 @@ footer a{display:inline-block;min-height:24px}
   .long .shot{margin-block:-8vw}
   #events{height:320px}
   .wide figcaption{display:block}
-  .answer{min-height:6.500em}
+  .answer{min-height:2.900em}
   .out .answer,.term .answer{min-height:0}
   .skills{grid-template-columns:minmax(0,1fr)}
   #experience .scene{--view:400px;height:440px;-webkit-mask:linear-gradient(#0000,#000 24%,#000 46%,#00000040 66%,#0000);mask:linear-gradient(#0000,#000 24%,#000 46%,#00000040 66%,#0000)}
   .arrive{min-height:420px;padding-bottom:64px}
   #experience{scroll-margin-top:-64px}
   .vista{left:calc(58% - var(--view)/2);top:calc(38% - var(--view)/2)}
-  .arrive .sim{bottom:20px;right:auto}
   .score{gap:18px 24px}
   /* Nine badges, three by three */
   .certs{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:24px}
@@ -626,4 +617,4 @@ html:not(.js) .tools-bar button{visibility:hidden}
   *,*::before,*::after,.more::details-content{animation:none!important;transition:none!important}
 }
 .held *,.held *::before,.held *::after{animation-play-state:paused!important}
-@media print{.bar,.scene,.sim,.drawer,#term-here,.views,.steps{display:none!important}}
+@media print{.bar,.scene,.drawer,#term-here,.views,.steps{display:none!important}}

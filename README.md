@@ -48,7 +48,7 @@ Each check prints PASS or FAIL. To run only some groups, add their names, for ex
 
 After any change to `style.css` or a file in `js/`, raise the version in `index.html`: the `version` line near the top and every `?v=` number. Without that, returning visitors can get old styles or scripts with the new page. The files in `js/` pick up the same number by themselves.
 
-To add a skill, add it to the list in `index.html` (`data-about` is the line under its name, `data-in` is where it links). The map picks it up by itself. For an icon, add the name to `skills` in `js/icons.js`. Without one it gets a check mark.
+To add a skill, add it to the list in `index.html` (`data-about` is the line under its name and can be left out, `data-in` is where it links). The map picks it up by itself. For an icon, add the name to `skills` in `js/icons.js`. Without one it gets a check mark.
 
 To add a project, copy one of the `article` blocks in Projects. `data-kind` decides which filter shows it: `independent`, `guided`, `lab` or `academic`. A project with steps needs a `beats` list and a `stage` picture.
 
@@ -81,8 +81,10 @@ Linux Essentials and ITIL 4 Foundation have no Verify link because I haven't add
 
 ## What is simulated
 
+These notes stay here. On the page, each project only says what kind it is, and the Command Center says that its demo uses synthetic data.
+
 - The operations center at the top is a 3D scene, not a real workplace. Its screens show the Command Center screenshots, a world map and a network diagram. They show no live or measured data.
-- The airfield behind Experience. It is not a real airport or an Amazon building, and the planes and network connections are made up. Both scenes have the label "Simulated scene".
+- The airfield behind Experience. It is not a real airport or an Amazon building, and the planes and network connections are made up.
 - The pictures of the investigations are 3D illustrations, not photos or evidence. The ten marks on the hard drive stand for the ten pieces of potential evidence. Their positions are illustrative.
 - The event in the SHA-256 demo is a sample. The fingerprint is real and is worked out in the browser.
 - The Command Center screenshots use synthetic data.

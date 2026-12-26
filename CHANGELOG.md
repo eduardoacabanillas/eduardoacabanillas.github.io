@@ -6,7 +6,15 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 7.0 (December 26, 2026)
+## 7.1 (December 26, 2026)
+
+- Removed the labels on the background scenes, the captions under the project pictures and the notes about how things are drawn.
+- Each project says once what kind it is. The Command Center mentions its synthetic data in that same line.
+- Shorter text in the terminal, the screenshot captions, the skills, Contact and the investigation steps.
+- The pop-up terminal opens with `whoami` in place of an instruction.
+- Fixed a black strip that could show under the Earth in Contact on phones.
+
+## 7.0 (December 26, 2026, `0c0f0f8`)
 
 - The first screen is an operations center: a video wall with a network map and the Command Center, rows of desks, server racks and light on the floor. The headline is "IT Support & Cybersecurity", with the degree right under it.
 - The airfield moved behind Experience at Amazon Air.

@@ -7,6 +7,7 @@ const past = []; /* shared, so the up arrow works in both terminals */
 
 const link = (href, label) => { const a = make("a", "", label); a.href = href; return a; };
 const outside = (a, label) => { const b = link(a.href, label || say(a)); b.target = "_blank"; b.rel = "noopener"; b.setAttribute("aria-describedby", "new-tab"); return b; };
+const short = a => a.href.replace(/^https:\/\/(www\.)?|\/$/g, "");
 const row = (left, ...right) => make("p", "row", make("span", "", left), make("span", "", ...right));
 const note = t => make("p", "faint", t);
 const head = t => make("p", "strong", t);
@@ -18,40 +19,40 @@ const same = (a, b) => a.toLowerCase().replace(/[^a-z0-9+]/g, "").includes(b.toL
 
 /* go: where the page moves to when the command runs in the pop-up terminal */
 const commands = {
-  help: { about: "List every command", run: t => [...Object.entries(commands).filter(([, c]) => c.about).map(([n, c]) => { const r = row(t.button(n), c.about); r.classList.add("slim"); return r; }), note("Tab completes a command. The up and down arrows bring back earlier ones.")] },
-  whoami: { about: "Who this site belongs to", run: () => [head(say(".brand")), make("p", "", say("h1 span"))] },
-  about: { about: "A short introduction", go: "#home", run: () => [make("p", "", say(".summary")), make("p", "", say("#contact .contact > p").split(". ").pop())] },
-  skills: { about: "Skills by area. Try: skills networking", go: "#skills", run: (t, arg) => {
+  help: { run: t => Object.entries(commands).filter(([, c]) => c.about).map(([n, c]) => { const r = row(t.button(n), c.about); r.classList.add("slim"); return r; }) },
+  whoami: { about: "Name and field", run: () => [head(say(".brand")), make("p", "", say("h1 span"))] },
+  about: { about: "Introduction", go: "#home", run: () => [make("p", "", say(".summary")), make("p", "", say("#contact .contact > p").split(". ").pop())] },
+  skills: { about: "Skills by area", go: "#skills", run: (t, arg) => {
     const all = areas(), hit = arg && all.find(a => same(a.name, arg));
     if (hit) return [head(hit.name), ...hit.list.map(s => make("p", "item", s))];
     const found = arg && all.flatMap(a => a.list.filter(s => same(s, arg)).map(s => row(a.name, s)));
     if (found?.length) return found;
-    return [...(arg ? [note(`No skill matches "${arg}". These are the areas.`)] : []), ...all.map(a => row(t.button("skills " + a.name.toLowerCase(), a.name), a.list.length + " skills"))];
+    return [...(arg ? [note(`No skill matches "${arg}".`)] : []), ...all.map(a => row(t.button("skills " + a.name.toLowerCase(), a.name), a.list.length + " skills"))];
   } },
-  projects: { about: "All projects. Try: projects 2", go: "#projects", run: (t, arg) => {
+  projects: { about: "Case studies", go: "#projects", run: (t, arg) => {
     const all = files();
     if (!arg) return [...all.map((f, i) => row(t.button("projects " + (i + 1), String(i + 1)), f.name, make("em", "", f.kind)))];
     const f = all[arg - 1] || all.find(f => same(f.name + f.id, arg));
-    if (!f) return [note(`There is no project "${arg}". There are ${all.length}.`), t.button("projects")];
+    if (!f) return [note(`No project matches "${arg}".`), t.button("projects")];
     const at = $(f.id), parts = $$(".beats li", at);
     t.go = f.id;
-    return [head(f.name), note(say($(".tag", at))), ...$$(".lead", at).map(p => make("p", "", say(p))), ...parts.map(d => row(say($("h4", d)), say($("p", d)))), ...$$(".claim, .access > p, .found", at).map(p => make("p", "", say(p)))];
+    return [head(f.name), note(say($(".tag", at))), ...$$(".lead", at).map(p => make("p", "", say(p))), ...parts.map(d => $("p", d) ? row(say($("h4", d)), say($("p", d))) : make("p", "item", say($("h4", d)))), ...$$(".claim, .access > p, .found", at).map(p => make("p", "", say(p)))];
   } },
   experience: { about: "Work history", go: "#experience", run: () => [note(say(".firm")), ...jobs().flatMap(j => [row(j.when, make("b", "", j.role)), ...j.did.map(d => make("p", "item", d))])] },
   education: { about: "Degrees", go: "#education", run: () => [note($(".wgu img").alt), ...$$("#education article").flatMap(a => [head(say($("h3", a))), make("p", "", say($(".tag", a)))])] },
-  certs: { about: "Certifications, with links to verify them", go: "#certifications", run: () => $$(".certs li").map(li => { const a = $("a", li), name = say($("h3", li)); return row(name, a ? Object.assign(outside(a, "Verify"), { ariaLabel: "Verify " + name }) : say($("p", li))); }) },
-  resume: { about: "Download my résumé (PDF)", run: () => { const a = $("a[download]"); a.click(); return [make("p", "", "Downloading the résumé. If nothing happens, ", Object.assign(link(a.href, "use this link"), { download: "" }), ".")]; } },
-  contact: { about: "How to reach me", go: "#contact", run: () => { const m = $(".mail"); return [row("Email", link(m.href, say(m))), ...$$("#contact .actions a[target]").map(a => row(say(a), outside(a, a.href.replace(/^https:\/\/(www\.)?|\/$/g, ""))))]; } },
-  github: { about: "Open my GitHub", run: () => open("GitHub") },
-  linkedin: { about: "Open my LinkedIn", run: () => open("LinkedIn") },
-  clear: { about: "Clear the screen", run: t => { t.clear(); return []; } }
+  certs: { about: "Certifications and verification", go: "#certifications", run: () => $$(".certs li").map(li => { const a = $("a", li), name = say($("h3", li)); return row(name, a ? Object.assign(outside(a, "Verify"), { ariaLabel: "Verify " + name }) : say($("p", li))); }) },
+  resume: { about: "Download résumé (PDF)", run: () => { const a = $("a[download]"); a.click(); return [make("p", "", "Downloading ", Object.assign(link(a.href, a.pathname.split("/").pop()), { download: "" }))]; } },
+  contact: { about: "Email and profiles", go: "#contact", run: () => { const m = $(".mail"); return [row("Email", link(m.href, say(m))), ...$$("#contact .actions a[target]").map(a => row(say(a), outside(a, short(a))))]; } },
+  github: { about: "Open GitHub", run: () => open("GitHub") },
+  linkedin: { about: "Open LinkedIn", run: () => open("LinkedIn") },
+  clear: { about: "Clear screen", run: t => { t.clear(); return []; } }
 };
 /* Other words people are likely to try */
 const also = { ls: "help", man: "help", "?": "help", name: "whoami", project: "projects", open: "projects", skill: "skills", work: "experience", jobs: "experience", certifications: "certs", cert: "certs", school: "education", degree: "education", cv: "resume", "résumé": "resume", email: "contact", hire: "contact", cls: "clear" };
 function open(name) {
   const a = $$("#contact .actions a").find(a => say(a) === name);
   a.click();
-  return [make("p", "", `Opening ${name} in a new tab. If nothing happens, `, outside(a, "use this link"), ".")];
+  return [make("p", "", "Opening ", outside(a, short(a)))];
 }
 /* How many letters apart two words are, to guess what a typo meant */
 function apart(a, b) {
@@ -92,11 +93,11 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
         if (name) answer.append(...commands[name].run(term, rest.join(" ")));
         else {
           const guess = Object.keys(commands).map(c => [apart(key, c), c]).sort((a, b) => a[0] - b[0])[0];
-          answer.append(make("p", "", `${word.slice(0, 30)}: command not found. `, ...(guess[0] < 3 ? ["Did you mean ", term.button(guess[1]), "?"] : ["Type ", term.button("help"), " to see what works."])));
+          answer.append(make("p", "", `${word.slice(0, 30)}: command not found. `, ...(guess[0] < 3 ? ["Did you mean ", term.button(guess[1]), "?"] : ["Try ", term.button("help"), "."])));
         }
         if (name === "clear") { show(); return; }
         [...answer.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 14)));
-        if (term.go) { if (move) move(term.go); else answer.append(make("p", "", link(term.go, "Go to this part of the page"))); }
+        if (term.go) { if (move) move(term.go); else answer.append(make("p", "", link(term.go, "View on the page"))); }
         out.append(answer);
       }
       out.scrollTop = echo.offsetTop - out.offsetTop - 4;
@@ -142,7 +143,7 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
     if (b) { term.run(b.dataset.run); if (matchMedia("(hover:hover)").matches) input.focus({ preventScroll: true }); }
     else if (e.target.closest(".line")) input.focus({ preventScroll: true });
   });
-  tips.append(...["help", "projects", "skills", "experience", "certs", "education", "contact", "resume"].map(c => term.button(c)));
-  if (first) term.run(first, true); else out.append(note("Type help for a list of commands."));
+  tips.append(...["help", "projects", "skills", "experience", "certs", "education", "contact"].map(c => term.button(c)));
+  if (first) term.run(first, true);
   return term;
 }

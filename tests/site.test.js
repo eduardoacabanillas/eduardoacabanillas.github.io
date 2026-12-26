@@ -125,7 +125,7 @@ function check(name, ok, info = "") {
       check(`screenshot view ${i + 1} fills its frame`, v.full && v.loaded && v.link && v.on === 1, JSON.stringify(v));
     }
     check("each view has its own note", seen.size === 6);
-    for (const [i, text] of [[1, "Compromised"], [2, "S3"], [3, "Persistence"], [0, "All 4,032"]]) {
+    for (const [i, text] of [[1, "IAM account the attacker"], [2, "S3 objects"], [3, "get back in"], [0, "full dataset"]]) {
       await page.click(`#steps button:nth-child(${i + 1})`);
       check(`CloudTrail step ${i + 1}`, (await page.textContent("#answer")).includes(text));
     }
@@ -147,7 +147,7 @@ function check(name, ok, info = "") {
       for (let i = n - 1; i >= 0; i--) {
         await steps.nth(i).click(); await page.waitForTimeout(450);
         const now = await page.$eval(`#${id}`, a => [a.querySelector(".stage").dataset.on, [...a.querySelectorAll(".beats p")].map(p => p.checkVisibility({ visibilityProperty: true }) && p.getBoundingClientRect().height > 10 ? 1 : 0).join("")]);
-        const want = id === "phishing" ? "1".repeat(n) : "0".repeat(i) + "1" + "0".repeat(n - i - 1);
+        const want = id === "forensics" ? "" : id === "phishing" ? "1".repeat(n) : "0".repeat(i) + "1" + "0".repeat(n - i - 1);
         if (now[0] !== "" + i || now[1] !== want) bad.push(i + ":" + now);
       }
       check(`the ${n} steps of ${id} work`, n >= 4 && !bad.length && await page.$eval(`#${id} .shot img`, async i => { await i.decode(); return i.naturalWidth > 1000; }), bad.join(" "));
@@ -171,7 +171,7 @@ function check(name, ok, info = "") {
     check("the terminal opens ready to type", await page.evaluate(() => document.activeElement.closest("#drawer") && document.activeElement.tagName === "INPUT"));
     const names = ["help", "whoami", "about", "skills", "projects", "experience", "education", "certs", "resume", "contact", "github", "linkedin", "clear"];
     const help = await type("help");
-    check("help lists every command", names.every(n => help.includes(n)));
+    check("help lists every command", names.slice(1).every(n => help.includes(n)));
     for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "IT Support & Cybersecurity"], ["about", "Amazon Air", "English and Spanish"], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Academic project"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
       const answer = await type(command);
       check(`command "${command}"`, words.every(w => answer.includes(w)), words.every(w => answer.includes(w)) ? "" : answer.slice(0, 200));
@@ -212,7 +212,7 @@ function check(name, ok, info = "") {
     check("Ctrl + ` opens it again", await page.isVisible("#drawer"));
     await type("exit");
     check('"exit" closes it', await page.isHidden("#drawer"));
-    check("the terminal in the overview starts with the command list, and that stays out of the history", (await page.textContent("#term-here .out")).includes("List every command") && await page.evaluate(() => document.activeElement.closest("#term-here") === null));
+    check("the terminal in the overview starts with the command list, and that stays out of the history", (await page.textContent("#term-here .out")).includes("Download résumé (PDF)") && await page.evaluate(() => document.activeElement.closest("#term-here") === null));
     await page.locator("#term-here input").fill("education"); await page.keyboard.press("Enter");
     check("the terminal in the overview answers in place", (await page.textContent("#term-here .out")).includes("Master of Science"));
     await page.context().close();
@@ -329,7 +329,6 @@ function check(name, ok, info = "") {
     check("the airfield turns when you drag it, but not too far", field > 0 && Math.abs(now - was) > .05 && Math.abs(now) < .35, (now - was).toFixed(2) + " radians");
     await jump(page, "#education"); await page.waitForTimeout(400);
     check("the airfield stops drawing when it is off the screen", await count("airfield") === 0);
-    check("the page says the scenes are simulated", await page.$$eval(".sim", s => s.length === 2 && s.every(x => x.textContent === "Simulated scene" && x.offsetParent)));
     await context.close();
     /* A browser that can't do WebGL at all */
     const none = await browser.newContext({ viewport: { width: 1366, height: 768 } }), bare = await none.newPage();
@@ -375,7 +374,7 @@ function check(name, ok, info = "") {
 
     page = await open({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
     const text = await page.innerText("body");
-    check("works without JavaScript", await page.isVisible("#nav") && await page.isVisible("#skill-list") && !await page.isVisible("#views") && !await page.isVisible("#open-term") && ["Point of Contact", "183", "Nine certifications", "Isolated the endpoint", "Correlated the alerts", "Splunk Enterprise (SPL)", "ITIL 4 Foundation"].every(t => text.includes(t)));
+    check("works without JavaScript", await page.isVisible("#nav") && await page.isVisible("#skill-list") && !await page.isVisible("#views") && !await page.isVisible("#open-term") && ["Point of Contact", "183", "Nine certifications", "Cut it off from the network", "root cause and scope", "Splunk Enterprise (SPL)", "ITIL 4 Foundation"].every(t => text.includes(t)));
     await page.context().close();
 
     /* The words people search for are in the page itself, and the lighthouse is gone */
@@ -386,6 +385,10 @@ function check(name, ok, info = "") {
     const v = new Set([...html.matchAll(/\?v=([\d.]+)/g)].map(m => m[1]));
     check("the version number is the same everywhere", v.size === 1 && html.includes(`<meta name="version" content="${[...v][0]}">`), [...v].join());
     check("no version number or date is shown on the page", !/version|updated/i.test(text));
+    /* What is simulated is written down in README.md. On the page, each project says what kind it is, once. */
+    const notes = /simulated scene|illustrat|decorative|not connected to|not a real|stands? for one|one dot per|if nothing happens|bring back earlier|notes and skills|click (here|to)|scroll to|drag to/i;
+    check("no captions about the pictures and no notes about the site", !notes.test(text) && !notes.test(all.replace(/\/\*[\s\S]*?\*\//g, "")), (text.match(notes) || all.match(notes) || [""])[0]);
+    check("each project is classified once, and the synthetic data is mentioned once", (text.match(/synthetic/gi) || []).length === 1 && html.split("<article ").slice(1).filter(x => x.includes("data-kind") && x.split("</article>")[0].split('<p class="tag"><b>').length === 2).length === 6);
   }
 
   const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), first, menu, projects, terminal, skills, phone, motion, scenes, sound, access };
