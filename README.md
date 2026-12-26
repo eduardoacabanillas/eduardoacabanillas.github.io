@@ -5,20 +5,20 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `index.html`: all the text. Edit facts here only. The terminal, the skills map and the counters read them from this page.
 - `style.css`: colors and layout. The colors are at the top of the file.
 - `js/app.js`: the menu, the screenshot zoom, the test squares, the timeline and the pause button. It loads the files below when they are needed.
-- `js/globe.js`: the 3D globe, drawn with WebGL and no libraries
+- `js/globe.js`: Earth at night, drawn with WebGL and no libraries. The hero and the sunrise in Contact are the same planet with the sun in a different place.
 - `js/terminal.js`: the terminal and its list of commands. It never runs code.
 - `js/topology.js`: the skills map
 - `js/field.js`: the 4,032 CloudTrail dots
 - `js/sound.js`: the optional sounds, made in the browser
 - `js/reticle.js`: the corner marks around the button under the pointer
-- `earth.webp`: the world map for the globe, made from Natural Earth data (public domain)
-- `globe.webp` and `globe-small.webp`: still pictures of the globe. They show first, and stay if the live version can't run.
+- `earth.webp` and `earth-small.webp` (phones): the maps for the globe in one picture: relief, city lights, coastlines and the tone of the land. Made from NASA images (public domain).
+- `globe.webp` and `dawn.webp`, with smaller copies: still pictures of the globe. They show first, and stay if the live version can't run.
 - `Eduardo-Cabanillas-Resume.pdf`: the résumé behind the download buttons. Replace it with a new file of the same name to update it.
 - `command-center.webp` and `shift-report.webp`: Command Center screenshots. If you replace one, check the zoom positions in the `views` list and the `pieces` list in `js/app.js`.
 - `badges/`: the official certification badges and the WGU logo. See "Badges and logos" below.
 - `og.jpg`: the preview image for shared links
 - `CHANGELOG.md`: what changed in each version
-- `fonts/`: the three fonts (Space Grotesk, Inter and JetBrains Mono), with the licenses for the fonts and icons
+- `fonts/`: the two fonts (Archivo, and JetBrains Mono for the terminal), with the licenses for the fonts, icons and maps
 - `tests/site.test.js`: browser tests
 
 ## Run it on your computer
@@ -43,6 +43,20 @@ Each check prints PASS or FAIL. To run only some groups, add their names, for ex
 After any change to `style.css` or a file in `js/`, raise the `?v=` numbers near the top of `index.html`. Without that, returning visitors can get old styles or scripts with the new page. The files in `js/` pick up the same number by themselves.
 
 To add a skill, add it to the list in `index.html` (`data-about` is the line on its card, `data-in` is where it links) and add one position for it in `places` at the top of `js/topology.js`. The tests say if two labels touch.
+
+## Colors
+
+| Use | Color |
+| --- | --- |
+| Page background | `#070B14` |
+| Panels and the certifications and education band | `#0D1626` |
+| Borders and lines | `#1A2B42` |
+| Active things: main buttons, the current tab, dots and lines | `#3B82F6` |
+| Links and highlights | `#7DD3FC` |
+| Text | `#E2E8F0` |
+| Quieter text | `#94A3B8` |
+
+Red only marks an attacker: the rogue host and the CloudTrail events a search finds. Text on the blue buttons is dark, because white on that blue is too hard to read (3.7 to 1, and the guideline is 4.5 to 1).
 
 ## Badges and logos
 

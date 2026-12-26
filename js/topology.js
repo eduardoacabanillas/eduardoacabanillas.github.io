@@ -132,7 +132,7 @@ export function createMap(list, titles, still) {
     best?.b.focus();
   });
 
-  const EM = "70,228,181", CY = "56,189,248";
+  const TRUNK = "59,130,246", TWIG = "96,136,192", ICE = "125,211,252";
   function draw(time) {
     const sharp = Math.min(devicePixelRatio, 2);
     if (!W) return;
@@ -141,13 +141,6 @@ export function createMap(list, titles, still) {
     pen.clearRect(0, 0, W, H);
     if (!born) born = time;
     const grow = still() ? 1 : Math.min(1, (time - born) / 1.4), cx = core.offsetLeft, cy = core.offsetTop;
-    if (mode !== "phone") {
-      for (const [r, a] of [[64, .5], [92, .22], [130, .10]]) { pen.strokeStyle = `rgba(${EM},${a})`; pen.lineWidth = 1; pen.setLineDash(r === 92 ? [2, 7] : []); pen.lineDashOffset = -time * 8; pen.beginPath(); pen.arc(cx, cy, r, 0, 7); pen.stroke(); }
-      pen.setLineDash([]);
-      /* A slow sweep around the middle */
-      const a = time * .5, g = pen.createConicGradient ? pen.createConicGradient(a, cx, cy) : null;
-      if (g) { g.addColorStop(0, `rgba(${EM},0)`); g.addColorStop(.82, `rgba(${EM},0)`); g.addColorStop(1, `rgba(${EM},.20)`); pen.fillStyle = g; pen.beginPath(); pen.arc(cx, cy, 92, 0, 7); pen.fill(); }
-    }
     nodes.forEach((n, i) => {
       if (n.b.hidden) return;
       const near = hover && (hover === n || hover === n.from || (n.skill ? false : hover.from === n)), off = only >= 0 && n.area !== only || hover && !near;
@@ -162,19 +155,19 @@ export function createMap(list, titles, still) {
         mx = sx + dx / 2 - dy * bend; my = sy + dy / 2 + dx * bend;
       }
       const at = t => [(1 - t) ** 2 * sx + 2 * (1 - t) * t * mx + t * t * n.x, (1 - t) ** 2 * sy + 2 * (1 - t) * t * my + t * t * n.y];
-      const far = Math.max(0, Math.min(1, n.from ? grow * 2 - 1 : grow * 2)), power = (n.from ? .34 : .5) * (1 + n.glow * 1.1), color = n.from ? CY : EM;
+      const far = Math.max(0, Math.min(1, n.from ? grow * 2 - 1 : grow * 2)), power = (n.from ? .62 : .8) * (1 + n.glow * .8), color = n.glow > .4 ? ICE : n.from ? TWIG : TRUNK;
       if (!far) return;
-      pen.strokeStyle = `rgba(${color},${Math.max(.05, power)})`; pen.lineWidth = n.glow > .4 ? 1.8 : 1.1;
+      pen.strokeStyle = `rgba(${color},${Math.max(.05, power)})`; pen.lineWidth = n.glow > .4 ? 1.5 : 1;
       pen.beginPath(); pen.moveTo(sx, sy);
       if (far === 1) pen.quadraticCurveTo(mx, my, n.x, n.y); else for (let t = .05; t <= far; t += .05) pen.lineTo(...at(t));
       pen.stroke();
       if (far < 1 || still()) return;
-      /* A pulse of light moving out along the line */
-      const t = (time * (n.from ? .22 : .30) + i * .377) % (near ? 1 : 2.4);
+      /* A small pulse of light moves out along the line now and then */
+      const t = (time * (n.from ? .15 : .20) + i * .377) % (near ? 1 : 4);
       if (t < 1) for (let k = 0; k < 7; k++) {
         const q = t - k * .018; if (q < 0) break;
-        pen.fillStyle = `rgba(${k ? color : "225,255,246"},${(1 - k / 7) * (off ? .15 : .95)})`;
-        pen.beginPath(); pen.arc(...at(q), k ? 1.7 - k * .12 : 2.1, 0, 7); pen.fill();
+        pen.fillStyle = `rgba(${k ? ICE : "226,232,240"},${(1 - k / 7) * (off ? .10 : .8)})`;
+        pen.beginPath(); pen.arc(...at(q), k ? 1.3 - k * .1 : 1.6, 0, 7); pen.fill();
       }
     });
   }

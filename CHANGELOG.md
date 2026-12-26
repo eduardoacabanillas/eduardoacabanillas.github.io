@@ -6,7 +6,19 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 5.1 (December 26, 2026)
+## 6.0 (December 26, 2026)
+
+- New visual identity in midnight blue, slate and steel, with blue for what is active and ice blue for links.
+- The globe is a realistic Earth at night, with NASA relief and city lights, a real day and night side and thin air at the edge. The dots, projector, rings, radar sweep and orbits are gone.
+- Contact is the same planet at sunrise.
+- One typeface, Archivo, in a wide cut for headings. The terminal keeps JetBrains Mono.
+- The terminal has blue and white syntax colors.
+- One light for the whole page. The grid background, glowing borders, scan lines and blurred header are gone.
+- Certifications and Education share one lighter band, so the badges stand without a box around them.
+- Slower, quieter motion on the globe, the skills map, the CloudTrail events and the LLMNR diagram.
+- Red is only used for the attacker. Badges, logos and screenshots keep their own colors.
+
+## 5.1 (December 26, 2026, `61bd3e4`)
 
 - Certifications show the official badges from CompTIA, the Linux Professional Institute and PeopleCert in one gallery. The Verify links are the same. The animated line patterns are gone.
 - Education is its own section, with the WGU logo and the degree up front.

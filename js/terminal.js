@@ -67,7 +67,7 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
   out.setAttribute("role", "log"); out.setAttribute("aria-label", "Terminal output"); out.tabIndex = 0;
   for (const [k, v] of Object.entries({ type: "text", "aria-label": "Type a command", autocomplete: "off", autocapitalize: "none", spellcheck: "false", enterkeyhint: "go", maxlength: "60" })) input.setAttribute(k, v);
   caret.setAttribute("aria-hidden", "true"); ghost.setAttribute("aria-hidden", "true");
-  const who = () => { const s = make("span", "who", "visitor@portfolio:~$"); s.setAttribute("aria-hidden", "true"); return s; };
+  const who = () => { const s = make("span", "who", make("i", "", "visitor@portfolio"), ":", make("b", "", "~"), "$"); s.setAttribute("aria-hidden", "true"); return s; };
   const line = make("div", "line", who(), make("span", "entry", input, ghost, caret));
   tips.setAttribute("role", "group"); tips.setAttribute("aria-label", "Suggested commands");
   const el = make("div", "term", out, line, tips);
@@ -79,7 +79,8 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
     clear() { out.replaceChildren(); },
     run(typed, quiet) {
       const text = typed.trim().replace(/\s+/g, " ");
-      const echo = make("p", "echo", who(), " " + text);
+      const [verb, ...extra] = text.split(" "), echo = make("p", "echo", who(), " " + verb);
+      if (extra.length) echo.append(" ", make("em", "", extra.join(" ")));
       out.append(echo);
       input.value = ""; back = 0; draft = "";
       if (text) {

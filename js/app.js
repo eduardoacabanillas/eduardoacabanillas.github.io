@@ -75,7 +75,7 @@ addEventListener("pointermove", e => { if (e.pointerType === "mouse") { pointer[
 let sharp = Math.min(devicePixelRatio, 1.75);
 async function globe(id, box, options, scene) {
   const { createGlobe } = await load("globe");
-  const canvas = $(id), g = createGlobe(canvas, $(box), { map: "earth.webp", ...options });
+  const canvas = $(id), g = createGlobe(canvas, $(box), { map: innerWidth < 760 ? "earth-small.webp" : "earth.webp", ...options });
   if (!g) return;
   let slow = 0, fast = 0, odd = false, spin = 0, push = 0, held2 = null, begin = null;
   const stop = () => { g.dispose(); acts.delete(canvas); watch.unobserve(canvas); canvas.classList.remove("on"); };
@@ -101,9 +101,9 @@ async function globe(id, box, options, scene) {
 }
 function globes() {
   if (calm.matches || navigator.connection?.saveData) return;
-  /* The camera moves in a little as the first screen scrolls away */
-  globe("globe", "globe-box", {}, () => ({ zoom: 1 + Math.min(1, scrollY / innerHeight) * .16 }));
-  near($("contact"), () => globe("horizon", "horizon-box", { floor: false, pitch: .62, yaw: 1.5 }, () => ({})));
+  /* The camera moves in a little as the first screen scrolls away. In the last section the sun rises behind the planet. */
+  globe("globe", "globe-box", {}, () => ({ zoom: 1 + Math.min(1, scrollY / innerHeight) * .10 }));
+  near($("contact"), () => globe("horizon", "horizon-box", { dawn: 1, sun: [-.20, .42, -.90], pitch: .75, yaw: 1.5 }, () => ({})));
 }
 
 /* ---------- Command Center screenshots ----------
@@ -134,7 +134,6 @@ viewTabs.forEach((t, i) => t.onclick = () => {
   look(i);
   $("view-note").textContent = views[i].note;
   $("view-full").href = views[i].img.getAttribute("src");
-  if (!calm.matches) { screen.classList.remove("scan"); screen.offsetWidth; screen.classList.add("scan"); }
 });
 new ResizeObserver(() => look(view)).observe(screen);
 /* Pieces of the same screenshot float above it in 3D and land as you scroll */
@@ -167,14 +166,6 @@ let moving = 0;
 function scrolled() { moving = 0; mark(); land(); light(); root.classList.toggle("away", scrollY > 30); }
 for (const type of ["scroll", "resize"]) addEventListener(type, () => { moving = moving || requestAnimationFrame(scrolled); }, { passive: true });
 scrolled();
-
-/* ---------- The certification case catches the light near the pointer ---------- */
-const lit = document.querySelector(".lit");
-if (mouse.matches) lit.addEventListener("pointermove", e => {
-  const r = lit.getBoundingClientRect();
-  lit.style.setProperty("--x", e.clientX - r.left + "px");
-  lit.style.setProperty("--y", e.clientY - r.top + "px");
-}, { passive: true });
 
 /* ---------- One square for each of the 183 tests ---------- */
 $("cells").append(...Array.from({ length: 183 }, (_, i) => { const e = document.createElement("i"); e.style.animationDelay = (i * 7 + i * 37 % 90) + "ms"; return e; }));
