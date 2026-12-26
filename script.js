@@ -11,7 +11,7 @@ const ships = [
     what: "A message that gets someone to click a link, open a file or hand over a password.",
     tell: "a reply address or link domain that doesn't match the sender.",
     art: `<svg viewBox="0 0 150 100"><path fill="none" stroke="#e6f1fc" stroke-width="2" d="M112 62L146 18v64"/><path fill="#ff8a78" d="M141 80h10l-5 10z"/><path fill="#dcebfa" d="M50 34h34v28H50z"/><path fill="#7ba3d6" d="M50 34h12v28H50z"/><path fill="#16356b" d="M66 41h12v10H66z"/><path stroke="#dcebfa" stroke-width="3" d="M42 62V12"/><path fill="#c7dff5" d="M6 60h122c-4 20-12 32-24 34H28C16 90 10 78 6 60z"/><path fill="#5f8cc6" d="M6 60h40c0 16-6 28-10 34h-8C16 90 10 78 6 60z"/>${lantern(42, 12)}</svg>` },
-  { name: "DNS tunneling", id: "T1071.004", x: .34, d: .34, w: 150,
+  { name: "DNS tunneling", id: "T1071.004", x: .33, d: .22, w: 150,
     what: "Commands or stolen data hidden inside DNS queries, since most networks let DNS out.",
     tell: "long random subdomains and a lot of queries to one domain.",
     art: `<svg viewBox="0 0 150 80"><path fill="none" stroke="#dcebfa" stroke-width="4" d="M82 32V8h12"/><path fill="#c7dff5" d="M58 32h38l6 24H52z"/><path fill="#5f8cc6" d="M58 32h12l-4 24H52z"/><path fill="#a9caeb" d="M8 66c14-14 34-14 68-14s56 2 68 14z"/><path fill="#5f8cc6" d="M8 66c14-14 34-14 52-14-8 4-12 9-14 14z"/>${lantern(94, 8)}</svg>` },
@@ -27,13 +27,34 @@ const ships = [
     what: "A task that runs the attacker's program again on a timer or after a reboot.",
     tell: "a new task that runs something from a temp or user folder.",
     art: `<svg viewBox="0 0 110 90"><path fill="none" stroke="#e6f1fc" stroke-width="2" d="M16 46L2 84"/><path stroke="#dcebfa" stroke-width="3" d="M40 42l46-24"/><path fill="#dcebfa" d="M82 14l14-6 4 7-14 7z"/><path fill="#c7dff5" d="M10 42h94c-4 18-12 28-24 30H34C22 70 14 60 10 42z"/><path fill="#5f8cc6" d="M10 42h30c0 14-2 24-6 30C22 70 14 60 10 42z"/>${lantern(98, 38)}</svg>` },
-  { name: "Password spraying", id: "T1110.003", x: .4, d: .76, w: 190,
+  { name: "Password spraying", id: "T1110.003", x: .415, d: .8, w: 190,
     what: "One common password tried against many accounts, so none of them lock out.",
     tell: "one IP with failed logons (event 4625) on many different accounts.",
     art: `<svg viewBox="0 0 190 80">${[[0, 26], [62, 12], [124, 28]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path stroke="#dcebfa" stroke-width="3" d="M30 26V2"/><path fill="#dcebfa" d="M33 2l20 22H33z"/><path fill="#c7dff5" d="M4 28h54c-3 12-8 18-16 18H20C11 45 6 38 4 28z"/><path fill="#5f8cc6" d="M4 28h18c0 8-1 14-2 18C11 45 6 38 4 28z"/>${lantern(30, 2)}</g>`).join("")}</svg>` }
 ];
 
-const stage = $("top"), beam = $("beam"), cone = $("cone"), spot = $("spot"), glow = $("glow"), ray = $("ray");
+/* ---------- Menu ---------- */
+const nav = $("nav"), menu = $("menu");
+function open(yes) { nav.classList.toggle("open", yes); menu.setAttribute("aria-expanded", yes); }
+menu.onclick = () => open(!nav.classList.contains("open"));
+nav.onclick = e => { if (e.target.closest("a")) open(false); };
+addEventListener("keydown", e => { if (e.key === "Escape" && nav.classList.contains("open")) { open(false); menu.focus(); } });
+document.addEventListener("click", e => { if (!e.target.closest(".bar")) open(false); });
+/* Mark the section in view. At the very bottom that is always Contact. */
+const links = [...nav.children].map(a => [a, $(a.hash.slice(1))]);
+let marking = 0;
+function mark() {
+  marking = 0;
+  const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  let now = links[0][0];
+  for (const [a, part] of links) if (end || part.getBoundingClientRect().top < innerHeight * .35) now = a;
+  for (const [a] of links) a === now ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current");
+}
+addEventListener("scroll", () => { marking = marking || requestAnimationFrame(mark); }, { passive: true });
+mark();
+
+/* ---------- The lighthouse ---------- */
+const stage = $("home"), beam = $("beam"), cone = $("cone"), spot = $("spot"), glow = $("glow"), ray = $("ray");
 let W = 0, H = 0, sea = 0, lamp = { x: 0, y: 0 };
 let aim = null, at = null, used = false, paused = false, onScreen = true, last = 0;
 
@@ -79,7 +100,13 @@ function find(s) {
   s.boat.classList.add("found");
   s.row.classList.add("found");
 }
+function say(main, more, start) {
+  $("hint").firstElementChild.textContent = main;
+  $("hint").lastElementChild.textContent = more;
+  $("hint").classList.toggle("start", !!start);
+}
 function pick(s, swing) {
+  if (swing) used = true;
   find(s);
   for (const o of ships) {
     o.row.setAttribute("aria-pressed", o === s);
@@ -90,30 +117,30 @@ function pick(s, swing) {
   const won = n === ships.length;
   stage.classList.toggle("won", won);
   $("again").hidden = !won;
-  if (n > 1) $("hint").textContent = won ? "You found all six." : `${n} found, ${ships.length - n} left.`;
+  if (used) say(won ? "All six found." : `${s.name}, ${n} of 6 found.`, `Look for ${s.tell}`);
   $("f-name").textContent = s.name;
   $("f-what").textContent = s.what;
   $("f-tell").textContent = s.tell;
   $("f-link").textContent = `${s.id} on MITRE ATT&CK`;
   $("f-link").href = `https://attack.mitre.org/techniques/${s.id.replace(".", "/")}/`;
-  if (swing) { used = true; aim = { x: s.px, y: s.py }; wake(); }
+  if (swing) { aim = { x: s.px, y: s.py }; wake(); }
 }
 
 /* Everything is placed from the real size of the scene */
 function layout() {
   W = stage.clientWidth; H = stage.clientHeight;
-  sea = H * (W <= 700 ? .66 : .58);
+  sea = $("sea").offsetTop;
   const box = stage.getBoundingClientRect(), l = $("lamp").getBoundingClientRect();
   lamp = { x: l.left - box.left + l.width / 2, y: l.top - box.top + l.height / 2 };
   /* The shield sits in open sky: beside the words, or under them on a phone */
-  const text = $("hint").previousElementSibling.getBoundingClientRect(), hint = $("hint").getBoundingClientRect();
+  const text = $("summary").getBoundingClientRect(), end = $("held").getBoundingClientRect();
   let sh, cx, top;
-  if (W > 620) {
+  if (W > 700) {
     const left = text.right - box.left + 30, right = W > 1000 ? lamp.x - 110 : W - 24;
     sh = Math.max(90, Math.min(W > 1000 ? 230 : 190, (right - left) / .86)); cx = (left + right) / 2;
-    top = W > 1000 ? 74 : 92;
+    top = W > 1000 ? 56 : 40;
   } else {
-    top = hint.bottom - box.top + 6; sh = Math.max(70, Math.min(120, sea - H * .1 - top)); cx = W * .34;
+    top = end.bottom - box.top + 34; sh = 116; cx = W * .32;
   }
   const sw = sh * .86;
   for (const s of ships) {
@@ -124,11 +151,11 @@ function layout() {
   $("outline").setAttribute("d", `M${a}${bend(.32, .13)}${b}${bend(.68, .13)}${c}L${d}${bend(.88, .86)}${e}${bend(.12, .86)}${f}Z`);
   const size = Math.max(.56, Math.min(1, W / 1300));
   for (const s of ships) {
-    s.px = Math.max(52, s.x * W * (W <= 1000 ? .8 : 1)); s.py = sea + 26 + s.d * (H - sea - (W <= 700 ? 96 : W <= 1000 ? 74 : 50));
+    s.px = Math.max(52, s.x * W * (W <= 1000 ? .8 : 1)); s.py = sea + 26 + s.d * (H - sea - (W <= 700 ? 128 : 104));
     s.boat.style.left = s.px + "px"; s.boat.style.top = s.py + "px";
     s.boat.style.width = s.w * size * (.6 + s.d * .6) + "px";
   }
-  const words = [...stage.querySelectorAll("nav, .intro")].map(e => e.getBoundingClientRect());
+  const words = [...stage.querySelectorAll(".intro")].map(e => e.getBoundingClientRect());
   words.push({ left: box.left + cx - sw / 2, right: box.left + cx + sw / 2, top: box.top + top, bottom: box.top + top + sh }); /* keep stars off the text */
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   $("sky").innerHTML = Array.from({ length: Math.round(W / 11) }, () => {
@@ -176,7 +203,7 @@ function tick(now) {
   const dt = Math.min(50, now - last); last = now;
   if (!used && !paused && !still.matches) {
     const t = now / 4200;
-    aim = { x: W * (.33 + .24 * Math.sin(t - 1)), y: sea + (H - sea) * (.45 + .22 * Math.sin(t * 1.7)) };
+    aim = { x: W * (.38 + .19 * Math.sin(t - 1)), y: sea + (H - sea) * (.45 + .22 * Math.sin(t * 1.7)) };
   }
   const k = still.matches ? 1 : 1 - Math.exp(-dt / 130);
   at.x += (aim.x - at.x) * k; at.y += (aim.y - at.y) * k;
@@ -185,6 +212,7 @@ function tick(now) {
   if (onScreen && (moving || (!used && !paused && !still.matches))) raf = requestAnimationFrame(tick);
 }
 function steer(e) {
+  if (e.target.closest(".intro, .tray")) return; /* reading or using a button is not playing */
   const b = stage.getBoundingClientRect(), y = e.clientY - b.top;
   if (e.type === "pointermove" && !used && y < sea) return;
   used = true;
@@ -207,15 +235,15 @@ $("again").onclick = () => {
   }
   used = true; aim = { x: ships[0].px, y: ships[0].py }; at = { ...aim };
   pick(ships[0]); draw();
-  $("hint").textContent = "Move the light to find the other five.";
-  stage.scrollIntoView({ block: "start" });
-  ships[0].row.focus({ preventScroll: true });
+  say("Five attacks are hidden again.", "Move the light to find them.", true);
+  $("hint").focus({ preventScroll: true });
 };
 layout();
 const seen = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; calm(); if (onScreen) wake(); });
 seen.observe(stage);
 const sized = new ResizeObserver(layout);
 sized.observe(stage);
+$("hint").classList.add("start");
 pick(ships[0]);
 
 /* ---------- One dot for each of the 4,032 log events ----------

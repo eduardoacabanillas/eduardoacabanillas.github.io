@@ -6,7 +6,17 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 1.6 (December 25, 2026)
+## 2.0 (December 25, 2026)
+
+- New introduction with career direction, résumé download and contact links.
+- Header that stays in view, with a menu on small screens.
+- Six projects in a new order, each labeled and written in the same structure.
+- Skills grouped by job area, and a clearer Experience section.
+- Main certifications shown first.
+- Preview image and details for sharing on LinkedIn.
+- Accessibility and phone layout improvements.
+
+## 1.6 (December 25, 2026, `ee2a1ca`)
 
 - Added the version number at the bottom of the site, and this list.
 
