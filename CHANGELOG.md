@@ -6,7 +6,11 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 2.2 (December 25, 2026)
+## 2.3 (December 25, 2026)
+
+- Links to other sites and full-size screenshots open in a new tab.
+
+## 2.2 (December 25, 2026, `ad35157`)
 
 - Fixed: returning visitors could see the new page with the old styles, so pictures ran off the screen.
 
