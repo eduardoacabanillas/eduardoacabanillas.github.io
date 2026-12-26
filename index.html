@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Eduardo Cabanillas, cybersecurity</title>
+<meta name="description" content="Cybersecurity portfolio: detection, phishing investigation and web application testing.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1b3d">
+<meta name="referrer" content="no-referrer">
+<!-- Only files from this site may load. No inline scripts, no third parties. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#work">Skip to the work</a>
+
+<!-- DRAFT NOTE: delete this one line when every sample is replaced with your own work. -->
+<p class="draft">Draft. The introduction, projects and skills are samples until they are replaced with real ones.</p>
+
+<header class="stage" id="top">
+  <svg class="sky" id="sky" aria-hidden="true"></svg>
+  <svg class="hills" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#25488a" d="M0 160V98C90 84 150 40 260 52s130 52 250 46 170-62 300-40 160 60 290 52 210-50 340-34v86z"/>
+    <path fill="#1b3a75" d="M0 160v-34c120-10 170-44 300-34s200 44 330 40 190-34 320-22 210 28 490 10v40z"/>
+  </svg>
+  <div class="sea" aria-hidden="true"></div>
+  <svg class="waves" id="waves" aria-hidden="true"></svg>
+  <svg class="beam" id="beam" aria-hidden="true">
+    <defs>
+      <linearGradient id="ray" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#f2f9ff" stop-opacity=".9"/>
+        <stop offset=".35" stop-color="#bfe2ff" stop-opacity=".42"/>
+        <stop offset=".8" stop-color="#9dd2ff" stop-opacity=".2"/>
+        <stop offset="1" stop-color="#9dd2ff" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="pool">
+        <stop offset="0" stop-color="#d9efff" stop-opacity=".62"/>
+        <stop offset=".7" stop-color="#8cc8ff" stop-opacity=".34"/>
+        <stop offset="1" stop-color="#8cc8ff" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="halo">
+        <stop offset="0" stop-color="#f6fbff" stop-opacity=".95"/>
+        <stop offset=".25" stop-color="#bfe2ff" stop-opacity=".45"/>
+        <stop offset="1" stop-color="#9dd2ff" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <ellipse id="spot" fill="url(#pool)"/>
+    <polygon id="cone" fill="url(#ray)"/>
+    <circle id="glow" r="90" fill="url(#halo)"/>
+  </svg>
+  <div id="fleet" aria-hidden="true"></div>
+
+  <svg class="light" viewBox="0 0 520 640" aria-hidden="true">
+    <path fill="#0a1734" d="M520 640H20c18-34 62-38 84-66s20-66 62-84 80-10 122-26 70-30 118-24 76 20 114 16z"/>
+    <path fill="#132a58" d="M166 490c42-18 80-10 122-26s70-30 118-24 76 20 114 16v22c-60 6-92-14-140-6s-66 34-112 40-76 0-102 14-34 52-60 70c4-40 18-88 60-106z"/>
+    <path fill="#0f2249" d="M392 500l22 140h-60l-8-96zM262 520l18 120h-70l16-84z"/>
+    <!-- keeper's house -->
+    <path fill="#1c3a74" d="M392 392h96v62h-96z"/><path fill="#2b5196" d="M380 394l26-38h72l24 38z"/>
+    <path fill="#132a58" d="M446 392h42v62h-42z"/>
+    <path fill="#d9efff" d="M408 412h16v20h-16z"/><path fill="#1c3a74" d="M415 412h2v20h-2zM408 421h16v2h-16z"/>
+    <path fill="#1c3a74" d="M462 338h12v20h-12z"/>
+    <!-- tower -->
+    <path fill="#e3f0fc" d="M282 156h72l24 306H258z"/>
+    <path fill="#2f62b5" d="M277 224h83l5.500 68h-94zM266 360h105l5.500 68h-116z"/>
+    <path fill="#1c4489" fill-opacity=".55" d="M322 156h32l24 306h-52z"/>
+    <path fill="#0b1b3d" d="M302 190h12v20h-12zM301 318h13v22h-13zM300 462v-30a9 9 0 0118 0v30z"/>
+    <!-- gallery and lantern room -->
+    <path fill="#16315f" d="M264 144h108v14H264z"/>
+    <path fill="none" stroke="#5b8bd0" stroke-width="3" d="M266 144v-20h104v20M284 124v20M302 124v20M334 124v20M352 124v20"/>
+    <path fill="#8cc8ff" fill-opacity=".5" d="M290 78h56v66h-56z"/>
+    <circle id="lamp" cx="318" cy="110" r="13" fill="#fbfdff"/>
+    <path stroke="#16315f" stroke-width="4" d="M290 78v66M346 78v66M318 78v18M318 124v20"/>
+    <path fill="#2f62b5" d="M280 80c4-26 20-38 38-38s34 12 38 38z"/><path fill="#1c4489" d="M318 42c18 0 34 12 38 38h-30c4-14 0-28-8-38z"/>
+    <path stroke="#5b8bd0" stroke-width="4" d="M318 44V18"/><circle cx="318" cy="16" r="5" fill="#5b8bd0"/>
+  </svg>
+
+  <nav aria-label="Main">
+    <a href="#work">Work</a><a href="#skills">Skills</a><a href="#certs">Certifications</a><a href="#contact">Contact</a>
+  </nav>
+  <div class="intro">
+    <h1>Eduardo Cabanillas</h1>
+    <p>I work in cybersecurity. I look for attackers in the places they hide, test systems with permission, and write up what I find in plain words.</p>
+    <p class="hint">Six attacks are hiding on this water. Move the light to find them.</p>
+  </div>
+</header>
+
+<section class="log" aria-label="Attacks found by the light">
+  <div class="find" aria-live="polite">
+    <p class="count" id="count">1 of 6 found</p>
+    <h2 id="f-name">Phishing</h2>
+    <p id="f-what">A fishing boat with a baited line. The attacker sends a message that looks routine and waits for one person to bite.</p>
+    <p><b>What gives it away:</b> <span id="f-tell">the reply address and the link go to a different domain than the sender claims.</span></p>
+    <p><a id="f-link" href="https://attack.mitre.org/techniques/T1566/">Read about T1566 on MITRE ATT&amp;CK</a></p>
+  </div>
+  <ul id="ships"></ul>
+</section>
+
+<main>
+<!-- ============ WORK: replace each sample project with your own ============ -->
+<section id="work" class="work">
+  <h2 class="big">Work</h2>
+
+  <article>
+    <div class="say">
+      <h3>Catching a password spray in a home lab</h3>
+      <p>Lockout rules miss an attacker who tries one common password on every account. No single account fails often enough to lock.</p>
+      <p>I built a small Windows domain, sprayed it from a second machine, and wrote a rule that counts how many different accounts one address fails on.</p>
+      <p><b>What I learned:</b> group by the source, not by the account. The attack looks like noise until you turn the data on its side.</p>
+      <p class="tools">Windows event logs, Sysmon, Wazuh, Sigma</p>
+    </div>
+    <figure class="show">
+      <figcaption>Failed sign-ins on twelve accounts over 30 minutes</figcaption>
+      <svg id="spray" role="img" aria-label="Scattered failed sign-ins across twelve accounts, crossed by one diagonal line of failures from a single address. The alert fires on the tenth account."></svg>
+      <details><summary>Show the detection rule</summary>
+<pre tabindex="0"><code>title: Failed logon
+name: failed_logon
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+  condition: selection
+---
+title: One address failing on many accounts
+correlation:
+  type: value_count
+  rules:
+    - failed_logon
+  group-by:
+    - IpAddress
+  timespan: 10m
+  condition:
+    field: TargetUserName
+    gte: 10
+level: high</code></pre></details>
+    </figure>
+  </article>
+
+  <article class="flip">
+    <div class="say">
+      <h3>Taking apart a phishing email</h3>
+      <p>A message from "Payroll" asked staff to confirm their bank details before Friday. I traced it from the inbox to the page it wanted people to open.</p>
+      <p>I read the headers, checked who was allowed to send for that domain, and opened the link only inside an isolated machine.</p>
+      <p><b>What I learned:</b> every one of the four clues was visible without opening the link. That became a one-page guide for staff.</p>
+      <p class="tools">Header analysis, SPF, DKIM and DMARC, sandboxing</p>
+    </div>
+    <figure class="show">
+      <figcaption>The message, with the clues marked</figcaption>
+      <div class="mail">
+        <dl>
+          <dt>From</dt><dd>Payroll Team <mark>payroll@examp1e-hr.example</mark><small>The number 1 stands in for the letter l</small></dd>
+          <dt>Reply to</dt><dd><mark>desk@fast-forms.example</mark><small>Replies go to a different domain</small></dd>
+          <dt>Checks</dt><dd><mark>SPF fail, DKIM none, DMARC fail</mark><small>The sending server was not authorized</small></dd>
+          <dt>Subject</dt><dd>Action needed before Friday</dd>
+        </dl>
+        <p>Your direct deposit is on hold. Please confirm your details today to avoid a delay in pay.</p>
+        <p><span class="fake">Confirm my details</span><small>Really goes to <mark>fast-forms.example/login</mark></small></p>
+      </div>
+    </figure>
+  </article>
+
+  <article>
+    <div class="say">
+      <h3>Breaking and fixing a login form</h3>
+      <p>I tested a practice web shop that is built to be vulnerable. The login form pasted whatever I typed straight into a database query.</p>
+      <p>A single quote changed the meaning of the query and signed me in as the first user, with no password.</p>
+      <p><b>What I learned:</b> the finding is half the job. The report shows the risk, the exact fix, and the retest that proves it worked.</p>
+      <p class="tools">Burp Suite, OWASP Testing Guide, Node.js</p>
+    </div>
+    <figure class="show">
+      <figcaption>The finding, the fix and the retest</figcaption>
+      <dl class="sheet">
+        <dt>Finding</dt><dd>SQL injection in the login form (CWE-89)</dd>
+        <dt>Severity</dt><dd><b class="bad">Critical</b></dd>
+        <dt>Impact</dt><dd>Anyone could sign in as another user</dd>
+        <dt>Before</dt><dd><pre tabindex="0"><code>db.query(
+  "SELECT * FROM users WHERE email = '" <mark>+ email +</mark> "'"
+)</code></pre></dd>
+        <dt>After</dt><dd><pre tabindex="0"><code>db.query(
+  "SELECT * FROM users WHERE email = $1",
+  { bind: <mark class="ok">[email]</mark> }
+)</code></pre></dd>
+        <dt>Retest</dt><dd><b class="good">Fixed.</b> The same input now returns no user.</dd>
+      </dl>
+    </figure>
+  </article>
+</section>
+
+<!-- ============ SKILLS: keep only what is true for you ============ -->
+<section id="skills" class="skills">
+  <h2 class="big">What I can do</h2>
+  <dl>
+    <div><dt>Watch</dt><dd>Collect logs from computers, servers and networks, and write alerts that point at real problems.<small>Wazuh, Splunk, Sysmon, Sigma</small></dd></div>
+    <div><dt>Investigate</dt><dd>Work out what happened, in what order, and how far it got.<small>Wireshark, Windows event logs, MITRE ATT&amp;CK</small></dd></div>
+    <div><dt>Test</dt><dd>Look for weaknesses in networks and web applications, with written permission and a clear scope.<small>Nmap, Burp Suite, Kali Linux</small></dd></div>
+    <div><dt>Explain</dt><dd>Write reports that a manager can act on and an engineer can fix from.<small>Findings, risk ratings, step-by-step fixes</small></dd></div>
+  </dl>
+</section>
+
+<!-- ============ CERTIFICATIONS AND EDUCATION ============
+     Copy one <li> per item, for example:
+     <li><b>Certification name</b><span>Issuer</span><span>Month and year</span><a href="https://...">Verify</a></li> -->
+<section id="certs" class="certs">
+  <h2 class="big">Certifications and education</h2>
+  <ul>
+    <li class="blank"><b>Certification name</b><span>Issuer</span><span>Date earned</span><span>Link to verify</span></li>
+    <li class="blank"><b>Certification name</b><span>Issuer</span><span>Date earned</span><span>Link to verify</span></li>
+    <li class="blank"><b>Certification name</b><span>Issuer</span><span>Date earned</span><span>Link to verify</span></li>
+    <li class="blank"><b>Degree</b><span>School</span><span>Year</span><span></span></li>
+  </ul>
+</section>
+</main>
+
+<!-- ============ CONTACT ============
+     To add email or LinkedIn, replace a "blank" span with a link, for example:
+     <a href="mailto:you@example.com">you@example.com</a> -->
+<footer id="contact">
+  <div>
+    <h2 class="big">Get in touch</h2>
+    <p>I am glad to talk about security work, or walk you through anything on this page.</p>
+    <dl>
+      <dt>GitHub</dt><dd><a href="https://github.com/eduardoacabanillas">github.com/eduardoacabanillas</a></dd>
+      <dt>Email</dt><dd><span class="blank">Not added yet</span></dd>
+      <dt>LinkedIn</dt><dd><span class="blank">Not added yet</span></dd>
+    </dl>
+    <p class="fine">This site sets no cookies and loads nothing from other sites. <a href="#top">Back to the light</a></p>
+  </div>
+</footer>
+<script src="script.js"></script>
+</body>
+</html>
