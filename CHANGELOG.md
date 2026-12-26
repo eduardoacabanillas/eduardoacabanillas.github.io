@@ -6,7 +6,11 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 2.0 (December 25, 2026)
+## 2.1 (December 25, 2026)
+
+- Screenshots of the Command Center dashboard and shift report in the first project.
+
+## 2.0 (December 25, 2026, `b408c8b`)
 
 - New introduction with career direction, résumé download and contact links.
 - Header that stays in view, with a menu on small screens.

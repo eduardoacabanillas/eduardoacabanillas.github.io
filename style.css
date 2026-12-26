@@ -139,6 +139,10 @@ h1{transition:text-shadow 1.500s 2.400s}
 .facts li+li{margin-top:8px}
 .facts li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--edge)}
 .wide .facts{margin-top:0}
+.shot{grid-column:1/-1}
+.shot img{display:block;width:100%;height:auto;border:1px solid var(--edge);border-radius:4px}
+.shot figcaption{margin:10px 0 0;font-weight:400;font-size:16px;color:var(--soft)}
+.shot figcaption a{display:inline-block;padding:3px 0}
 .numbers{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--line)}
 .numbers div{padding:26px 20px 26px 0}
 .numbers div+div{padding-left:clamp(16px,2vw,32px);border-left:1px solid var(--line)}
