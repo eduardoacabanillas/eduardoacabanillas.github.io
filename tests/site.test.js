@@ -42,10 +42,10 @@ function check(name, ok, info = "") {
   async function layout(widths) {
     for (const width of widths) {
       const page = await open({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
-      await page.waitForSelector(".board .leaf", { state: "attached" }); await page.waitForSelector("#term-here .term");
+      await page.waitForSelector(".board .hub", { state: "attached" }); await page.waitForSelector("#term-here .term");
       const wide = await page.evaluate(() => {
         const bad = [...document.querySelectorAll("body *")].filter(e => {
-          if (e.closest(".screen, .skip, svg, .scene, .deck, details:not([open]) dl, nav:not(.open), .tips, .filter, .views, .steps, .hide")) return false;
+          if (e.closest(".screen, .skip, svg, .scene, .stage, #events, .deck, details:not([open]) dl, nav:not(.open), .tips, .filter, .views, .steps, .hide")) return false;
           const r = e.getBoundingClientRect();
           return r.width && (r.right > innerWidth + 1 || r.left < -1);
         }).map(e => e.tagName + "." + e.className);
@@ -56,13 +56,16 @@ function check(name, ok, info = "") {
       await page.evaluate(() => Promise.all([...document.querySelectorAll(".certs img, .wgu img")].map(i => { i.loading = "eager"; return i.decode(); })));
       const badges = await page.$$eval(".certs li", all => all.map(li => { const q = li.querySelector("img").getBoundingClientRect(), r = li.getBoundingClientRect(), t = document.createRange(); t.selectNode(li.querySelector("h3").lastChild); const h = t.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height), h.right <= r.right + 1 && h.left >= r.left - 1 && h.top >= q.bottom]; }));
       check(`nine badges of one size at ${width}px`, badges.length === 9 && new Set(badges.map(b => b[0] + "x" + b[1])).size === 1 && badges[0][0] === badges[0][1] && badges[0][0] >= 64 && badges.every(b => b[2]), badges[0].join());
-      /* No two labels on the skills map may touch */
+      /* No two areas on the skills map may touch, and no two labels on a case picture */
       const touch = await page.evaluate(() => {
-        const all = [...document.querySelectorAll(".board button")].filter(b => b.offsetParent).map(b => [b.textContent, b.getBoundingClientRect()]), bad = [];
+        const all = [...document.querySelectorAll(".board .hub, .shot span")].filter(b => b.offsetParent).map(b => [b.textContent, b.getBoundingClientRect()]), bad = [];
         all.forEach(([a, r], i) => all.slice(i + 1).forEach(([b, q]) => { if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) bad.push(a + " / " + b); }));
         return [all.length, ...bad];
       });
-      check(`skills map labels don't touch at ${width}px`, touch.length === 1 && touch[0] > 3, touch.slice(0, 4).join(", "));
+      check(`labels on the skills map and the case pictures don't touch at ${width}px`, touch.length === 1 && touch[0] === 14, touch.slice(0, 4).join(", "));
+      /* Labels on the case pictures stay inside the window */
+      const cut = await page.$$eval(".shot span", all => all.filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).map(e => e.textContent));
+      check(`labels on the case pictures are not cut off at ${width}px`, !cut.length, cut.join());
       await page.context().close();
     }
   }
@@ -100,8 +103,8 @@ function check(name, ok, info = "") {
     check("outside links open in a new tab and say so", !out.length, out.join());
     const verify = await page.$$eval(".certs a", a => a.map(x => x.href));
     check("seven different Verify links", verify.length === 7 && new Set(verify).size === 7 && verify.every(v => /^https:\/\/cp\.certmetrics\.com\/comptia\/en\/public\/verify\/credential\//i.test(v)));
-    const say = await page.evaluate(() => ({ cells: document.querySelectorAll("#cells i").length, tests: +document.querySelector(".tests b").textContent, certs: document.querySelectorAll(".certs li").length, proof: document.querySelector(".proof").textContent, cards: document.querySelectorAll(".matrix tbody tr").length }));
-    check("the numbers on the first screen match the page", say.cells === 183 && [183, 0].includes(say.tests) && say.certs === 9 && /Nine certifications/.test(say.proof) && /183/.test(say.proof), JSON.stringify(say));
+    const say = await page.evaluate(() => ({ cells: document.querySelectorAll("#cells i").length, tests: +document.querySelector(".tests b").textContent, certs: document.querySelectorAll(".certs li").length, proof: document.querySelector(".proof").textContent, tally: [...document.querySelectorAll(".tally b")].map(b => b.textContent).join(), dots: [...document.querySelectorAll(".access li")].map(l => l.querySelectorAll(".dots i").length === +l.querySelector("b").textContent).join() }));
+    check("the numbers match everywhere on the page", say.cells === 183 && say.certs === 9 && /Nine certifications/.test(say.proof) && /completed November 2026/.test(say.proof) && say.tally === "183,4,032,10,9,100+" && say.dots === "true,true,true", JSON.stringify(say));
     const art = await page.$$eval(".certs img, .wgu img", i => i.map(x => x.getAttribute("src")));
     check("each badge has its own file, stored with the site", new Set(art).size === 10 && art.every(a => /^badges\/[a-z0-9-]+\.(webp|svg)$/.test(a)));
     check("only the seven CompTIA badges link to a record", await page.$$eval(".certs li", l => l.map(x => !!x.querySelector("a")).join()) === "true,true,true,true,true,true,true,false,false");
@@ -128,6 +131,36 @@ function check(name, ok, info = "") {
     }
     for (const summary of await page.$$("details summary")) { await summary.focus(); await page.keyboard.press("Enter"); }
     check("every detail section opens from the keyboard", await page.$$eval("details", d => d.length === 6 && d.every(x => x.open)));
+    /* The filter */
+    const shown = () => page.$$eval("#projects article", a => a.filter(x => x.offsetParent).map(x => x.id).join());
+    for (const [kind, ids] of [["independent", "command-center"], ["guided", "defender"], ["lab", "cloudtrail,llmnr"], ["academic", "phishing,forensics"]]) {
+      await page.click(`#kinds [data-show="${kind}"]`);
+      const say = await page.textContent("#kinds-say"), n = ids.split(",").length;
+      check(`the filter "${kind}" shows the right projects and says how many`, await shown() === ids && say.startsWith(n + " "), await shown() + " / " + say);
+    }
+    check("the filter names match the labels in the text", await page.$$eval("#projects article", a => a.every(x => x.querySelector(".tag b").textContent.toLowerCase().startsWith({ independent: "independent", guided: "guided", lab: "hands-on lab", academic: "academic" }[x.dataset.kind]))));
+    await page.click('#skill-panel a[href="#command-center"], .tally a[href="#command-center"]');
+    check("a link to a hidden project brings it back", await page.isVisible("#command-center") && (await shown()).split(",").length === 6);
+    /* The steps of each case change its picture, and only the picked one is open */
+    for (const id of ["defender", "llmnr", "phishing", "forensics"]) {
+      const steps = page.locator(`#${id} .beats button`), n = await steps.count(), bad = [];
+      for (let i = n - 1; i >= 0; i--) {
+        await steps.nth(i).click(); await page.waitForTimeout(450);
+        const now = await page.$eval(`#${id}`, a => [a.querySelector(".stage").dataset.on, [...a.querySelectorAll(".beats p")].map(p => p.checkVisibility({ visibilityProperty: true }) && p.getBoundingClientRect().height > 10 ? 1 : 0).join("")]);
+        const want = id === "phishing" ? "1".repeat(n) : "0".repeat(i) + "1" + "0".repeat(n - i - 1);
+        if (now[0] !== "" + i || now[1] !== want) bad.push(i + ":" + now);
+      }
+      check(`the ${n} steps of ${id} work`, n >= 4 && !bad.length && await page.$eval(`#${id} .shot img`, async i => { await i.decode(); return i.naturalWidth > 1000; }), bad.join(" "));
+    }
+    /* The fingerprint is a real SHA-256, checked here against the one Node works out */
+    const bits = () => page.$$eval(".bits i", b => b.map(x => x.className).join()), input = page.locator("#seal input"), text = await input.inputValue();
+    const real = t => [...require("crypto").createHash("sha256").update(t).digest()].flatMap(b => [...b.toString(2).padStart(8, "0")]);
+    check("the fingerprint is the real SHA-256 of the sample event", await bits() === real(text).map(b => b === "1" ? "one" : "").join());
+    await input.fill(text + "!"); await page.waitForTimeout(150);
+    const a = real(text), b = real(text + "!"), changed = a.filter((x, i) => x !== b[i]).length;
+    check("changing the event is caught, with the right number of changed bits", (await page.textContent("#seal .verdict")).includes(`${changed} of 256`) && await page.$$eval(".bits .new", x => x.length) === changed, changed + " bits");
+    await page.click("#seal button"); await page.waitForTimeout(150);
+    check("the sample event can be restored", await input.inputValue() === text && (await page.textContent("#seal [role=status]")).includes("matches") && await page.isHidden("#seal button"));
     await page.context().close();
   }
 
@@ -139,7 +172,7 @@ function check(name, ok, info = "") {
     const names = ["help", "whoami", "about", "skills", "projects", "experience", "education", "certs", "resume", "contact", "github", "linkedin", "clear"];
     const help = await type("help");
     check("help lists every command", names.every(n => help.includes(n)));
-    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "Technical problem solver."], ["about", "Amazon Air", "English and Spanish"], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Academic project"], ["experience", "Point of Contact", "Sep 2025", "Operations at Amazon Air"], ["education", "Western Governors University", "Bachelor of Science", "starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
+    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "IT Support & Cybersecurity"], ["about", "Amazon Air", "English and Spanish"], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Academic project"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
       const answer = await type(command);
       check(`command "${command}"`, words.every(w => answer.includes(w)), words.every(w => answer.includes(w)) ? "" : answer.slice(0, 200));
     }
@@ -189,26 +222,24 @@ function check(name, ok, info = "") {
     const page = await open();
     await page.waitForSelector("#skillbox.ready", { state: "attached" });
     await jump(page, ".board", 100); await page.waitForTimeout(1800);
-    const same = await page.evaluate(() => ({ list: document.querySelectorAll("#skill-list ul li").length, map: document.querySelectorAll(".board .leaf").length, areas: document.querySelectorAll(".board .hub").length }));
-    check("the map shows every skill from the list", same.list === same.map && same.areas === 8, JSON.stringify(same));
-    const leaf = name => page.locator(".board .leaf", { hasText: name });
-    await leaf("Autopsy").hover();
-    check("pointing at a skill explains it", await page.isVisible("#skill-card") && (await page.textContent("#skill-card")).includes("Windows forensics"));
-    await page.mouse.move(5, 300); await page.waitForTimeout(500);
-    check("and the card goes away", await page.isHidden("#skill-card"));
-    await leaf("Playwright").click(); await page.mouse.move(5, 300); await page.waitForTimeout(400);
-    check("a click keeps the card open", (await page.textContent("#skill-card")).includes("Command Center") && await page.isVisible("#skill-card"));
-    await page.click("#skill-card a");
-    check("its link goes to the project", await until(page, () => { const t = document.getElementById("command-center").getBoundingClientRect().top; return t > 0 && t < 300; }));
-    await jump(page, ".filter", 100); await page.click(".filter button:nth-child(3)");
-    check("the filter singles out one area", await page.$$eval(".board button:not(.dim)", b => b.map(x => x.textContent).join()).then(t => t.startsWith("Networking") && t.includes("Nmap") && !t.includes("Splunk")));
-    await page.click(".filter button:nth-child(1)");
-    await page.focus(".board button[tabindex='0']"); const from = await page.evaluate(() => document.activeElement.textContent);
-    await page.keyboard.press("ArrowRight");
-    check("arrow keys move between skills and show the card", await page.evaluate(from => document.activeElement.closest(".board") && document.activeElement.textContent !== from && !document.getElementById("skill-card").hidden, from));
-    await page.keyboard.press("Escape");
-    check("Escape closes the card", await page.isHidden("#skill-card"));
-    check("the map is one Tab stop", await page.$$eval(".board button[tabindex='0']", b => b.length) === 1);
+    const areas = await page.$$eval("#skill-list > li", all => all.map(li => [li.querySelector("h3").textContent, li.querySelectorAll("ul li").length])), bad = [];
+    const hub = i => page.locator(".board .hub").nth(i), rows = () => page.$$eval(".rack li", l => l.map(x => x.querySelector("b").textContent));
+    for (const [i, [name, n]] of areas.entries()) {
+      await hub(i).click();
+      const now = await rows(), on = await page.$$eval(".hub[aria-selected=true]", b => b.map(x => x.innerText).join());
+      if (now.length !== n || on !== name || await page.getAttribute("#skill-panel", "aria-labelledby") !== await hub(i).getAttribute("id")) bad.push(name + " " + now.length);
+    }
+    check("each of the eight areas opens all of its skills from the list", areas.length === 8 && !bad.length, bad.join());
+    check("every skill has an icon and an explanation", await page.$$eval(".rack li", l => l.every(x => x.querySelector("svg").innerHTML && x.querySelector("p").textContent.length > 8)) && await page.$$eval(".hub svg", h => h.length === 8 && h.every(x => x.innerHTML)));
+    await hub(0).click(); await hub(0).focus();
+    await page.keyboard.press("ArrowRight"); const right = await page.evaluate(() => document.activeElement.innerText);
+    await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft"); const left = await page.evaluate(() => document.activeElement.innerText);
+    await page.keyboard.press("Home"); const home = await page.evaluate(() => document.activeElement.innerText);
+    check("arrow keys, Home and End move between areas and open them", right === areas[1][0] && left === areas[7][0] && home === areas[0][0] && (await rows()).length === areas[0][1], [right, left, home].join());
+    check("the areas are one Tab stop", await page.$$eval(".hub[tabindex='0']", b => b.length) === 1);
+    await hub(4).click(); await page.waitForTimeout(700);
+    await page.click('.rack a[href="#forensics"]');
+    check("a skill links to the project it was used in", await until(page, () => { const t = document.getElementById("forensics").getBoundingClientRect().top; return t > -20 && t < 300; }));
     await page.click("#skill-view button:nth-child(2)");
     check("the plain list replaces the map", await page.isVisible("#skill-list") && await page.isHidden(".board"));
     await page.context().close();
@@ -228,10 +259,11 @@ function check(name, ok, info = "") {
       await page.waitForTimeout(500);
       check(`menu link ${id} lands on its heading and closes the menu`, there && !await page.isVisible("#nav") && await page.$eval(`#${id} h2`, h => h.getBoundingClientRect().top > 50 && h.getBoundingClientRect().top < innerHeight * .4));
     }
-    await page.tap(".filter button:nth-child(5)");
-    check("the phone map shows one area at a time", await page.$$eval(".board button", b => b.filter(x => x.offsetParent).map(x => x.textContent)).then(t => t[0] === "Endpoint security" && t.length === 5));
-    await page.tap(".board .leaf:not([hidden])");
-    check("a tap explains a skill", await page.isVisible("#skill-card"));
+    await page.tap(".hub:nth-of-type(4)");
+    check("a tap on an area opens its skills", (await page.$$eval(".rack b", b => b.map(x => x.textContent).join())).includes("Endpoint isolation"));
+    await jump(page, "#phishing .stage", 100); const x = () => page.$eval("#phishing .shot", e => e.getBoundingClientRect().left);
+    const was = await x(); await page.tap("#phishing .beats li:nth-child(4) button"); await page.waitForTimeout(900);
+    check("on a phone the wide picture moves to the picked stage", was - await x() > 100, Math.round(was - await x()) + "px");
     const small = await page.$$eval("a, button, summary", all => all.filter(x => x.offsetParent && !x.closest(".skip")).map(x => [x.textContent.trim().slice(0, 24) || x.ariaLabel, Math.round(x.getBoundingClientRect().height)]).filter(x => x[1] < 24));
     check("every tap target is at least 24px tall", !small.length, JSON.stringify(small));
     await page.tap("#open-term"); await page.waitForSelector("#drawer:not([hidden])");
@@ -249,7 +281,7 @@ function check(name, ok, info = "") {
     check("the dashboard floats in pieces on the way in", await page.evaluate(() => document.querySelectorAll(".piece").length === 7 && !document.getElementById("deck").matches(".flat")));
     await top(.1); await page.waitForTimeout(1300);
     check("the dashboard is flat and readable once in view", await page.$eval("#deck", d => d.matches(".flat") && getComputedStyle(d).transform === "none" && getComputedStyle(d.querySelector("img")).filter === "none"));
-    await page.locator(".seq").scrollIntoViewIfNeeded(); await page.waitForTimeout(2200);
+    await jump(page, "#llmnr .stage"); await page.waitForTimeout(600);
     const running = () => page.evaluate(() => document.getAnimations().filter(a => a.playState === "running" && a.animationName).length);
     const before = await running();
     await page.evaluate(() => document.getElementById("hold").click());
@@ -259,42 +291,52 @@ function check(name, ok, info = "") {
     check("Pause motion stops everything that moves by itself", before > 0 && await running() === 0 && a === await picture() && await page.getAttribute("#hold", "aria-pressed") === "true", before + " were moving");
     await page.click("#steps button:nth-child(4)"); await page.waitForTimeout(200);
     check("the log steps still work while paused", a !== await picture());
-    check("without a graphics card the still picture stays", await page.evaluate(() => !document.getElementById("airfield").matches(".on") && document.querySelector(".hero .vista img").naturalWidth > 0));
+    /* The counts in the overview: they take turns, stop when someone points at one, and hold still while paused */
+    const line = () => page.$$eval(".tally li", l => l.findIndex(x => x.matches(".on"))), dots = () => page.$eval("#marks", c => c.toDataURL());
+    await jump(page, "#overview"); await page.waitForTimeout(400);
+    const held = await line(), one = await dots(); await page.waitForTimeout(5200);
+    check("the counts hold still while paused", held === await line() && one === await dots());
+    await page.hover(".tally li:nth-child(2) a"); await page.waitForTimeout(300);
+    check("pointing at a count shows it, even while paused", await line() === 1 && one !== await dots());
+    check("without a graphics card the still picture stays", await page.evaluate(() => !document.getElementById("opscenter").matches(".on") && document.querySelector(".room img").naturalWidth > 0));
     await page.context().close();
   }
 
-  async function airfield() {
+  async function scenes() {
     const context = await browser.newContext({ viewport: { width: 820, height: 560 } });
     const page = await context.newPage();
     page.on("pageerror", e => errors.push(e.message));
     /* Keep the direction of the camera that is sent to the graphics card, to compare before and after a drag */
-    await page.addInitScript(() => { const name = new WeakMap(), P = WebGLRenderingContext.prototype, u = P.uniform1f, find = P.getUniformLocation; P.getUniformLocation = function (p, n) { const at = find.call(this, p, n); if (at) name.set(at, n); return at; }; P.uniform1f = function (at, v) { if (at && name.get(at) === "yaw") window.turn = v; return u.call(this, at, v); }; });
+    await page.addInitScript(() => { const name = new WeakMap(), P = WebGLRenderingContext.prototype, u = P.uniform1f, find = P.getUniformLocation; P.getUniformLocation = function (p, n) { const at = find.call(this, p, n); if (at) name.set(at, n); return at; }; P.uniform1f = function (at, v) { if (at && name.get(at) === "yaw") window.turn = v; return u.call(this, at, v); };
+      window.draws = {}; const d = P.drawArrays; P.drawArrays = function (...a) { draws[this.canvas.id] = (draws[this.canvas.id] || 0) + 1; return d.apply(this, a); }; });
     await card(page); await page.goto(url);
-    check("with a graphics card the live airfield takes over", await page.waitForSelector("#airfield.on", { timeout: 15000 }).then(() => true, () => false));
+    const on = id => page.waitForSelector(`#${id}.on`, { timeout: 15000 }).then(() => true, () => false);
+    const count = async (id, wait = 500) => { await page.evaluate(() => { window.draws = {}; }); await page.waitForTimeout(wait); return page.evaluate(id => draws[id] || 0, id); };
+    check("with a graphics card the live operations center takes over", await on("opscenter"));
+    check("the airfield does not load until the visitor gets close to it", await page.evaluate(() => !performance.getEntriesByType("resource").some(r => /airfield\.js/.test(r.name))));
+    const busy = await count("opscenter");
+    await page.evaluate(() => document.getElementById("hold").click()); await page.waitForTimeout(300);
+    const paused = await count("opscenter"); await page.evaluate(() => document.getElementById("hold").click());
+    await jump(page, "#experience", 0);
+    check("the live airfield takes over in Experience", await on("airfield"));
+    await page.waitForTimeout(400); const away = await count("opscenter"), field = await count("airfield");
+    check("the operations center stops drawing when it is off the screen", busy > 0 && away === 0, `${busy} then ${away}`);
+    check("the pause button stops the operations center", paused === 0);
     await page.waitForFunction(() => window.turn !== undefined);
-    const spot = await page.evaluate(() => { const r = document.getElementById("airfield-box").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), was = await page.evaluate(() => turn);
+    const spot = await page.evaluate(() => { const r = document.getElementById("airfield").getBoundingClientRect(); return [r.x + r.width * .75, Math.max(120, r.y + r.height * .4)]; }), was = await page.evaluate(() => turn);
     await page.mouse.move(...spot); await page.mouse.down(); await page.mouse.move(spot[0] - 120, spot[1], { steps: 4 }); await page.waitForTimeout(250);
     const now = await page.evaluate(() => turn); await page.mouse.up();
-    check("the view turns when you drag it, but not too far", Math.abs(now - was) > .05 && Math.abs(now) < .35, (now - was).toFixed(2) + " radians");
-    /* Count draw calls, to see that the page only draws what is on the screen */
-    await page.evaluate(() => { window.draws = 0; const d = WebGLRenderingContext.prototype.drawArrays; WebGLRenderingContext.prototype.drawArrays = function (...a) { draws++; return d.apply(this, a); }; });
-    await page.waitForTimeout(700);
-    const busy = await page.evaluate(() => draws);
-    await page.evaluate(() => scrollTo({ top: document.getElementById("experience").offsetTop, behavior: "instant" })); await page.waitForTimeout(700);
-    const away = await page.evaluate(() => { const n = draws; draws = 0; return n; }); await page.waitForTimeout(500);
-    check("the airfield stops drawing when it is off the screen", busy > 0 && await page.evaluate(() => draws) === 0, `${busy} then ${await page.evaluate(() => draws)}`);
-    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await page.waitForTimeout(500);
-    await page.evaluate(() => document.getElementById("hold").click()); await page.waitForTimeout(300);
-    await page.evaluate(() => { draws = 0; }); await page.waitForTimeout(400);
-    check("the pause button stops the airfield", await page.evaluate(() => draws) === 0);
-    check("the page says the scene is simulated", (await page.textContent(".hero .sim")) === "Simulated scene" && await page.isVisible(".hero .sim"));
+    check("the airfield turns when you drag it, but not too far", field > 0 && Math.abs(now - was) > .05 && Math.abs(now) < .35, (now - was).toFixed(2) + " radians");
+    await jump(page, "#education"); await page.waitForTimeout(400);
+    check("the airfield stops drawing when it is off the screen", await count("airfield") === 0);
+    check("the page says the scenes are simulated", await page.$$eval(".sim", s => s.length === 2 && s.every(x => x.textContent === "Simulated scene" && x.offsetParent)));
     await context.close();
     /* A browser that can't do WebGL at all */
     const none = await browser.newContext({ viewport: { width: 1366, height: 768 } }), bare = await none.newPage();
     bare.on("pageerror", e => errors.push(e.message));
     await bare.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k.includes("webgl") ? null : get.call(this, k, ...a); }; });
     await bare.goto(url); await bare.waitForTimeout(1500);
-    check("without WebGL the still picture stays and nothing breaks", await bare.evaluate(() => !document.querySelector("canvas.on") && document.querySelector(".hero .vista img").naturalWidth > 0 && !!document.querySelector(".board .leaf")));
+    check("without WebGL the still picture stays and nothing breaks", await bare.evaluate(() => !document.querySelector("canvas.on") && document.querySelector(".room img").naturalWidth > 0 && !!document.querySelector(".board .hub")));
     await none.close();
   }
 
@@ -333,7 +375,7 @@ function check(name, ok, info = "") {
 
     page = await open({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
     const text = await page.innerText("body");
-    check("works without JavaScript", await page.isVisible("#nav") && await page.isVisible("#skill-list") && !await page.isVisible("#views") && !await page.isVisible("#open-term") && ["Point of Contact", "183", "Nine certifications", "Splunk Enterprise (SPL)", "ITIL 4 Foundation"].every(t => text.includes(t)));
+    check("works without JavaScript", await page.isVisible("#nav") && await page.isVisible("#skill-list") && !await page.isVisible("#views") && !await page.isVisible("#open-term") && ["Point of Contact", "183", "Nine certifications", "Isolated the endpoint", "Correlated the alerts", "Splunk Enterprise (SPL)", "ITIL 4 Foundation"].every(t => text.includes(t)));
     await page.context().close();
 
     /* The words people search for are in the page itself, and the lighthouse is gone */
@@ -342,10 +384,11 @@ function check(name, ok, info = "") {
     check("structured data lists the certifications and the school", data["@type"] === "Person" && data.hasCredential.length >= 7 && !!data.alumniOf);
     check("nothing is left of the lighthouse", !/lighthouse|sea\.(js|webp)|--lamp/i.test(all) && !fs.existsSync(path.join(root, "sea.js")));
     const v = new Set([...html.matchAll(/\?v=([\d.]+)/g)].map(m => m[1]));
-    check("the version number is the same everywhere", v.size === 1 && html.includes(`Version ${[...v][0]},`), [...v].join());
+    check("the version number is the same everywhere", v.size === 1 && html.includes(`<meta name="version" content="${[...v][0]}">`), [...v].join());
+    check("no version number or date is shown on the page", !/version|updated/i.test(text));
   }
 
-  const groups = { layout: () => Promise.all([layout([320, 390, 700, 768, 1024, 1366]), layout([360, 600, 760, 1121, 1300, 1920]), layout([520, 820, 960, 1001, 1261, 2560])]), first, menu, projects, terminal, skills, phone, motion, airfield, sound, access };
+  const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), first, menu, projects, terminal, skills, phone, motion, scenes, sound, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

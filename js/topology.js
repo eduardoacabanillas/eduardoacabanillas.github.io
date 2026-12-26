@@ -1,182 +1,131 @@
-/* The skills map. It is built from the list in index.html (#skill-list), so that list is the only place to edit skills.
-   Each area holds its own position first and then one for each skill, in percent, in the same order as the list. The very first position is the middle.
-   The positions were worked out ahead of time so that no two labels touch. */
-const places = {
-  wide: [[50,50],[[70,64.7],[84.1,55.7],[88,61.5],[85.2,67.4],[85.5,73.2],[83.1,79.1],[79.4,84.9],[82.4,91.1]],[[73.4,41.3],[82.4,26.4],[86,32.3],[88.3,38.1],[89.9,44],[89.2,49.8]],[[61.9,27.8],[52,15.4],[56.4,9.4],[62.6,3.4],[66.7,14.7],[70.6,8.8],[76.1,14.7],[75.5,20.6]],[[28.1,56.9],[17.9,69.6],[14.4,64.1],[11.7,58.6],[10.5,53.1]],[[26.5,34.5],[14,47.6],[11.6,42.1],[9.2,36.6],[11.6,31.1],[12.8,20.2],[16,8.3],[15.3,25.6],[17.1,3.4],[20.9,14.6]],[[60.2,78.3],[70.6,90.8],[70.4,96.6],[62.2,96.6],[54.3,96.6]],[[40.3,22.6],[30,8.7],[34.9,3.4],[46.1,3.4]],[[37.5,67.9],[46.3,85.5],[43.1,96.6],[37.2,91.7],[29.3,96.6],[29.7,86.2],[26,80.6],[23.8,75.1]]],
-  tall: [[50,50],[[59.2,24.7],[53.1,12.4],[57,1.9],[61.8,8.9],[67,5.4],[72.6,15.8],[78.1,19.3],[80.8,22.8]],[[40.1,35.7],[18.3,44],[14.6,38.4],[14.4,32.9],[16.4,27.9],[23.6,23.7]],[[24.8,67.3],[36,81.9],[34.4,88.8],[26.1,85.4],[17.1,88.8],[11,81.9],[13.8,78.4],[11.1,74.9]],[[74.5,60.2],[82.9,55.4],[88,64.3],[87.1,68],[85,71.5]],[[55.6,70.8],[78.1,74.9],[73.9,78.4],[79.1,81.9],[71.6,85.4],[64.6,88.8],[57.5,81.9],[58.2,92.3],[51.2,85.4],[52.3,95.8]],[[39.1,26.8],[16.6,18.9],[24.6,15.4],[32,12],[41,8.5]],[[21.6,58.4],[10.9,71.5],[7.8,63.1],[8.8,50.2]],[[76.4,44.3],[85,26.3],[88.9,29.7],[84.5,33.2],[87.4,36.7],[87.1,40.2],[83.9,48.5],[87.4,51.9]]]
-};
-const short = s => s.replace(" (foundational)", "").replace("NIST Cybersecurity Framework (CSF)", "NIST CSF").replace("Multifactor authentication (MFA)", "Multifactor sign-in (MFA)").replace("Role-based access control (RBAC)", "Role-based access");
+/* The skills map: eight areas around a core. Picking an area opens its skills on the right.
+   It is built from the list in index.html (#skill-list), so that list is the only place to edit skills. */
 const make = (tag, cls, text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; };
+const short = s => s.replace(" (foundational)", "").replace("NIST Cybersecurity Framework (CSF)", "NIST Cybersecurity Framework");
+/* Where the areas sit, in percent of the left side. Order: the same as the list. */
+const seats = [[46, 10], [76, 21], [87, 50], [76, 79], [46, 90], [16, 79], [7, 50], [16, 21]];
 
-export function createMap(list, titles, still) {
-  const areas = [...list.children].map(li => ({ id: li.dataset.id, name: li.querySelector("h3").textContent, links: [...li.querySelectorAll("p a")], skills: [...li.querySelectorAll("ul li")].map(s => ({ name: s.textContent, about: s.dataset.about, uses: s.dataset.in.split(" ").filter(Boolean) })) }));
-  const el = make("div", "map"), filter = make("div", "filter"), board = make("div", "board"), canvas = make("canvas"), card = make("div", "card");
+/* icon(name): draws the icon for an area or a skill (js/icons.js). still(): true when nothing should move. */
+export function createMap(list, titles, still, icon) {
+  const areas = [...list.children].map(li => ({ id: li.dataset.id, name: li.querySelector("h3").textContent, skills: [...li.querySelectorAll("ul li")].map(s => ({ name: s.textContent, about: s.dataset.about, uses: s.dataset.in.split(" ").filter(Boolean) })) }));
+  const el = make("div", "map"), board = make("div", "board"), canvas = make("canvas"), hubs = make("div", "hubs"), rack = make("ul", "rack"), core = make("div", "core");
   const pen = canvas.getContext("2d");
-  filter.setAttribute("role", "group"); filter.setAttribute("aria-label", "Show one area");
-  board.setAttribute("role", "group"); board.setAttribute("aria-label", "Skills map. Use the arrow keys to move between skills.");
-  canvas.setAttribute("aria-hidden", "true");
-  card.id = "skill-card"; card.hidden = true;
-  const core = make("div", "core"); core.setAttribute("aria-hidden", "true"); core.append(document.querySelector(".brand svg").cloneNode(true));
-  board.append(canvas, core);
-  el.append(filter, board);
+  canvas.setAttribute("aria-hidden", "true"); core.setAttribute("aria-hidden", "true");
+  core.append(document.querySelector(".brand svg").cloneNode(true));
+  hubs.setAttribute("role", "tablist"); hubs.setAttribute("aria-label", "Skill areas");
+  const panel = make("div", "panel"); panel.id = "skill-panel"; panel.setAttribute("role", "tabpanel"); panel.tabIndex = -1; panel.append(rack);
+  hubs.append(core); board.append(canvas, hubs, panel); el.append(board);
 
-  /* Every node: its button, its area, and what it hangs from */
-  const nodes = [];
   areas.forEach((a, i) => {
-    const add = (label, cls, data) => {
-      const b = make("button", cls, label); b.type = "button"; b.tabIndex = -1;
-      const n = { b, area: i, x: 0, y: 0, glow: 0, ...data }; nodes.push(n); board.append(b); return n;
-    };
-    const hub = a.hub = add(a.name, "hub", { slot: 0 });
-    a.skills.forEach((s, j) => add(short(s.name), "leaf", { skill: s, from: hub, slot: j + 1 }));
+    const b = a.b = make("button", "hub"); b.type = "button"; b.id = "area-" + a.id; b.setAttribute("role", "tab"); b.setAttribute("aria-controls", panel.id);
+    b.append(icon(a.id), make("span", "", a.name)); hubs.append(b);
+    b.onclick = () => pick(i);
   });
-  nodes[0].b.tabIndex = 0;
+  /* Two areas are linked when both were used in the same project */
+  const pairs = [];
+  areas.forEach((a, i) => areas.forEach((b, j) => { if (j > i && a.skills.some(s => s.uses.some(u => !["experience", "certifications"].includes(u) && b.skills.some(t => t.uses.includes(u))))) pairs.push([i, j]); }));
 
-  let mode = "", only = -1, open = null, hover = null, born = 0, W = 0, H = 0, leaving = 0;
-
-  const chips = ["All", ...areas.map(a => a.name)].map((t, i) => {
-    const b = make("button", "", t); b.type = "button"; b.onclick = () => pick(i - 1); filter.append(b); return b;
+  let open = -1, over = -1, opened = -9, born = 0, now = 0, W = 0, H = 0, mid = [0, 0], rows = [];
+  const change = () => el.dispatchEvent(new Event("change"));
+  function pick(i, quiet) {
+    if (i === open) return;
+    open = i; opened = quiet ? -9 : now;
+    areas.forEach((a, n) => { a.b.setAttribute("aria-selected", n === i); a.b.tabIndex = n === i ? 0 : -1; });
+    const a = areas[i]; panel.setAttribute("aria-labelledby", a.b.id);
+    rack.replaceChildren(...a.skills.map((s, n) => {
+      const li = make("li"), text = make("div"), to = make("div", "to");
+      text.append(make("b", "", short(s.name)), make("p", "", s.about));
+      for (const u of s.uses) { const l = make("a", "", titles[u]); l.href = "#" + u; to.append(l); }
+      li.append(icon(s.name), text, to);
+      if (!quiet && !still()) li.animate([{ opacity: 0, transform: "translateX(-26px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 90 + n * 45, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+      return li;
+    }));
+    measure(); change();
+  }
+  hubs.addEventListener("keydown", e => {
+    const to = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: -open, End: 7 - open }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); pick((open + to + 8) % 8); areas[open].b.focus();
   });
-  function pick(i) {
-    if (i < 0 && mode === "phone") i = 0;
-    only = i; shut();
-    chips.forEach((c, n) => c.setAttribute("aria-pressed", String(n === i + 1)));
-    if (mode === "phone") place(true);
-    const out = n => i >= 0 && n.area !== i;
-    for (const n of nodes) n.b.classList.toggle("dim", out(n));
-    const first = nodes.find(n => !out(n)); 
-    for (const n of nodes) n.b.tabIndex = n === first ? 0 : -1;
-    el.dispatchEvent(new Event("change"));
-  }
+  hubs.addEventListener("pointerover", e => { over = areas.findIndex(a => a.b === e.target.closest?.(".hub")); change(); });
+  hubs.addEventListener("pointerleave", () => { over = -1; change(); });
 
-  function place(again) {
-    const w = board.clientWidth, now = w < 700 ? "phone" : w < 1180 ? "tall" : "wide";
-    if (!w) return;
-    const changed = now !== mode; mode = now; board.dataset.mode = mode;
-    if (changed && mode === "phone" && only < 0) return pick(0);
-    if (changed && mode !== "phone" && !again) for (const n of nodes) n.b.hidden = false;
-    if (mode === "phone") {
-      const a = areas[only];
-      for (const n of nodes) { n.b.hidden = n.area !== only; n.b.style.left = n.b.style.top = ""; if (!n.b.hidden) { n.b.style.left = n.slot ? "44px" : "0px"; n.b.style.top = n.slot ? 14 + n.slot * 50 + "px" : "0px"; } }
-      board.style.height = a.skills.length * 50 + 66 + "px";
-    } else {
-      board.style.height = "";
-      const p = places[mode];
-      core.style.left = p[0][0] + "%"; core.style.top = p[0][1] + "%";
-      for (const n of nodes) { const [x, y] = p[n.area + 1][n.slot]; n.b.style.left = x + "%"; n.b.style.top = y + "%"; }
-    }
-    measure();
-  }
   function measure() {
     W = board.clientWidth; H = board.clientHeight;
-    for (const n of nodes) { const at = n.b, side = mode === "phone"; n.x = at.offsetLeft; n.y = at.offsetTop + (side ? at.offsetHeight / 2 : 0); if (side && !n.slot) n.x += 21; }
+    const base = canvas.getBoundingClientRect(), at = r => [r.left - base.left + r.width / 2, r.top - base.top + r.height / 2];
+    mid = at(core.getBoundingClientRect());
+    for (const a of areas) a.at = at(a.b.firstChild.getBoundingClientRect());
+    /* Measured from the layout, not from the moving rows */
+    const top = rack.getBoundingClientRect();
+    rows = [...rack.children].map(li => [top.left - base.left + li.offsetLeft, top.top - base.top + li.offsetTop + (board.dataset.mode === "phone" ? 31 : li.offsetHeight / 2)]);
   }
 
-  /* The card with details, placed next to its button so that Tab goes into it */
-  function show(n, pinned) {
-    clearTimeout(leaving);
-    if (open?.n === n && open.pinned >= pinned) return;
-    shut();
-    open = { n, pinned }; hover = n;
-    n.b.classList.add("on"); n.b.setAttribute("aria-expanded", "true"); n.b.setAttribute("aria-controls", card.id);
-    const s = n.skill, a = areas[n.area], used = make("p", "used"), uses = s ? s.uses.map(u => ["#" + u, titles[u]]) : a.links.map(l => [l.hash, l.textContent]);
-    card.replaceChildren(make("h3", "", s ? s.name : a.name), ...(s ? [make("p", "", s.about)] : []));
-    if (uses.length) { used.append(s ? "See: " : "Related work: "); uses.forEach(([h, t]) => { const l = make("a", "", t); l.href = h; used.append(l, " "); }); card.append(used); }
-    card.hidden = false; n.b.after(card);
-    if (mode === "phone") {
-      card.style.left = "44px"; card.style.top = n.b.offsetTop + n.b.offsetHeight + 8 + "px"; card.dataset.side = "below";
-      board.style.minHeight = card.offsetTop + card.offsetHeight + 8 + "px"; H = board.clientHeight;
-    } else {
-      const high = n.y > H * .55, w = card.offsetWidth, x = Math.max(0, Math.min(W - w, n.x - w / 2));
-      card.dataset.side = high ? "above" : "below";
-      card.style.left = x + "px"; card.style.top = high ? n.y - n.b.offsetHeight / 2 - card.offsetHeight - 10 + "px" : n.y + n.b.offsetHeight / 2 + 10 + "px";
-    }
-    el.dispatchEvent(new Event("change"));
+  const BLUE = "59,130,246", ICE = "125,211,252", STEEL = "74,110,165";
+  /* A line with rounded corners through a few points, and the place a part of the way along it */
+  function route(points, r) {
+    const p = new Path2D(); p.moveTo(...points[0]);
+    for (let i = 1; i < points.length - 1; i++) p.arcTo(...points[i], ...points[i + 1], r);
+    p.lineTo(...points.at(-1));
+    const long = points.slice(1).map((q, i) => Math.hypot(q[0] - points[i][0], q[1] - points[i][1])), all = long.reduce((a, b) => a + b, 0);
+    return { p, all, at(t) { let d = t * all; for (let i = 0; i < long.length; i++) { if (d <= long[i] || i === long.length - 1) { const f = long[i] ? d / long[i] : 0; return points[i].map((v, k) => v + (points[i + 1][k] - v) * f); } d -= long[i]; } } };
   }
-  function shut() {
-    if (!open) return;
-    open.n.b.classList.remove("on"); open.n.b.removeAttribute("aria-expanded"); open.n.b.removeAttribute("aria-controls");
-    open = hover = null; card.hidden = true; board.style.minHeight = "";
-    el.dispatchEvent(new Event("change"));
-  }
-  const node = e => nodes.find(n => n.b === e.target.closest?.("button"));
-  board.addEventListener("pointerover", e => {
-    if (e.pointerType !== "mouse") return;
-    if (card.contains(e.target)) return clearTimeout(leaving);
-    const n = node(e);
-    if (n && !open?.pinned) show(n, 0);
-  });
-  board.addEventListener("pointerout", e => { if (e.pointerType === "mouse" && open && !open.pinned) { clearTimeout(leaving); leaving = setTimeout(shut, 260); } });
-  board.addEventListener("click", e => {
-    const n = node(e);
-    if (!n) return card.contains(e.target) || shut();
-    const again = open?.n === n && open.pinned;
-    if (again) return shut();
-    if (!n.skill && mode !== "phone") pick(only === n.area ? -1 : n.area);
-    show(n, 1);
-  });
-  board.addEventListener("focusin", e => { const n = node(e); if (n) { for (const m of nodes) m.b.tabIndex = m === n ? 0 : -1; if (n.b.matches(":focus-visible")) show(n, 1); } });
-  board.addEventListener("focusout", e => { if (open && !board.contains(e.relatedTarget)) shut(); });
-  board.addEventListener("keydown", e => {
-    if (e.key === "Escape" && open) { const b = open.n.b; e.stopPropagation(); shut(); if (card.contains(document.activeElement)) b.focus(); return; }
-    const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], n = node(e);
-    if (!way || !n) return;
-    e.preventDefault();
-    /* The closest one in that direction */
-    let best = null, least = 1e9;
-    for (const m of nodes) {
-      if (m === n || m.b.hidden || m.b.classList.contains("dim")) continue;
-      const dx = m.x - n.x, dy = m.y - n.y, along = dx * way[0] + dy * way[1], off = Math.abs(dx * way[1]) + Math.abs(dy * way[0]);
-      if (along > 4 && along + off * 2.2 < least && off < along * 3) { least = along + off * 2.2; best = m; }
+  function light(line, t, strength) {
+    for (let k = 0; k < 8; k++) {
+      const q = t - k * 7 / line.all; if (q < 0 || q > 1) continue;
+      pen.fillStyle = `rgba(${k ? ICE : "226,232,240"},${(1 - k / 8) ** 1.5 * strength})`; pen.beginPath(); pen.arc(...line.at(q), k ? 1.7 - k * .12 : 2, 0, 7); pen.fill();
     }
-    best?.b.focus();
-  });
-
-  const TRUNK = "59,130,246", TWIG = "96,136,192", ICE = "125,211,252";
+  }
   function draw(time) {
+    now = time;
     const sharp = Math.min(devicePixelRatio, 2);
     if (!W) return;
     if (canvas.width !== Math.round(W * sharp) || canvas.height !== Math.round(H * sharp)) { canvas.width = Math.round(W * sharp); canvas.height = Math.round(H * sharp); }
-    pen.setTransform(sharp, 0, 0, sharp, 0, 0);
-    pen.clearRect(0, 0, W, H);
-    if (!born) born = time;
-    const grow = still() ? 1 : Math.min(1, (time - born) / 1.4), cx = core.offsetLeft, cy = core.offsetTop;
-    nodes.forEach((n, i) => {
-      if (n.b.hidden) return;
-      const near = hover && (hover === n || hover === n.from || (n.skill ? false : hover.from === n)), off = only >= 0 && n.area !== only || hover && !near;
-      n.glow += ((near ? 1 : off ? -.75 : 0) - n.glow) * (still() ? 1 : .12);
-      let sx, sy, mx, my;
-      if (mode === "phone") {
-        if (!n.from) return;
-        sx = 20; sy = 40; mx = 20; my = n.y;
-      } else {
-        sx = n.from ? n.from.x : cx; sy = n.from ? n.from.y : cy;
-        const dx = n.x - sx, dy = n.y - sy, bend = (i % 2 ? 1 : -1) * .10;
-        mx = sx + dx / 2 - dy * bend; my = sy + dy / 2 + dx * bend;
+    pen.setTransform(sharp, 0, 0, sharp, 0, 0); pen.clearRect(0, 0, W, H);
+    born ||= time;
+    const grow = still() ? 1 : Math.min(1, (time - born) / 1.2), quick = still() ? 1 : Math.max(0, Math.min(1, (time - opened) / .6)), small = board.dataset.mode === "phone", beside = board.dataset.mode === "wide";
+    /* Areas that share a project */
+    if (!small) for (const [i, j] of pairs) {
+      const a = areas[i].at, b = areas[j].at, near = [i, j].includes(over < 0 ? open : over), bend = .22;
+      pen.strokeStyle = `rgba(${near ? BLUE : STEEL},${(near ? .55 : .2) * grow})`; pen.lineWidth = 1; pen.setLineDash([2, 6]); pen.beginPath(); pen.moveTo(...a);
+      pen.quadraticCurveTo((a[0] + b[0]) / 2 + (mid[0] - (a[0] + b[0]) / 2) * bend, (a[1] + b[1]) / 2 + (mid[1] - (a[1] + b[1]) / 2) * bend, ...b); pen.stroke(); pen.setLineDash([]);
+    }
+    areas.forEach((a, i) => {
+      const on = i === open, hot = on || i === over, d = Math.hypot(a.at[0] - mid[0], a.at[1] - mid[1]) || 1, end = [mid[0] + (a.at[0] - mid[0]) * grow, mid[1] + (a.at[1] - mid[1]) * grow];
+      if (!small) {
+        const line = route([mid, end], 0);
+        pen.strokeStyle = `rgba(${hot ? ICE : BLUE},${hot ? .9 : .5})`; pen.lineWidth = hot ? 1.6 : 1; pen.stroke(line.p);
+        if (grow === 1 && !still()) { const t = (time * (on ? .55 : .3) * 200 / d + i * .37) % (on ? 1.6 : 4.5); if (t < 1.2) light(line, t, on ? .95 : .7); }
       }
-      const at = t => [(1 - t) ** 2 * sx + 2 * (1 - t) * t * mx + t * t * n.x, (1 - t) ** 2 * sy + 2 * (1 - t) * t * my + t * t * n.y];
-      const far = Math.max(0, Math.min(1, n.from ? grow * 2 - 1 : grow * 2)), power = (n.from ? .62 : .8) * (1 + n.glow * .8), color = n.glow > .4 ? ICE : n.from ? TWIG : TRUNK;
-      if (!far) return;
-      pen.strokeStyle = `rgba(${color},${Math.max(.05, power)})`; pen.lineWidth = n.glow > .4 ? 1.5 : 1;
-      pen.beginPath(); pen.moveTo(sx, sy);
-      if (far === 1) pen.quadraticCurveTo(mx, my, n.x, n.y); else for (let t = .05; t <= far; t += .05) pen.lineTo(...at(t));
-      pen.stroke();
-      if (far < 1 || still()) return;
-      /* A small pulse of light moves out along the line now and then */
-      const t = (time * (n.from ? .15 : .20) + i * .377) % (near ? 1 : 4);
-      if (t < 1) for (let k = 0; k < 7; k++) {
-        const q = t - k * .018; if (q < 0) break;
-        pen.fillStyle = `rgba(${k ? ICE : "226,232,240"},${(1 - k / 7) * (off ? .10 : .8)})`;
-        pen.beginPath(); pen.arc(...at(q), k ? 1.3 - k * .1 : 1.6, 0, 7); pen.fill();
-      }
+      /* One small dot around the area for each of its skills. They leave when it opens. */
+      if (!small) a.skills.forEach((s, n) => {
+        const angle = -Math.PI / 2 + (n - (a.skills.length - 1) / 2) * .27, r = 45, away = on ? 1 - quick : 1;
+        if (!away) return;
+        pen.fillStyle = `rgba(${ICE},${.75 * away * grow})`; pen.beginPath(); pen.arc(a.at[0] + Math.cos(angle) * r, a.at[1] + Math.sin(angle) * r, 1.9, 0, 7); pen.fill();
+      });
     });
+    /* From the open area to its skills */
+    const from = areas[open]?.at;
+    if (from && rows.length) {
+      const bus = rows[0][0] - (beside ? 34 : 22);
+      /* The top and right areas have a clear way to the list. The others go through the core and out between two areas. */
+      const gap = (areas[1].at[1] + 62 + areas[2].at[1] - 48) / 2, far = Math.max(bus - 26, from[0] + 30);
+      const way = open < 4 ? [from, [far, from[1]], [bus, from[1]]] : [from, mid, [mid[0] + mid[1] - gap, gap], [bus, gap]];
+      rows.forEach(([x, y], n) => {
+        const stub = !beside ? [[bus, rows[0][1] - 40], [bus, y], [x, y]] : [...way, [bus, y], [x, y]];
+        const line = route(stub, 10), part = Math.max(0, Math.min(1, quick * 1.5 - n * .05));
+        pen.strokeStyle = `rgba(${BLUE},.75)`; pen.lineWidth = 1.2;
+        if (part < 1) { pen.setLineDash([line.all * part, line.all]); pen.stroke(line.p); pen.setLineDash([]); } else pen.stroke(line.p);
+        if (part === 1 && !still()) { const t = (time * 210 / line.all + n * .618) % 3.4; if (t < 1.2) light(line, t, .9); }
+        pen.fillStyle = `rgba(${ICE},${part})`; pen.beginPath(); pen.arc(x - 5, y, 2.4, 0, 7); pen.fill();
+      });
+    }
   }
-  function arrive() {
-    if (still() || mode === "phone") return;
-    const cx = core.offsetLeft, cy = core.offsetTop;
-    for (const n of nodes) n.b.animate([{ opacity: 0, transform: `translate(${((n.from?.x ?? cx) - n.x) * .8}px,${((n.from?.y ?? cy) - n.y) * .8}px) scale(.6)` }, { opacity: 1, transform: "none" }], { duration: n.from ? 700 : 600, delay: n.from ? 480 + n.slot * 25 : 0, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+  function place() {
+    const w = board.clientWidth; if (!w) return;
+    const mode = w < 700 ? "phone" : w < 1000 ? "tall" : "wide"; board.dataset.mode = mode;
+    areas.forEach((a, i) => { const [x, y] = seats[i]; a.b.style.left = mode === "phone" ? "" : x + "%"; a.b.style.top = mode === "phone" ? "" : y + "%"; });
+    measure(); change();
   }
-  chips[0].classList.add("all");
-  new ResizeObserver(() => { if (board.clientWidth !== W || !mode) { place(); shut(); el.dispatchEvent(new Event("change")); } }).observe(board);
-  return { el, draw, arrive, start() { place(); if (mode !== "phone") pick(-1); } };
+  new ResizeObserver(place).observe(board);
+  return { el, draw, arrive() { born = 0; opened = now; }, start() { pick(0, true); place(); } };
 }

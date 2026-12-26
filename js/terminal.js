@@ -11,9 +11,9 @@ const row = (left, ...right) => make("p", "row", make("span", "", left), make("s
 const note = t => make("p", "faint", t);
 const head = t => make("p", "strong", t);
 
-const jobs = () => $$(".log > li").map(li => ({ when: say($(".when b", li)), role: say($("h3", li)), did: $$(".did li", li).map(say) }));
+const jobs = () => $$(".log > li").map(li => ({ when: say($(".when b", li)), role: say($("h3", li)), did: $$(".score li, .did li", li).map(say) }));
 const areas = () => $$("#skill-list > li").map(li => ({ name: say($("h3", li)), list: $$("ul li", li).map(say) }));
-const files = () => $$(".files a").map(a => ({ id: a.hash, name: say($("b", a)), kind: say($("span", a)) }));
+const files = () => $$("#projects article").map(a => ({ id: "#" + a.id, name: say($("h3", a)), kind: say($(".tag b", a)) }));
 const same = (a, b) => a.toLowerCase().replace(/[^a-z0-9+]/g, "").includes(b.toLowerCase().replace(/[^a-z0-9+]/g, ""));
 
 /* go: where the page moves to when the command runs in the pop-up terminal */
@@ -33,9 +33,9 @@ const commands = {
     if (!arg) return [...all.map((f, i) => row(t.button("projects " + (i + 1), String(i + 1)), f.name, make("em", "", f.kind)))];
     const f = all[arg - 1] || all.find(f => same(f.name + f.id, arg));
     if (!f) return [note(`There is no project "${arg}". There are ${all.length}.`), t.button("projects")];
-    const at = $(f.id), parts = $$(".dossier > div", at);
+    const at = $(f.id), parts = $$(".beats li", at);
     t.go = f.id;
-    return [head(f.name), note(say($(".tag", at))), ...$$(".lead", at).map(p => make("p", "", say(p))), ...parts.map(d => row(say($("dt", d)), say($("dd", d))))];
+    return [head(f.name), note(say($(".tag", at))), ...$$(".lead", at).map(p => make("p", "", say(p))), ...parts.map(d => row(say($("h4", d)), say($("p", d)))), ...$$(".claim, .access > p, .found", at).map(p => make("p", "", say(p)))];
   } },
   experience: { about: "Work history", go: "#experience", run: () => [note(say(".firm")), ...jobs().flatMap(j => [row(j.when, make("b", "", j.role)), ...j.did.map(d => make("p", "item", d))])] },
   education: { about: "Degrees", go: "#education", run: () => [note($(".wgu img").alt), ...$$("#education article").flatMap(a => [head(say($("h3", a))), make("p", "", say($(".tag", a)))])] },

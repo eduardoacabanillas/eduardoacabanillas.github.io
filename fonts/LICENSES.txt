@@ -241,8 +241,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ----------
+Simple Icons
+
+The logos of Bash, Elastic, Python and Wireshark on the skills map are from Simple Icons (https://simpleicons.org).
+The files are released under CC0 1.0. The logos are trademarks of their owners. They only show which tools I used, and none
+of these owners endorse this site.
+
+----------
 NASA images
 
 The relief and the city lights on the globe are made from NASA's topography and Black Marble (Earth at night) maps.
+The dotted world map in the operations center uses the same coastlines.
 NASA images are in the public domain. NASA does not endorse this site.
 The reduced copies used to make them came with the three-globe package by Vasco Asturiano (MIT license).

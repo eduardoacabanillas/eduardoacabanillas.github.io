@@ -69,7 +69,7 @@ let over = null;
 document.addEventListener("pointerover", e => { const on = e.target.closest?.("a, button, summary"); if (on && on !== over && e.pointerType === "mouse") play("hover"); over = on; });
 document.addEventListener("click", e => { if (e.target.closest("a, button, summary") && !e.target.closest("#sound")) play("press"); });
 
-/* ---------- The two live scenes: the airfield at the top and the sunrise at the end ---------- */
+/* ---------- The live scenes: the operations center, the airfield behind Experience, and the sunrise at the end ---------- */
 const pointer = [0, 0], lean = [0, 0];
 addEventListener("pointermove", e => { if (e.pointerType === "mouse") { pointer[0] = e.clientX / innerWidth * 2 - 1; pointer[1] = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 let sharp = Math.min(devicePixelRatio, 1.75);
@@ -102,8 +102,11 @@ async function stage(id, make, scene, limit) {
 }
 function scenes() {
   if (calm.matches || navigator.connection?.saveData) return;
-  /* The camera climbs as the first screen scrolls away */
-  stage("airfield", async (canvas, box) => (await load("airfield")).createAirfield(canvas, box), () => ({ rise: Math.min(1, scrollY / innerHeight) }), .30);
+  /* The camera moves into the room as the first screen scrolls away */
+  stage("opscenter", async (canvas, box) => (await load("opscenter")).createRoom(canvas, box), () => ({ rise: Math.min(1, scrollY / innerHeight) }), .30);
+  /* The camera starts low over the runway and climbs as the section moves up */
+  const work = $("experience");
+  near(work, () => stage("airfield", async (canvas, box) => (await load("airfield")).createAirfield(canvas, box), () => ({ rise: Math.max(0, Math.min(1, .35 - work.getBoundingClientRect().top / innerHeight)) }), .30), "300px");
   /* The sun rises behind the planet */
   near($("contact"), () => stage("horizon", async (canvas, box) => (await load("globe")).createGlobe(canvas, box, { map: innerWidth < 760 ? "earth-small.webp" : "earth.webp", dawn: 1, sun: [-.20, .42, -.90], pitch: .75, yaw: 1.5 }), () => ({})));
 }
@@ -169,6 +172,30 @@ function scrolled() { moving = 0; mark(); land(); light(); root.classList.toggle
 for (const type of ["scroll", "resize"]) addEventListener(type, () => { moving = moving || requestAnimationFrame(scrolled); }, { passive: true });
 scrolled();
 
+/* ---------- The counts in the overview ----------
+   The picked line changes by itself until someone points at one */
+const tally = $("tally"), lines = $$("li", tally);
+near(tally, async () => {
+  const marks = (await load("marks")).createMarks($("marks"));
+  let on = 0, next = 0, mine = false;
+  const again = animate($("marks"), time => { if (!next) next = time + 4.5; if (!mine && !still() && time > next) { next = time + 4.5; choose((on + 1) % lines.length); } marks.draw(time, still()); });
+  const choose = i => { on = i; lines.forEach((li, n) => li.classList.toggle("on", n === i)); marks.show(+lines[i].firstElementChild.dataset.count); again(); };
+  lines.forEach((li, i) => { for (const type of ["pointerenter", "focusin"]) li.addEventListener(type, e => { if (e.pointerType === "touch") return; mine = true; choose(i); }); });
+  new ResizeObserver(again).observe($("marks"));
+  choose(0);
+}, "200px");
+
+/* ---------- One mark for each role, permission and protected route ---------- */
+for (const li of $$(".access li")) { const e = document.createElement("div"); e.className = "dots"; e.setAttribute("aria-hidden", "true"); e.append(...Array.from({ length: +li.querySelector("b").textContent }, () => document.createElement("i"))); li.prepend(e); }
+
+/* ---------- Projects: the filter, the steps and the fingerprint ---------- */
+const cases = load("cases").then(m => {
+  const reveal = m.filterProjects($("kinds"), $("kinds-say"));
+  for (const a of $$("#projects article")) m.steps(a);
+  m.fingerprint($("seal"));
+  return reveal;
+});
+
 /* ---------- One square for each of the 183 tests ---------- */
 $("cells").append(...Array.from({ length: 183 }, (_, i) => { const e = document.createElement("i"); e.style.animationDelay = (i * 7 + i * 37 % 90) + "ms"; return e; }));
 if (!calm.matches) {
@@ -182,17 +209,14 @@ if (!calm.matches) {
       step(start);
     }, "0px 0px -12% 0px");
   }
-  /* The diagram only moves while it is on the screen */
-  const seq = document.querySelector(".seq");
-  new IntersectionObserver(all => seq.classList.toggle("live", all.at(-1).isIntersecting)).observe(seq);
 }
 
 /* ---------- CloudTrail events ---------- */
 const asks = [
-  ["All 4,032 events", "The full CloudTrail dataset from the lab."],
-  ["Compromised IAM account", "Activity from the account the attacker was using."],
-  ["S3 object access", "Objects the account accessed without authorization."],
-  ["Persistence", "A new IAM account and group membership changes, so the attacker could get back in."]
+  ["All 4,032 events", "I searched the full dataset in Splunk Enterprise with SPL."],
+  ["Compromised IAM account", "I followed the activity of the account the attacker was using."],
+  ["S3 object access", "The account opened objects it was not authorized to access."],
+  ["Persistence", "A new IAM account and group changes let the attacker get back in."]
 ];
 const steps = [...$("steps").children];
 let field = null, step = 0, redraw = () => {};
@@ -217,10 +241,10 @@ $("skill-view").hidden = false;
 let moved = false;
 for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => moved = true, { once: true, passive: true });
 soon(async () => {
-  const { createMap } = await load("topology");
+  const [{ createMap }, { icon }] = await Promise.all([load("topology"), load("icons")]);
   const titles = { experience: "Amazon Air", certifications: "Certifications" };
   for (const a of $$("#skill-list p a")) titles[a.hash.slice(1)] = a.textContent;
-  const map = createMap($("skill-list"), titles, still), box = $("skillbox"), [asMap, asList] = $("skill-view").children;
+  const map = createMap($("skill-list"), titles, still, icon), box = $("skillbox"), [asMap, asList] = $("skill-view").children;
   $("map-here").append(map.el);
   const turn = list => { box.classList.toggle("as-list", list); asMap.setAttribute("aria-pressed", !list); asList.setAttribute("aria-pressed", list); };
   asMap.onclick = () => turn(false); asList.onclick = () => turn(true);
@@ -246,7 +270,7 @@ async function talk() {
     top.className = "drawer-top"; top.textContent = "Terminal";
     x.type = "button"; x.className = "round"; x.setAttribute("aria-label", "Close terminal"); x.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-close"/></svg>'; x.onclick = hush;
     top.append(x);
-    drawer.term = createTerminal({ play, close: hush, move: hash => (hash === "#home" ? root : document.querySelector(hash)).scrollIntoView() });
+    drawer.term = createTerminal({ play, close: hush, move: async hash => { (await cases)(hash); (hash === "#home" ? root : document.querySelector(hash)).scrollIntoView(); } });
     drawer.append(top, drawer.term.el);
     drawer.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); hush(); } });
     document.body.append(drawer);

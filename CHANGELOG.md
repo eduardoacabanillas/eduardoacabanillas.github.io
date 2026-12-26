@@ -1,12 +1,24 @@
 # Versions
 
-The current version number is at the bottom of the site. With every update, add a version at the top of this list and change the number at the bottom of `index.html` to match. Also change the `?v=` numbers near the top of `index.html`, so browsers load the new styles and scripts right away.
+The current version number is in `index.html`, in the `version` line near the top. Visitors don't see it. With every update, add a version at the top of this list, then change that number and every `?v=` number in `index.html` to match, so browsers load the new styles and scripts right away.
 
 Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2.0).
 
 The code after each date is the commit for that version.
 
-## 6.1 (December 26, 2026)
+## 7.0 (December 26, 2026)
+
+- The first screen is an operations center: a video wall with a network map and the Command Center, rows of desks, server racks and light on the floor. The headline is "IT Support & Cybersecurity", with the degree right under it.
+- The airfield moved behind Experience at Amazon Air.
+- Overview: five counts, each drawn as that many marks and linked to the work behind it, in place of the table. The terminal stays.
+- Projects: a filter by kind of project, and a layout of its own for each case. The investigations have pictures of the equipment that change with each step.
+- Command Center: one mark for each role, permission and protected route, and a sample event with a real SHA-256 fingerprint to edit.
+- Skills: eight areas around a core. Picking one opens its skills with icons and links to the work. The list is still there.
+- Experience: the numbers stand next to each role.
+- Education: the white WGU logo sits directly on the dark page. The white panel is gone.
+- The version number and date are no longer shown on the page.
+
+## 6.1 (December 26, 2026, `88f8936`)
 
 - The first screen is a cargo airfield at night in place of the globe: a wet runway, parked freighters, mountains, planes that take off and network connections between the buildings.
 - The camera drifts slowly, follows the pointer a little, turns when you drag it and climbs as you scroll.

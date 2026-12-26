@@ -5,15 +5,20 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `index.html`: all the text. Edit facts here only. The terminal, the skills map and the counters read them from this page.
 - `style.css`: colors and layout. The colors are at the top of the file.
 - `js/app.js`: the menu, the screenshot zoom, the test squares, the timeline and the pause button. It loads the files below when they are needed.
-- `js/airfield.js`: the cargo airfield at night at the top of the page, drawn with WebGL and no libraries. The runway, buildings, planes and lights are built from simple shapes in this file.
+- `js/opscenter.js`: the operations center at the top of the page. The room is a picture. This file adds the depth, the light along the network links and the lights on the racks, with WebGL and no libraries.
+- `js/marks.js`: the counts in the overview, one mark for each thing counted
+- `js/cases.js`: the project filter, the steps that change the case pictures, and the event with a SHA-256 fingerprint
+- `js/airfield.js`: the cargo airfield at night behind Experience, also WebGL with no libraries. The runway, buildings, planes and lights are built from simple shapes in this file.
 - `js/globe.js`: the sunrise over Earth in Contact, also WebGL with no libraries
 - `js/terminal.js`: the terminal and its list of commands. It never runs code.
-- `js/topology.js`: the skills map
+- `js/topology.js`: the skills map. `js/icons.js` holds its icons.
 - `js/field.js`: the 4,032 CloudTrail dots
 - `js/sound.js`: the optional sounds, made in the browser
 - `js/reticle.js`: the corner marks around the button under the pointer
 - `earth.webp` and `earth-small.webp` (phones): the maps for the globe in one picture: relief, city lights, coastlines and the tone of the land. Made from NASA images (public domain).
-- `airfield.webp` and `dawn.webp`, with smaller copies: still pictures of the two scenes. They show first, and stay if the live version can't run.
+- `room.webp` and `room-small.webp` (phones): the operations center. `room-depth.webp` goes with it and holds two gray pictures: how near everything is, and the lights on the racks.
+- `case-*.webp`: the pictures for the investigations. The lines, rings and labels on them are SVG in `index.html`, in the same coordinates as the pictures.
+- `airfield.webp` and `dawn.webp`, with smaller copies: still pictures of the airfield and the sunrise. They show first, and stay if the live version can't run.
 - `Eduardo-Cabanillas-Resume.pdf`: the résumé behind the download buttons. Replace it with a new file of the same name to update it.
 - `command-center.webp` and `shift-report.webp`: Command Center screenshots. If you replace one, check the zoom positions in the `views` list and the `pieces` list in `js/app.js`.
 - `badges/`: the official certification badges and the WGU logo. See "Badges and logos" below.
@@ -41,9 +46,11 @@ Each check prints PASS or FAIL. To run only some groups, add their names, for ex
 
 ## Update it
 
-After any change to `style.css` or a file in `js/`, raise the `?v=` numbers near the top of `index.html`. Without that, returning visitors can get old styles or scripts with the new page. The files in `js/` pick up the same number by themselves.
+After any change to `style.css` or a file in `js/`, raise the version in `index.html`: the `version` line near the top and every `?v=` number. Without that, returning visitors can get old styles or scripts with the new page. The files in `js/` pick up the same number by themselves.
 
-To add a skill, add it to the list in `index.html` (`data-about` is the line on its card, `data-in` is where it links) and add one position for it in `places` at the top of `js/topology.js`. The tests say if two labels touch.
+To add a skill, add it to the list in `index.html` (`data-about` is the line under its name, `data-in` is where it links). The map picks it up by itself. For an icon, add the name to `skills` in `js/icons.js`. Without one it gets a check mark.
+
+To add a project, copy one of the `article` blocks in Projects. `data-kind` decides which filter shows it: `independent`, `guided`, `lab` or `academic`. A project with steps needs a `beats` list and a `stage` picture.
 
 ## Colors
 
@@ -57,7 +64,7 @@ To add a skill, add it to the list in `index.html` (`data-about` is the line on 
 | Text | `#E2E8F0` |
 | Quieter text | `#94A3B8` |
 
-Red only marks an attacker: the rogue host and the CloudTrail events a search finds. Text on the blue buttons is dark, because white on that blue is too hard to read (3.7 to 1, and the guideline is 4.5 to 1).
+Red only marks a problem: an affected or rogue machine, the CloudTrail events a search finds, and a record that was changed. Text on the blue buttons is dark, because white on that blue is too hard to read (3.7 to 1, and the guideline is 4.5 to 1).
 
 ## Badges and logos
 
@@ -66,7 +73,7 @@ The files in `badges/` are the issuers' own artwork. They were only scaled down 
 - CompTIA A+, Network+, Security+, CySA+, PenTest+, Data+ and Project+: the "ce" badges from CompTIA's page on Credly. The "ce" versions match my records on CompTIA CertMetrics.
 - Linux Essentials: the Linux Professional Institute page on Credly
 - ITIL 4 Foundation: the PeopleCert page on Credly
-- `wgu.svg`: the logo from wgu.edu, unchanged. It is made for a light background, so it sits on a white panel.
+- `wgu-white.svg`: the white version of the logo from wgu.edu, unchanged. WGU makes it for dark backgrounds.
 
 The names, badges and logos are trademarks of CompTIA, the Linux Professional Institute, PeopleCert and Western Governors University. They are here only to show the credentials I earned.
 
@@ -74,10 +81,13 @@ Linux Essentials and ITIL 4 Foundation have no Verify link because I haven't add
 
 ## What is simulated
 
-- The airfield at the top. It is not a real airport or an Amazon building, and the planes and network connections are made up. The label next to it says "Simulated scene".
+- The operations center at the top is a 3D scene, not a real workplace. Its screens show the Command Center screenshots, a world map and a network diagram. They show no live or measured data.
+- The airfield behind Experience. It is not a real airport or an Amazon building, and the planes and network connections are made up. Both scenes have the label "Simulated scene".
+- The pictures of the investigations are 3D illustrations, not photos or evidence. The ten marks on the hard drive stand for the ten pieces of potential evidence. Their positions are illustrative.
+- The event in the SHA-256 demo is a sample. The fingerprint is real and is worked out in the browser.
 - The Command Center screenshots use synthetic data.
 - The CloudTrail dots: there is one for each of the 4,032 events, but the positions that light up are illustrative.
-- The LLMNR diagram shows the usual steps of the attack, not the capture from the lab.
+- The LLMNR picture shows the usual steps of the attack, not the capture from the lab.
 
 ## Privacy and security
 
