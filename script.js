@@ -35,7 +35,7 @@ const ships = [
 
 const stage = $("top"), beam = $("beam"), cone = $("cone"), spot = $("spot"), glow = $("glow"), ray = $("ray");
 let W = 0, H = 0, sea = 0, lamp = { x: 0, y: 0 };
-let aim = null, at = null, used = false, onScreen = true, last = 0;
+let aim = null, at = null, used = false, paused = false, onScreen = true, last = 0;
 
 /* Boats on the water, and the matching list below it */
 for (const s of ships) {
@@ -52,8 +52,30 @@ for (const s of ships) {
   $("ships").append(li);
 }
 
+/* Each ship owns one point of the shield, going around its edge */
+const points = [[.04, .12], [.5, 0], [.96, .12], [.95, .58], [.5, 1], [.05, .58]];
+const NS = "http://www.w3.org/2000/svg";
+ships.forEach((s, i) => {
+  s.star = document.createElementNS(NS, "g");
+  s.star.setAttribute("class", "star");
+  s.star.innerHTML = `<circle r="34" fill="url(#halo)"/><path d="M0-14L3-3 14 0 3 3 0 14-3 3-14 0-3-3z"/>`;
+  s.point = points[i];
+  $("shield").append(s.star);
+});
+function rise(s) {
+  if (still.matches || paused || !used) return s.star.classList.add("lit");
+  const spark = document.createElementNS(NS, "circle");
+  spark.setAttribute("class", "spark"); spark.setAttribute("r", 4);
+  $("shield").append(spark);
+  const fly = spark.animate([
+    { transform: `translate(${s.px}px,${s.py - 20}px)`, opacity: 0 },
+    { transform: `translate(${(s.px * 2 + s.sx) / 3}px,${(s.py + s.sy * 2) / 3}px)`, opacity: 1, offset: .6 },
+    { transform: `translate(${s.sx}px,${s.sy}px)`, opacity: 1 }], { duration: 900, easing: "ease-in-out" });
+  fly.onfinish = fly.oncancel = () => { spark.remove(); if (s.found) s.star.classList.add("lit"); };
+}
+
 function find(s) {
-  s.found = true;
+  if (!s.found) { s.found = true; rise(s); }
   s.boat.classList.add("found");
   s.row.classList.add("found");
 }
@@ -64,7 +86,11 @@ function pick(s, swing) {
     o.row.querySelector("em").textContent = o.found ? "Found" : "Still hidden";
   }
   const n = ships.filter(o => o.found).length;
-  $("count").textContent = n === ships.length ? "All 6 found. The water is clear." : `${n} of 6 found`;
+  $("count").textContent = n === ships.length ? "All 6 found. The shield is complete." : `${n} of 6 found`;
+  const won = n === ships.length;
+  stage.classList.toggle("won", won);
+  $("again").hidden = !won;
+  if (n > 1) $("hint").textContent = won ? "All six found. The shield is complete." : `${n} found, ${ships.length - n} to go. Each one lights a star.`;
   $("f-name").textContent = s.name;
   $("f-what").textContent = s.what;
   $("f-tell").textContent = s.tell;
@@ -76,26 +102,47 @@ function pick(s, swing) {
 /* Everything is placed from the real size of the scene */
 function layout() {
   W = stage.clientWidth; H = stage.clientHeight;
-  sea = H * (W <= 700 ? .64 : .58);
+  sea = H * (W <= 700 ? .66 : .58);
   const box = stage.getBoundingClientRect(), l = $("lamp").getBoundingClientRect();
   lamp = { x: l.left - box.left + l.width / 2, y: l.top - box.top + l.height / 2 };
+  /* The shield sits in open sky: beside the words, or under them on a phone */
+  const text = $("hint").previousElementSibling.getBoundingClientRect(), hint = $("hint").getBoundingClientRect();
+  let sh, cx, top;
+  if (W > 620) {
+    const left = text.right - box.left + 30, right = W > 1000 ? lamp.x - 110 : W - 24;
+    sh = Math.max(90, Math.min(W > 1000 ? 230 : 190, (right - left) / .86)); cx = (left + right) / 2;
+    top = W > 1000 ? 74 : 92;
+  } else {
+    top = hint.bottom - box.top + 6; sh = Math.max(70, Math.min(120, sea - H * .1 - top)); cx = W * .34;
+  }
+  const sw = sh * .86;
+  for (const s of ships) {
+    s.sx = cx + (s.point[0] - .5) * sw; s.sy = top + s.point[1] * sh;
+    s.star.setAttribute("transform", `translate(${s.sx} ${s.sy}) scale(${sh > 130 ? 1 : .7})`);
+  }
+  const [a, b, c, d, e, f] = ships.map(s => s.sx + " " + s.sy), bend = (x, y) => `Q${cx + (x - .5) * sw} ${top + y * sh} `;
+  $("outline").setAttribute("d", `M${a}${bend(.32, .13)}${b}${bend(.68, .13)}${c}L${d}${bend(.88, .86)}${e}${bend(.12, .86)}${f}Z`);
   const size = Math.max(.56, Math.min(1, W / 1300));
   for (const s of ships) {
-    s.px = Math.max(52, s.x * W * (W <= 1000 ? .8 : 1)); s.py = sea + 26 + s.d * (H - sea - (W <= 1000 ? 74 : 50));
+    s.px = Math.max(52, s.x * W * (W <= 1000 ? .8 : 1)); s.py = sea + 26 + s.d * (H - sea - (W <= 700 ? 96 : W <= 1000 ? 74 : 50));
     s.boat.style.left = s.px + "px"; s.boat.style.top = s.py + "px";
     s.boat.style.width = s.w * size * (.6 + s.d * .6) + "px";
   }
-  const words = [...stage.querySelectorAll("nav, .intro")].map(e => e.getBoundingClientRect()); /* keep stars off the text */
+  const words = [...stage.querySelectorAll("nav, .intro")].map(e => e.getBoundingClientRect());
+  words.push({ left: box.left + cx - sw / 2, right: box.left + cx + sw / 2, top: box.top + top, bottom: box.top + top + sh }); /* keep stars off the text */
   let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   $("sky").innerHTML = Array.from({ length: Math.round(W / 11) }, () => {
     const x = rnd() * W, y = rnd() ** 1.4 * sea * .8;
     if (words.some(r => x > r.left - box.left - 8 && x < r.right - box.left + 8 && y > r.top - box.top - 8 && y < r.bottom - box.top + 8)) return "";
     return `<circle cx="${x}" cy="${y}" r="${.6 + rnd() * 1.2}" fill="#dcebfa" opacity="${.35 + rnd() * .6}"/>`;
   }).join("");
-  $("waves").innerHTML = Array.from({ length: Math.round(W / 16) }, () => {
-    const d = rnd(), y = 8 + d * (H - sea - 12), w = 14 + d * 60 * rnd() + 10, x = rnd() * W;
-    return `<path d="M${x} ${y}q${w / 2} ${-2 - d * 4} ${w} 0" fill="none" stroke="#6fa3e0" stroke-width="${1 + d}" opacity="${.16 + rnd() * .3}"/>`;
-  }).join("");
+  const wave = (dy, color, k) => {
+    const d = rnd(), y = dy + 8 + d * (H - sea - 12), w = 14 + d * 60 * rnd() + 10, x = rnd() * W;
+    return `<path d="M${x} ${y}q${w / 2} ${-2 - d * 4} ${w} 0" fill="none" stroke="${color}" stroke-width="${1 + d}" opacity="${k + rnd() * .3}"/>`;
+  };
+  const many = (n, ...o) => Array.from({ length: Math.round(n) }, () => wave(...o)).join("");
+  for (const layer of $("waves").children) layer.innerHTML = many(W / 42, 0, "#6fa3e0", .16);
+  for (const layer of $("glints").children) layer.innerHTML = many(W / 7, sea, "#f2f9ff", .5); /* seen only inside the light */
   if (!at) at = { x: ships[0].px, y: ships[0].py };
   if (!used) aim = { x: ships[0].px, y: ships[0].py };
   draw();
@@ -106,6 +153,8 @@ function draw() {
   const rx = Math.max(62, W * .085) * (.75 + depth * .6), ry = rx * (.26 + depth * .16);
   spot.setAttribute("cx", at.x); spot.setAttribute("cy", at.y);
   spot.setAttribute("rx", rx * 1.25); spot.setAttribute("ry", ry * 1.35);
+  const lit = $("lit-shape");
+  lit.setAttribute("cx", at.x); lit.setAttribute("cy", at.y); lit.setAttribute("rx", rx * .98); lit.setAttribute("ry", ry);
   const dx = at.x - lamp.x, dy = at.y - lamp.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
   /* half-width of the pool as seen from the lamp */
   const r = Math.hypot(rx * nx, ry * ny);
@@ -125,7 +174,7 @@ function wake() { if (!raf) { last = performance.now(); raf = requestAnimationFr
 function tick(now) {
   raf = 0;
   const dt = Math.min(50, now - last); last = now;
-  if (!used && !still.matches) {
+  if (!used && !paused && !still.matches) {
     const t = now / 4200;
     aim = { x: W * (.33 + .24 * Math.sin(t - 1)), y: sea + (H - sea) * (.45 + .22 * Math.sin(t * 1.7)) };
   }
@@ -133,7 +182,7 @@ function tick(now) {
   at.x += (aim.x - at.x) * k; at.y += (aim.y - at.y) * k;
   draw();
   const moving = Math.hypot(aim.x - at.x, aim.y - at.y) > .5;
-  if (onScreen && (moving || (!used && !still.matches))) raf = requestAnimationFrame(tick);
+  if (onScreen && (moving || (!used && !paused && !still.matches))) raf = requestAnimationFrame(tick);
 }
 function steer(e) {
   const b = stage.getBoundingClientRect(), y = e.clientY - b.top;
@@ -143,32 +192,71 @@ function steer(e) {
   wake();
 }
 stage.addEventListener("pointermove", steer);
-stage.addEventListener("pointerdown", e => { if (!e.target.closest("a,.boat")) steer(e); });
+stage.addEventListener("pointerdown", e => { if (!e.target.closest("a,button")) steer(e); });
+/* The sea rests when it is paused or scrolled out of view */
+function calm() { stage.classList.toggle("calm", paused || !onScreen); }
+$("pause").onclick = e => {
+  paused = !paused; calm(); wake();
+  e.target.textContent = paused ? "Play motion" : "Pause motion";
+};
+$("again").onclick = () => {
+  for (const s of ships) {
+    s.found = false;
+    for (const e of [s.boat, s.row]) e.classList.remove("found");
+    s.star.classList.remove("lit");
+  }
+  used = true; aim = { x: ships[0].px, y: ships[0].py }; at = { ...aim };
+  pick(ships[0]); draw();
+  $("hint").textContent = "Five attacks are hiding again. Move the light to find them.";
+  stage.scrollIntoView({ block: "start" });
+  ships[0].row.focus({ preventScroll: true });
+};
 layout();
-const seen = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); });
+const seen = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; calm(); if (onScreen) wake(); });
 seen.observe(stage);
 const sized = new ResizeObserver(layout);
 sized.observe(stage);
 pick(ships[0]);
 
-/* ---------- One dot for each of the 4,032 log events ---------- */
-const total = 4032;
-const marks = [[.1, .2, "Compromised account"], [.22, .5, "Files opened without permission"], [.3, .8, "New account to stay in"]];
+/* ---------- One dot for each of the 4,032 log events ----------
+   The total is real. The groups are only an illustration of the search. */
+const total = 4032, kinds = ["rest", "acct", "file", "back"];
+const kind = Array(total).fill(0);
+{
+  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 1500; i < 3700; i++) if (rnd() < (i % 400 < 150 ? .22 : .03)) kind[i] = 1;
+  for (let i = 2350; i < 3050; i++) if (kind[i] && rnd() < .5) kind[i] = 2;
+  for (const i of [3312, 3318, 3331, 3345]) kind[i] = 3;
+}
+const asks = [
+  ["What do I have to work with?", "4,032 recorded events. Every dot is one of them."],
+  ["Which account does not belong?", "One account stood out from the rest. Someone else was using it."],
+  ["What did it touch?", "It opened files in S3 storage that it was not allowed to see."],
+  ["How would the attacker get back in?", "They created a new account and changed its group membership, so losing the first one would not lock them out."]
+];
 let drawn = 0;
 function dots() {
   const svg = $("events"), w = svg.clientWidth;
   if (w === drawn) return;
   drawn = w;
-  const cols = w < 480 ? 56 : 84, rows = total / cols, step = w / cols, h = rows * step;
-  svg.setAttribute("height", h);
-  let d = "";
-  for (let i = 0; i < total; i++) d += `M${((i % cols + .5) * step).toFixed(1)} ${((Math.floor(i / cols) + .5) * step).toFixed(1)}h0`;
-  svg.innerHTML = `<path d="${d}" stroke="#5b8bd0" stroke-width="${step * .42}" stroke-linecap="round"/>` +
-    marks.map(([x, y, label]) => {
-      const cx = (Math.floor(x * cols) + .5) * step, cy = (Math.floor(y * rows) + .5) * step;
-      return `<rect x="${cx - 16}" y="${cy - 17}" width="${label.length * 7.700 + 44}" height="34" rx="17" fill="#0b1b3d"/><circle cx="${cx}" cy="${cy}" r="8" fill="#ff8a78"/><text x="${cx + 16}" y="${cy + 5}">${label}</text>`;
-    }).join("");
+  const cols = w < 480 ? 56 : 84, step = w / cols, d = ["", "", "", ""];
+  svg.setAttribute("height", total / cols * step);
+  svg.style.setProperty("--s", step + "px");
+  for (let i = 0; i < total; i++) d[kind[i]] += `M${((i % cols + .5) * step).toFixed(1)} ${((Math.floor(i / cols) + .5) * step).toFixed(1)}h0`;
+  svg.innerHTML = kinds.map((k, i) => `<path class="${k}" d="${d[i]}"/>`).join("");
 }
+const tabs = [...$("steps").children];
+let now = 0;
+function ask(i) {
+  now = i;
+  $("events").dataset.step = i;
+  tabs.forEach((t, n) => t.setAttribute("aria-pressed", n === i));
+  $("answer").firstElementChild.textContent = asks[i][0];
+  $("answer").lastChild.textContent = " " + asks[i][1];
+}
+tabs.forEach((t, i) => t.onclick = () => ask(i));
+$("events").onclick = () => ask((now + 1) % tabs.length);
+$("events").dataset.step = 0;
 const sizedDots = new ResizeObserver(dots);
 sizedDots.observe($("events"));
 }

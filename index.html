@@ -23,8 +23,9 @@
     <path fill="#25488a" d="M0 160V98C90 84 150 40 260 52s130 52 250 46 170-62 300-40 160 60 290 52 210-50 340-34v86z"/>
     <path fill="#1b3a75" d="M0 160v-34c120-10 170-44 300-34s200 44 330 40 190-34 320-22 210 28 490 10v40z"/>
   </svg>
+  <svg class="shield" id="shield" aria-hidden="true"><path id="outline" pathLength="1"/></svg>
   <div class="sea" aria-hidden="true"></div>
-  <svg class="waves" id="waves" aria-hidden="true"></svg>
+  <div class="waves" id="waves" aria-hidden="true"><svg></svg><svg></svg><svg></svg></div>
   <svg class="beam" id="beam" aria-hidden="true">
     <defs>
       <linearGradient id="ray" gradientUnits="userSpaceOnUse">
@@ -33,6 +34,7 @@
         <stop offset=".8" stop-color="#9dd2ff" stop-opacity=".2"/>
         <stop offset="1" stop-color="#9dd2ff" stop-opacity="0"/>
       </linearGradient>
+      <clipPath id="lit"><ellipse id="lit-shape"/></clipPath>
       <radialGradient id="pool">
         <stop offset="0" stop-color="#d9efff" stop-opacity=".62"/>
         <stop offset=".7" stop-color="#8cc8ff" stop-opacity=".34"/>
@@ -45,10 +47,13 @@
       </radialGradient>
     </defs>
     <ellipse id="spot" fill="url(#pool)"/>
+    <g clip-path="url(#lit)" id="glints"><g></g><g></g></g>
     <polygon id="cone" fill="url(#ray)"/>
     <circle id="glow" r="90" fill="url(#halo)"/>
   </svg>
   <div id="fleet" aria-hidden="true"></div>
+  <div class="fog far" aria-hidden="true"></div>
+  <div class="fog near" aria-hidden="true"></div>
 
   <svg class="light" viewBox="0 0 520 640" aria-hidden="true">
     <path fill="#0a1734" d="M520 640H20c18-34 62-38 84-66s20-66 62-84 80-10 122-26 70-30 118-24 76 20 114 16z"/>
@@ -80,8 +85,9 @@
   <div class="intro">
     <h1>Eduardo Cabanillas</h1>
     <p>Cybersecurity graduate focused on security operations. I trace attacks through logs, network traffic and computers, then explain what happened in plain words.</p>
-    <p class="hint">Six attacks are hiding on this water. Move the light to find them.</p>
+    <p class="hint" id="hint">Six attacks are hiding on this water. Move the light to find them.</p>
   </div>
+  <button type="button" class="pause" id="pause">Pause motion</button>
 </header>
 
 <section class="log" aria-label="Attacks found by the light">
@@ -91,6 +97,7 @@
     <p id="f-what">A fishing boat with a baited line. The attacker sends a message that looks routine and waits for one person to bite.</p>
     <p><b>What gives it away:</b> <span id="f-tell">the reply address and the link go to a different domain than the sender claims.</span></p>
     <p><a id="f-link" href="https://attack.mitre.org/techniques/T1566/">Read about T1566 on MITRE ATT&amp;CK</a></p>
+    <button type="button" class="plain" id="again" hidden>Hide the ships and play again</button>
   </div>
   <ul id="ships"></ul>
 </section>
@@ -109,9 +116,16 @@
       <p class="tools">Splunk Enterprise, SPL, AWS CloudTrail, IAM, S3<small>CyberDefenders lab, December 2026</small></p>
     </div>
     <figure class="show">
-      <figcaption>One dot for every event in the logs</figcaption>
-      <svg id="events" role="img" aria-label="A field of 4,032 dots, one for each log event. Three are marked: compromised account, files opened without permission, and new account created to stay in."></svg>
-      <small>The three marked dots stand for what I found. Their positions are for illustration.</small>
+      <figcaption>Follow the search, one question at a time</figcaption>
+      <div class="steps" id="steps">
+        <button type="button" aria-pressed="true">All events</button>
+        <button type="button" aria-pressed="false">Stolen account</button>
+        <button type="button" aria-pressed="false">Files opened</button>
+        <button type="button" aria-pressed="false">Way back in</button>
+      </div>
+      <svg id="events" role="img" aria-label="A field of 4,032 dots, one for each log event. Each step of the search leaves fewer dots lit."></svg>
+      <p class="answer" id="answer" aria-live="polite"><b>What do I have to work with?</b> 4,032 recorded events. Every dot is one of them.</p>
+      <small>The total is real. Which dots stay lit at each step is an illustration.</small>
     </figure>
   </article>
 

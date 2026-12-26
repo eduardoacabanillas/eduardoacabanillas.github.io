@@ -1,6 +1,6 @@
 # eduardoacabanillas.github.io
 
-My cybersecurity portfolio. The first screen is a lighthouse at night: move the light to find six attacks hiding on the water.
+My cybersecurity portfolio. The first screen is a lighthouse at night: move the light to find six attacks hiding on the water. Each one lights a star, and all six complete a shield.
 
 Plain HTML, CSS and JavaScript. There is nothing to install or build.
 
