@@ -59,7 +59,7 @@ const play = name => { if (loud) sound?.play(name); };
 async function hear(yes) {
   loud = yes;
   $("sound").setAttribute("aria-pressed", yes);
-  $("sound").title = `Sound ${yes ? "on" : "off"}`;
+  $("sound").dataset.tip = `Turn sound ${yes ? "off" : "on"}`;
   if (yes) sound ??= (await load("sound")).createSound();
   await sound?.on(loud);
   play("open");
@@ -291,10 +291,15 @@ $("hold").onclick = () => {
   held = !held;
   root.classList.toggle("held", held);
   $("hold").setAttribute("aria-pressed", held);
-  $("hold").title = held ? "Play motion" : "Pause motion";
+  $("hold").dataset.tip = held ? "Play motion" : "Pause motion";
   before = performance.now(); wake();
 };
 if (calm.matches) $("hold").hidden = true;
+
+/* The names of the icons in the header: Escape hides them, moving on brings them back */
+addEventListener("keydown", e => { if (e.key === "Escape") root.classList.add("hush"); });
+document.addEventListener("focusin", () => root.classList.remove("hush"));
+for (const b of $$("[data-tip]")) b.addEventListener("pointerenter", () => root.classList.remove("hush"));
 
 /* The opening animation never blocks anything, and any input finishes it */
 const skip = () => { for (const a of document.getAnimations()) if (/^intro/.test(a.animationName)) a.finish(); };

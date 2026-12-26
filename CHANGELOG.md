@@ -6,7 +6,17 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 7.1 (December 26, 2026)
+## 7.2 (December 26, 2026)
+
+- New introduction on the first screen, with the degree, the date and the certifications above it.
+- The operations center moves: traffic on the world map and in the network diagram, live charts, monitors that slowly change in brightness, and reflections in the desks and the floor. The room itself has new screens and a clearer network diagram.
+- An EC monogram replaces the round logo in the header, the browser tab, the skills map, the footer and the picture for shared links.
+- The header is lighter: plain icons for sound and motion with their names on hover and focus, an outlined terminal button, and a blue résumé button. It gets slimmer after scrolling.
+- Education shows the date of the degree, the program recognition, twelve courses in three groups, and the master's degree that starts in January 2027. The terminal shows the same.
+- The browser tab says "Eduardo Cabanillas | IT & Cybersecurity".
+- Fixed a calculation in the airfield that could go wrong on some graphics cards.
+
+## 7.1 (December 26, 2026, `3051699`)
 
 - Removed the labels on the background scenes, the captions under the project pictures and the notes about how things are drawn.
 - Each project says once what kind it is. The Command Center mentions its synthetic data in that same line.

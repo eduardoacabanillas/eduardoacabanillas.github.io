@@ -5,7 +5,7 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `index.html`: all the text. Edit facts here only. The terminal, the skills map and the counters read them from this page.
 - `style.css`: colors and layout. The colors are at the top of the file.
 - `js/app.js`: the menu, the screenshot zoom, the test squares, the timeline and the pause button. It loads the files below when they are needed.
-- `js/opscenter.js`: the operations center at the top of the page. The room is a picture. This file adds the depth, the light along the network links and the lights on the racks, with WebGL and no libraries.
+- `js/opscenter.js`: the operations center at the top of the page. The room is a picture. On top of it, this file draws what moves, with WebGL and no libraries: traffic on the map and in the network, the charts, monitors that change in brightness, their reflections in the desks and the floor, and the lights on the racks. It pauses when it is off the screen, draws less on slow devices, and leaves the still picture in place where it can't run.
 - `js/marks.js`: the counts in the overview, one mark for each thing counted
 - `js/cases.js`: the project filter, the steps that change the case pictures, and the event with a SHA-256 fingerprint
 - `js/airfield.js`: the cargo airfield at night behind Experience, also WebGL with no libraries. The runway, buildings, planes and lights are built from simple shapes in this file.
@@ -16,7 +16,8 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `js/sound.js`: the optional sounds, made in the browser
 - `js/reticle.js`: the corner marks around the button under the pointer
 - `earth.webp` and `earth-small.webp` (phones): the maps for the globe in one picture: relief, city lights, coastlines and the tone of the land. Made from NASA images (public domain).
-- `room.webp` and `room-small.webp` (phones): the operations center. `room-depth.webp` goes with it and holds two gray pictures: how near everything is, and the lights on the racks.
+- `room.webp` and `room-small.webp` (phones): the operations center. `room-depth.webp` holds two gray pictures: how near everything is, and the lights on the racks. `room-mask.webp` marks the screens (red), the floor (green) and the desks (blue). All of them come from the same 3D model as the numbers at the top of `js/opscenter.js`, so replace them together.
+- `brand/` and `icon.svg`: the EC monogram. See "Monogram" below.
 - `case-*.webp`: the pictures for the investigations. The lines, rings and labels on them are SVG in `index.html`, in the same coordinates as the pictures.
 - `airfield.webp` and `dawn.webp`, with smaller copies: still pictures of the airfield and the sunrise. They show first, and stay if the live version can't run.
 - `Eduardo-Cabanillas-Resume.pdf`: the résumé behind the download buttons. Replace it with a new file of the same name to update it.
@@ -66,6 +67,17 @@ To add a project, copy one of the `article` blocks in Projects. `data-kind` deci
 
 Red only marks a problem: an affected or rogue machine, the CloudTrail events a search finds, and a record that was changed. Text on the blue buttons is dark, because white on that blue is too hard to read (3.7 to 1, and the guideline is 4.5 to 1).
 
+## Monogram
+
+The mark is the letters E and C. The C leans into the E, and both share the same 45 degree cut. The main button on the first screen has that cut too.
+
+- `brand/ec.svg`: the mark alone. The page uses the same shapes, from the `ec` symbol at the top of `index.html`. It shows in the header, in the middle of the skills map and in the footer.
+- `icon.svg`, `brand/icon-16.png` and `brand/icon-32.png`: the browser tab. The letters are heavier here, so they stay readable at 16 pixels.
+- `brand/icon-180.png`: the home screen icon on phones
+- `brand/icon-512.png`: for profiles and other places that ask for a large square picture
+
+Colors: `#E2E8F0` for the E, `#7DD3FC` for the C, on midnight navy.
+
 ## Badges and logos
 
 The files in `badges/` are the issuers' own artwork. They were only scaled down and centered, so all nine look the same size.
@@ -83,7 +95,7 @@ Linux Essentials and ITIL 4 Foundation have no Verify link because I haven't add
 
 These notes stay here. On the page, each project only says what kind it is, and the Command Center says that its demo uses synthetic data.
 
-- The operations center at the top is a 3D scene, not a real workplace. Its screens show the Command Center screenshots, a world map and a network diagram. They show no live or measured data.
+- The operations center at the top is a 3D scene, not a real workplace. Its screens show the Command Center screenshots, a world map, a network diagram and charts. The charts and the traffic are made up by a formula. They show no live or measured data.
 - The airfield behind Experience. It is not a real airport or an Amazon building, and the planes and network connections are made up.
 - The pictures of the investigations are 3D illustrations, not photos or evidence. The ten marks on the hard drive stand for the ten pieces of potential evidence. Their positions are illustrative.
 - The event in the SHA-256 demo is a sample. The fingerprint is real and is worked out in the browser.

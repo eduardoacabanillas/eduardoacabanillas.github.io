@@ -34,7 +34,7 @@ const groundPixel = shared + `
 vec3 sky(vec3 d) {
   float up = max(d.y, 0.), side = d.x / max(-d.z, .2);
   vec3 c = mix(vec3(.052, .108, .205), BG * .75, smoothstep(0., .34, pow(up, .72)));
-  c += vec3(.045, .105, .20) * exp(-up * 15.) * (.45 + .55 * exp(-pow(side - .10, 2.) * 5.));
+  c += vec3(.045, .105, .20) * exp(-up * 15.) * (.45 + .55 * exp(-(side - .10) * (side - .10) * 5.));
   return c;
 }
 float ridge(float x, float seed) { return noise(vec2(x * 2.3, seed)) * .50 + (1. - abs(noise(vec2(x * 6.1, seed + 3.)) * 2. - 1.)) * .27 + noise(vec2(x * 15., seed + 7.)) * .14 + noise(vec2(x * 41., seed + 9.)) * .06 + noise(vec2(x * 110., seed + 5.)) * .03; }

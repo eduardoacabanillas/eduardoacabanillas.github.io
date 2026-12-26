@@ -5,7 +5,7 @@ const { chromium, devices } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 
 const root = path.join(__dirname, "..");
-const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".pdf": "application/pdf" };
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".pdf": "application/pdf" };
 const server = http.createServer((req, res) => {
   const file = path.join(root, path.normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/\/$/, "/index.html"));
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) return res.writeHead(404).end();
@@ -104,7 +104,7 @@ function check(name, ok, info = "") {
     const verify = await page.$$eval(".certs a", a => a.map(x => x.href));
     check("seven different Verify links", verify.length === 7 && new Set(verify).size === 7 && verify.every(v => /^https:\/\/cp\.certmetrics\.com\/comptia\/en\/public\/verify\/credential\//i.test(v)));
     const say = await page.evaluate(() => ({ cells: document.querySelectorAll("#cells i").length, tests: +document.querySelector(".tests b").textContent, certs: document.querySelectorAll(".certs li").length, proof: document.querySelector(".proof").textContent, tally: [...document.querySelectorAll(".tally b")].map(b => b.textContent).join(), dots: [...document.querySelectorAll(".access li")].map(l => l.querySelectorAll(".dots i").length === +l.querySelector("b").textContent).join() }));
-    check("the numbers match everywhere on the page", say.cells === 183 && say.certs === 9 && /Nine certifications/.test(say.proof) && /completed November 2026/.test(say.proof) && say.tally === "183,4,032,10,9,100+" && say.dots === "true,true,true", JSON.stringify(say));
+    check("the numbers match everywhere on the page", say.cells === 183 && say.certs === 9 && /9 certifications/.test(say.proof) && say.tally === "183,4,032,10,9,100+" && say.dots === "true,true,true", JSON.stringify(say));
     const art = await page.$$eval(".certs img, .wgu img", i => i.map(x => x.getAttribute("src")));
     check("each badge has its own file, stored with the site", new Set(art).size === 10 && art.every(a => /^badges\/[a-z0-9-]+\.(webp|svg)$/.test(a)));
     check("only the seven CompTIA badges link to a record", await page.$$eval(".certs li", l => l.map(x => !!x.querySelector("a")).join()) === "true,true,true,true,true,true,true,false,false");
@@ -172,7 +172,7 @@ function check(name, ok, info = "") {
     const names = ["help", "whoami", "about", "skills", "projects", "experience", "education", "certs", "resume", "contact", "github", "linkedin", "clear"];
     const help = await type("help");
     check("help lists every command", names.slice(1).every(n => help.includes(n)));
-    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "IT Support & Cybersecurity"], ["about", "Amazon Air", "English and Spanish"], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Academic project"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
+    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "IT Support & Cybersecurity"], ["about", "Amazon Air", "English and Spanish"], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Academic project"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "November 24, 2026", "NSA Validated PoS and NSA CAE", "Python for IT Automation", "Starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
       const answer = await type(command);
       check(`command "${command}"`, words.every(w => answer.includes(w)), words.every(w => answer.includes(w)) ? "" : answer.slice(0, 200));
     }
@@ -356,6 +356,51 @@ function check(name, ok, info = "") {
     await page.context().close();
   }
 
+  /* The facts that have to be word for word, the monogram, and the controls in the header */
+  async function facts() {
+    const page = await open(), clean = s => s.replace(/\s+/g, " ").trim();
+    const hero = clean(await page.innerText(".intro"));
+    const lines = ["Eduardo Cabanillas", "IT Support & Cybersecurity", "B.S. in Cybersecurity and Information Assurance", "Western Governors University · November 2026", "9 certifications, including A+, Network+, Security+, CySA+ and PenTest+.", "Cybersecurity graduate with hands-on experience in hardware troubleshooting, networked devices, security monitoring, and incident response. Currently supporting technical operations at Amazon Air and pursuing opportunities in IT support and cybersecurity.", "Explore My Projects", "Download Résumé", "GitHub", "LinkedIn"];
+    check("the first screen says exactly what it should, in order", lines.every((l, i) => hero.indexOf(l) >= 0 && (!i || hero.indexOf(l) > hero.indexOf(lines[i - 1]))), lines.filter(l => !hero.includes(l)).join(" | "));
+    check("tab title", await page.title() === "Eduardo Cabanillas | IT & Cybersecurity");
+    check("shared links use the same title", await page.getAttribute('meta[property="og:title"]', "content") === "Eduardo Cabanillas | IT & Cybersecurity");
+    const icons = await page.$$eval('link[rel="icon"], link[rel="apple-touch-icon"]', l => Promise.all(l.map(async x => { const i = new Image(); i.src = x.href; await i.decode(); return [i.naturalWidth, x.sizes.value]; })));
+    check("tab icons load in the sizes they claim", icons.length === 4 && icons[0][0] === 16 && icons[1][0] === 32 && icons[3][0] === 180, JSON.stringify(icons));
+    await jump(page, "#skills"); await page.waitForSelector(".core svg");
+    check("the EC monogram is in the header, the skills map and the footer", await page.evaluate(() => [".brand svg", ".core svg", "footer svg"].every(s => document.querySelector(s + ' use[href="#ec"]') && document.querySelector(s).getBoundingClientRect().width > 25)));
+
+    const school = await page.evaluate(() => { const text = e => e.textContent.replace(/\s+/g, " ").trim(), all = (s, from = document) => [...from.querySelectorAll(s)];
+      return { degrees: all("#education article").map(a => ({ name: text(a.querySelector("h3")), school: text(a.querySelector(".tag")), facts: all(".facts > div", a).map(text), status: a.querySelector(".status") && text(a.querySelector(".status")) })), courses: Object.fromEntries(all(".courses section").map(s => [text(s.querySelector("h5")), all("li", s).map(text)])) }; });
+    const courses = { "IT Support & Infrastructure": ["IT Foundations", "IT Applications", "Networks", "Linux Foundations", "Business of IT - Applications"], "Cybersecurity": ["Network and Security - Applications", "Cyber Defense and Countermeasures", "Penetration Testing and Vulnerability Analysis", "Digital Forensics in Cybersecurity", "Information Systems Security"], "Cloud & Automation": ["Managing Cloud Security", "Python for IT Automation"] };
+    check("all twelve courses, with their exact titles", JSON.stringify(school.courses) === JSON.stringify(courses), JSON.stringify(school.courses));
+    const [bachelor, master] = school.degrees;
+    check("the bachelor's degree: name, school, date and program recognition", bachelor.name === "Bachelor of Science, Cybersecurity and Information Assurance" && bachelor.school === "Western Governors University" && bachelor.facts.some(f => /^Degree awarded ?November 24, 2026$/.test(f)), JSON.stringify(bachelor));
+    check("the NSA line is about the program, not a certification of a person", bachelor.facts.some(f => /^Academic program recognition ?NSA Validated PoS and NSA CAE$/.test(f)) && await page.evaluate(() => document.body.textContent.match(/NSA Validated/g).length) === 1);
+    check("the master's degree is admitted and has not started", master.name === "Master of Science, Cybersecurity and Information Assurance" && master.status === "Admitted · Starts January 2027" && !master.facts.length, JSON.stringify(master));
+    check("no course codes", !/\b[CD]\d{3}\b/.test(await page.evaluate(() => document.getElementById("education").textContent)));
+
+    /* Each icon shows the state it is in, and its name comes up for the pointer and the keyboard */
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    const look = id => page.$eval(id, b => [[...b.querySelectorAll("svg")].filter(s => getComputedStyle(s).visibility === "visible").map(s => s.querySelector("use").getAttribute("href")).join(), b.dataset.tip, b.getAttribute("aria-pressed")].join(" "));
+    const states = [await look("#sound"), await look("#hold")];
+    await page.click("#sound"); await page.click("#hold"); states.push(await look("#sound"), await look("#hold"));
+    await page.click("#sound"); await page.click("#hold"); states.push(await look("#sound"), await look("#hold"));
+    const off = "#i-mute Turn sound on false", playing = "#i-pause Pause motion false";
+    check("the sound and motion icons show their real state", states.join("|") === [off, playing, "#i-loud Turn sound off true", "#i-play Play motion true", off, playing].join("|"), states.join(" | "));
+    const tip = id => page.$eval(id, b => { const s = getComputedStyle(b, "::after"); return s.visibility === "visible" && +s.opacity > .9; });
+    await page.mouse.move(400, 500); await page.waitForTimeout(400); const quiet = await tip("#sound");
+    await page.hover("#sound"); await page.waitForTimeout(700); const pointed = await tip("#sound");
+    await page.keyboard.press("Escape"); await page.waitForTimeout(250); const hushed = await tip("#sound");
+    await page.mouse.move(400, 500); await page.focus("#nav a:last-child"); await page.keyboard.press("Tab"); await page.waitForTimeout(400); const tabbed = await tip("#sound");
+    check("icon names show on hover and focus, and Escape hides them", !quiet && pointed && !hushed && tabbed, [quiet, pointed, hushed, tabbed].join());
+    const size = await page.$$eval(".tools-bar > :not(.menu)", all => all.map(b => { const s = getComputedStyle(b), i = b.querySelector("svg").getBoundingClientRect(); return [b.getBoundingClientRect().height, i.width, s.borderTopLeftRadius].join(); }));
+    const tight = [];
+    for (const w of [320, 360, 374, 375, 390, 481, 760, 1001, 1099, 1100, 1261, 1366]) { await page.setViewportSize({ width: w, height: 768 }); await page.waitForTimeout(60); const gap = await page.evaluate(() => { const box = [document.querySelector(".brand svg"), document.querySelector(".brand span"), ...document.querySelectorAll("#nav a, .tools-bar > *")].map(e => e.getBoundingClientRect()).filter(r => r.width > 1); return Math.min(innerWidth - box.at(-1).right, ...box.slice(1).map((r, i) => r.left - box[i].right)); }); if (gap < 0) tight.push(`${w}: ${gap.toFixed(1)}`); }
+    check("nothing in the header touches at any width", !tight.length, tight.join());
+    check("header controls share one height, icon size and corner", new Set(size).size === 1, size.join(" "));
+    await page.context().close();
+  }
+
   async function access() {
     let page = await open({ reducedMotion: "reduce" });
     await page.waitForSelector("#skillbox.ready", { state: "attached" });
@@ -374,7 +419,7 @@ function check(name, ok, info = "") {
 
     page = await open({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
     const text = await page.innerText("body");
-    check("works without JavaScript", await page.isVisible("#nav") && await page.isVisible("#skill-list") && !await page.isVisible("#views") && !await page.isVisible("#open-term") && ["Point of Contact", "183", "Nine certifications", "Cut it off from the network", "root cause and scope", "Splunk Enterprise (SPL)", "ITIL 4 Foundation"].every(t => text.includes(t)));
+    check("works without JavaScript", await page.isVisible("#nav") && await page.isVisible("#skill-list") && !await page.isVisible("#views") && !await page.isVisible("#open-term") && ["Point of Contact", "183", "9 certifications", "Digital Forensics in Cybersecurity", "Cut it off from the network", "root cause and scope", "Splunk Enterprise (SPL)", "ITIL 4 Foundation"].every(t => text.includes(t)));
     await page.context().close();
 
     /* The words people search for are in the page itself, and the lighthouse is gone */
@@ -391,7 +436,7 @@ function check(name, ok, info = "") {
     check("each project is classified once, and the synthetic data is mentioned once", (text.match(/synthetic/gi) || []).length === 1 && html.split("<article ").slice(1).filter(x => x.includes("data-kind") && x.split("</article>")[0].split('<p class="tag"><b>').length === 2).length === 6);
   }
 
-  const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), first, menu, projects, terminal, skills, phone, motion, scenes, sound, access };
+  const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), first, menu, projects, terminal, skills, phone, motion, scenes, sound, facts, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

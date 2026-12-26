@@ -39,7 +39,10 @@ const commands = {
     return [head(f.name), note(say($(".tag", at))), ...$$(".lead", at).map(p => make("p", "", say(p))), ...parts.map(d => $("p", d) ? row(say($("h4", d)), say($("p", d))) : make("p", "item", say($("h4", d)))), ...$$(".claim, .access > p, .found", at).map(p => make("p", "", say(p)))];
   } },
   experience: { about: "Work history", go: "#experience", run: () => [note(say(".firm")), ...jobs().flatMap(j => [row(j.when, make("b", "", j.role)), ...j.did.map(d => make("p", "item", d))])] },
-  education: { about: "Degrees", go: "#education", run: () => [note($(".wgu img").alt), ...$$("#education article").flatMap(a => [head(say($("h3", a))), make("p", "", say($(".tag", a)))])] },
+  education: { about: "Degrees", go: "#education", run: () => $$("#education article").flatMap(a => [
+    head(say($("h3", a))), note(say($(".tag", a))), ...$$(".status", a).map(p => make("p", "", say(p))),
+    ...$$(".facts > div, .courses section", a).map(d => row(say($("dt, h5", d)), $$("dd, li", d).map(x => say(x)).join(", ")))
+  ]) },
   certs: { about: "Certifications and verification", go: "#certifications", run: () => $$(".certs li").map(li => { const a = $("a", li), name = say($("h3", li)); return row(name, a ? Object.assign(outside(a, "Verify"), { ariaLabel: "Verify " + name }) : say($("p", li))); }) },
   resume: { about: "Download résumé (PDF)", run: () => { const a = $("a[download]"); a.click(); return [make("p", "", "Downloading ", Object.assign(link(a.href, a.pathname.split("/").pop()), { download: "" }))]; } },
   contact: { about: "Email and profiles", go: "#contact", run: () => { const m = $(".mail"); return [row("Email", link(m.href, say(m))), ...$$("#contact .actions a[target]").map(a => row(say(a), outside(a, short(a))))]; } },
