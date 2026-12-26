@@ -1,16 +1,10 @@
 # eduardoacabanillas.github.io
 
-My cybersecurity portfolio. The first screen is a lighthouse at night: move the light to find six attacks hiding on the water. Each one lights a star, and all six complete a shield.
+My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 
-Plain HTML, CSS and JavaScript. There is nothing to install or build.
+- `index.html`: all the text
+- `style.css`: colors and layout
+- `script.js`: the lighthouse scene and the CloudTrail dots
+- `fonts/`: bundled fonts and their licenses
 
-## Files
-
-- `index.html` holds all the words. Comments mark each section.
-- `style.css` holds the colors and layout.
-- `script.js` runs the lighthouse and draws the log event dots.
-- `fonts/` holds the fonts and their open licenses.
-
-## Security
-
-The page allows only its own files to load, runs no inline scripts, uses no third-party services and sets no cookies.
+The content security policy only allows files from this site. No inline scripts, no third-party requests, no cookies.

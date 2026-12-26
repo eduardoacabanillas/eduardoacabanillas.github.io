@@ -8,28 +8,28 @@ const still = matchMedia("(prefers-reduced-motion: reduce)");
 const lantern = (x, y) => `<circle cx="${x}" cy="${y}" r="4" fill="#ff8a78"/>`;
 const ships = [
   { name: "Phishing", id: "T1566", x: .13, d: .6, w: 150,
-    what: "A fishing boat with a baited line. The attacker sends a message that looks routine and waits for one person to bite.",
-    tell: "the reply address and the link go to a different domain than the sender claims.",
+    what: "A message that gets someone to click a link, open a file or hand over a password.",
+    tell: "a reply address or link domain that doesn't match the sender.",
     art: `<svg viewBox="0 0 150 100"><path fill="none" stroke="#e6f1fc" stroke-width="2" d="M112 62L146 18v64"/><path fill="#ff8a78" d="M141 80h10l-5 10z"/><path fill="#dcebfa" d="M50 34h34v28H50z"/><path fill="#7ba3d6" d="M50 34h12v28H50z"/><path fill="#16356b" d="M66 41h12v10H66z"/><path stroke="#dcebfa" stroke-width="3" d="M42 62V12"/><path fill="#c7dff5" d="M6 60h122c-4 20-12 32-24 34H28C16 90 10 78 6 60z"/><path fill="#5f8cc6" d="M6 60h40c0 16-6 28-10 34h-8C16 90 10 78 6 60z"/>${lantern(42, 12)}</svg>` },
   { name: "DNS tunneling", id: "T1071.004", x: .34, d: .34, w: 150,
-    what: "A submarine, mostly under the surface. Commands and stolen data travel inside ordinary name lookups, which few networks inspect.",
-    tell: "long, random-looking subdomains and far more lookups to one domain than any person would make.",
+    what: "Commands or stolen data hidden inside DNS queries, since most networks let DNS out.",
+    tell: "long random subdomains and a lot of queries to one domain.",
     art: `<svg viewBox="0 0 150 80"><path fill="none" stroke="#dcebfa" stroke-width="4" d="M82 32V8h12"/><path fill="#c7dff5" d="M58 32h38l6 24H52z"/><path fill="#5f8cc6" d="M58 32h12l-4 24H52z"/><path fill="#a9caeb" d="M8 66c14-14 34-14 68-14s56 2 68 14z"/><path fill="#5f8cc6" d="M8 66c14-14 34-14 52-14-8 4-12 9-14 14z"/>${lantern(94, 8)}</svg>` },
   { name: "Data theft", id: "T1041", x: .55, d: .2, w: 170,
-    what: "A cargo ship riding low because it is loaded. Files are packed up and sent out over the same channel the attacker uses for control.",
-    tell: "a computer that normally downloads starts uploading, often at night and to one address.",
+    what: "Files sent out over the same channel the attacker uses for command and control.",
+    tell: "a host that mostly downloads suddenly uploading a lot, especially after hours.",
     art: `<svg viewBox="0 0 170 80"><path fill="#dcebfa" d="M128 20h26v32h-26z"/><path fill="#16356b" d="M133 26h16v7h-16z"/><path fill="#7ba3d6" d="M20 34h24v18H20zM72 34h24v18H72z"/><path fill="#a9caeb" d="M46 34h24v18H46zM98 34h24v18H98z"/><path fill="#c7dff5" d="M46 16h24v16H46z"/><path fill="#5f8cc6" d="M72 16h24v16H72z"/><path fill="#c7dff5" d="M4 52h160l-10 22H20z"/><path fill="#5f8cc6" d="M4 52h30l6 22H20z"/>${lantern(141, 16)}</svg>` },
   { name: "Ransomware", id: "T1486", x: .2, d: .1, w: 140,
-    what: "A pirate ship. The attacker locks every file they can reach, then asks for money to unlock them.",
-    tell: "thousands of files renamed in minutes, right after backups and shadow copies are deleted.",
+    what: "Files get encrypted and the attacker asks for payment.",
+    tell: "lots of files renamed at once, often right after shadow copies are deleted.",
     art: `<svg viewBox="0 0 140 120"><path stroke="#dcebfa" stroke-width="4" d="M50 92V10M94 92V20"/><path fill="#dcebfa" d="M28 20h46c6 14 6 26 0 38H28c8-12 8-24 0-38zM76 30h38c6 11 6 21 0 32H76c7-11 7-21 0-32z"/><path fill="#7ba3d6" d="M28 20h14c8 14 8 26 0 38H28c8-12 8-24 0-38z"/><path fill="#ff8a78" d="M50 6h22l-6 6 6 6H50z"/><path fill="#c7dff5" d="M6 74l18 10h88l22-14c-2 24-12 38-26 42H34C18 106 8 94 6 74z"/><path fill="#5f8cc6" d="M6 74l18 10h20l2 28H34C18 106 8 94 6 74z"/>${lantern(130, 66)}</svg>` },
   { name: "Scheduled task", id: "T1053.005", x: .62, d: .56, w: 110,
-    what: "A small boat at anchor. After breaking in, the attacker sets a task that starts their program again after every restart.",
-    tell: "a new task with a system-sounding name that runs from a temporary or user folder.",
+    what: "A task that runs the attacker's program again on a timer or after a reboot.",
+    tell: "a new task that runs something from a temp or user folder.",
     art: `<svg viewBox="0 0 110 90"><path fill="none" stroke="#e6f1fc" stroke-width="2" d="M16 46L2 84"/><path stroke="#dcebfa" stroke-width="3" d="M40 42l46-24"/><path fill="#dcebfa" d="M82 14l14-6 4 7-14 7z"/><path fill="#c7dff5" d="M10 42h94c-4 18-12 28-24 30H34C22 70 14 60 10 42z"/><path fill="#5f8cc6" d="M10 42h30c0 14-2 24-6 30C22 70 14 60 10 42z"/>${lantern(98, 38)}</svg>` },
   { name: "Password spraying", id: "T1110.003", x: .4, d: .76, w: 190,
-    what: "A line of small boats, each trying a different dock. One common password is tried on many accounts, so no account locks.",
-    tell: "a single address fails once or twice on dozens of different accounts.",
+    what: "One common password tried against many accounts, so none of them lock out.",
+    tell: "one IP with failed logons (event 4625) on many different accounts.",
     art: `<svg viewBox="0 0 190 80">${[[0, 26], [62, 12], [124, 28]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path stroke="#dcebfa" stroke-width="3" d="M30 26V2"/><path fill="#dcebfa" d="M33 2l20 22H33z"/><path fill="#c7dff5" d="M4 28h54c-3 12-8 18-16 18H20C11 45 6 38 4 28z"/><path fill="#5f8cc6" d="M4 28h18c0 8-1 14-2 18C11 45 6 38 4 28z"/>${lantern(30, 2)}</g>`).join("")}</svg>` }
 ];
 
@@ -86,15 +86,15 @@ function pick(s, swing) {
     o.row.querySelector("em").textContent = o.found ? "Found" : "Still hidden";
   }
   const n = ships.filter(o => o.found).length;
-  $("count").textContent = n === ships.length ? "All 6 found. The shield is complete." : `${n} of 6 found`;
+  $("count").textContent = n === ships.length ? "All 6 found" : `${n} of 6 found`;
   const won = n === ships.length;
   stage.classList.toggle("won", won);
   $("again").hidden = !won;
-  if (n > 1) $("hint").textContent = won ? "All six found. The shield is complete." : `${n} found, ${ships.length - n} to go. Each one lights a star.`;
+  if (n > 1) $("hint").textContent = won ? "You found all six." : `${n} found, ${ships.length - n} left.`;
   $("f-name").textContent = s.name;
   $("f-what").textContent = s.what;
   $("f-tell").textContent = s.tell;
-  $("f-link").textContent = `Read about ${s.id} on MITRE ATT&CK`;
+  $("f-link").textContent = `${s.id} on MITRE ATT&CK`;
   $("f-link").href = `https://attack.mitre.org/techniques/${s.id.replace(".", "/")}/`;
   if (swing) { used = true; aim = { x: s.px, y: s.py }; wake(); }
 }
@@ -207,7 +207,7 @@ $("again").onclick = () => {
   }
   used = true; aim = { x: ships[0].px, y: ships[0].py }; at = { ...aim };
   pick(ships[0]); draw();
-  $("hint").textContent = "Five attacks are hiding again. Move the light to find them.";
+  $("hint").textContent = "Move the light to find the other five.";
   stage.scrollIntoView({ block: "start" });
   ships[0].row.focus({ preventScroll: true });
 };
@@ -229,10 +229,10 @@ const kind = Array(total).fill(0);
   for (const i of [3312, 3318, 3331, 3345]) kind[i] = 3;
 }
 const asks = [
-  ["What do I have to work with?", "4,032 recorded events. Every dot is one of them."],
-  ["Which account does not belong?", "One account stood out from the rest. Someone else was using it."],
-  ["What did it touch?", "It opened files in S3 storage that it was not allowed to see."],
-  ["How would the attacker get back in?", "They created a new account and changed its group membership, so losing the first one would not lock them out."]
+  ["All 4,032 events", "The full CloudTrail dataset from the lab."],
+  ["Compromised IAM account", "Activity from the account the attacker was using."],
+  ["S3 object access", "Objects the account accessed without authorization."],
+  ["Persistence", "A new IAM account and group membership changes, so the attacker could get back in."]
 ];
 let drawn = 0;
 function dots() {

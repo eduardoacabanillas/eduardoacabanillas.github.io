@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Eduardo Cabanillas, cybersecurity</title>
-<meta name="description" content="Cybersecurity portfolio of Eduardo Cabanillas: security operations, log and network investigations, incident response and secure software.">
+<meta name="description" content="Eduardo Cabanillas. Cybersecurity graduate with Splunk, Wireshark and Microsoft Defender labs, a monitoring app and nine certifications.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b1b3d">
@@ -84,8 +84,8 @@
   </nav>
   <div class="intro">
     <h1>Eduardo Cabanillas</h1>
-    <p>Cybersecurity graduate focused on security operations. I trace attacks through logs, network traffic and computers, then explain what happened in plain words.</p>
-    <p class="hint" id="hint">Six attacks are hiding on this water. Move the light to find them.</p>
+    <p>I finished my B.S. in Cybersecurity and Information Assurance in November 2026. I've worked with Splunk, Wireshark and Microsoft Defender in labs, and I built a monitoring app on my own.</p>
+    <p class="hint" id="hint">Move the light to find six hidden attacks.</p>
   </div>
   <button type="button" class="pause" id="pause">Pause motion</button>
 </header>
@@ -94,10 +94,10 @@
   <div class="find" aria-live="polite">
     <p class="count" id="count">1 of 6 found</p>
     <h2 id="f-name">Phishing</h2>
-    <p id="f-what">A fishing boat with a baited line. The attacker sends a message that looks routine and waits for one person to bite.</p>
-    <p><b>What gives it away:</b> <span id="f-tell">the reply address and the link go to a different domain than the sender claims.</span></p>
-    <p><a id="f-link" href="https://attack.mitre.org/techniques/T1566/">Read about T1566 on MITRE ATT&amp;CK</a></p>
-    <button type="button" class="plain" id="again" hidden>Hide the ships and play again</button>
+    <p id="f-what">A message that gets someone to click a link, open a file or hand over a password.</p>
+    <p><b>Look for:</b> <span id="f-tell">a reply address or link domain that doesn't match the sender.</span></p>
+    <p><a id="f-link" href="https://attack.mitre.org/techniques/T1566/">T1566 on MITRE ATT&amp;CK</a></p>
+    <button type="button" class="plain" id="again" hidden>Play again</button>
   </div>
   <ul id="ships"></ul>
 </section>
@@ -109,103 +109,102 @@
 
   <article>
     <div class="say">
-      <h3>Finding a stolen cloud account in 4,032 events</h3>
-      <p>Someone was using an Amazon Web Services account that was not theirs. The evidence was in a large set of activity logs.</p>
-      <p>I searched the logs in Splunk and found the compromised account. I then traced which storage files it opened without permission.</p>
-      <p>The attacker had also prepared a way back in. They created a new account and changed its group membership.</p>
+      <h3>AWS CloudTrail investigation in Splunk</h3>
+      <p>The dataset had 4,032 CloudTrail events. I used SPL to find the compromised IAM account and the S3 objects it accessed without authorization.</p>
+      <p>The attacker also created another IAM account and changed group memberships to keep access. I used timestamps and source IPs to build the timeline.</p>
       <p class="tools">Splunk Enterprise, SPL, AWS CloudTrail, IAM, S3<small>CyberDefenders lab, December 2026</small></p>
     </div>
     <figure class="show">
-      <figcaption>Follow the search, one question at a time</figcaption>
+      <figcaption>The search, step by step</figcaption>
       <div class="steps" id="steps">
         <button type="button" aria-pressed="true">All events</button>
-        <button type="button" aria-pressed="false">Stolen account</button>
-        <button type="button" aria-pressed="false">Files opened</button>
-        <button type="button" aria-pressed="false">Way back in</button>
+        <button type="button" aria-pressed="false">Compromised account</button>
+        <button type="button" aria-pressed="false">S3 access</button>
+        <button type="button" aria-pressed="false">Persistence</button>
       </div>
-      <svg id="events" role="img" aria-label="A field of 4,032 dots, one for each log event. Each step of the search leaves fewer dots lit."></svg>
-      <p class="answer" id="answer" aria-live="polite"><b>What do I have to work with?</b> 4,032 recorded events. Every dot is one of them.</p>
-      <small>The total is real. Which dots stay lit at each step is an illustration.</small>
+      <svg id="events" role="img" aria-label="4,032 dots, one for each CloudTrail event. Each step highlights fewer dots."></svg>
+      <p class="answer" id="answer" aria-live="polite"><b>All 4,032 events</b> The full CloudTrail dataset from the lab.</p>
+      <small>4,032 is the real count. The highlighted dots are an example, not the actual events.</small>
     </figure>
   </article>
 
   <article class="flip">
     <div class="say">
-      <h3>Catching a computer that answered for others</h3>
-      <p>When a Windows computer cannot find a name, it may ask every machine nearby. An attacker can answer first and pretend to be the right one.</p>
-      <p>I matched requests to replies in captured network traffic. That exposed one rogue machine and the two computers it had affected.</p>
-      <p>I then used the sign-in traffic to identify accounts and hosts, and to look for signs that the attacker had moved further.</p>
-      <p class="tools">Wireshark, LLMNR, NetBIOS Name Service, NTLM, SMB<small>CyberDefenders lab, December 2026</small></p>
+      <h3>LLMNR and NetBIOS poisoning in Wireshark</h3>
+      <p>When Windows can't resolve a name through DNS, it can fall back to LLMNR or NetBIOS and ask the local network. A rogue host can answer and get the victim to authenticate to it.</p>
+      <p>I matched requests and responses in the capture and found the rogue host and two affected endpoints. Then I went through the NTLM and SMB traffic to identify accounts and hosts and check for lateral movement.</p>
+      <p class="tools">Wireshark, LLMNR, NBT-NS, NTLM, SMB<small>CyberDefenders lab, December 2026</small></p>
     </div>
     <figure class="show">
-      <figcaption>How the trick works</figcaption>
+      <figcaption>How LLMNR poisoning works</figcaption>
       <ol class="talk">
-        <li><b>Computer, to everyone</b>Does anyone know where this file server is?</li>
-        <li class="rogue"><b>Rogue machine</b>Yes, that is me. Connect here.</li>
-        <li><b>Computer, to the rogue machine</b>Great. Here is my sign-in attempt.</li>
-        <li class="rogue"><b>Rogue machine</b>Now holds sign-in data it can try to crack or reuse.</li>
+        <li><b>Victim PC to the local network</b>Who has this file server?</li>
+        <li class="rogue"><b>Rogue host</b>I do.</li>
+        <li><b>Victim PC to the rogue host</b>Tries to sign in with NTLM.</li>
+        <li class="rogue"><b>Rogue host</b>Captures the NTLM response, which can be cracked or relayed.</li>
       </ol>
     </figure>
   </article>
 
   <article>
     <div class="say">
-      <h3>Building a monitoring app with security inside</h3>
-      <p>The Sortation Operations Command Center watches package flow in real time. It spots congestion, tracks unresolved chute issues and puts the most urgent alerts first.</p>
-      <p>It refreshes every 4 seconds, shows a 3D view of the floor, forecasts congestion 15 minutes ahead and writes shift reports as PDFs.</p>
-      <p>I designed and built it on my own. The demo runs on made-up data.</p>
-      <p class="tools">Python, Playwright, access control, event logging<small>Independent project, 2026</small></p>
+      <h3>Sortation Operations Command Center</h3>
+      <p>A real-time monitoring app I built in Python. It tracks package congestion and open chute issues, and ranks the alerts.</p>
+      <p>Data refreshes every 4 seconds. It has a 3D floor view, a rule-based 15-minute congestion forecast and PDF shift reports. The demo uses synthetic data.</p>
+      <p>For sign-in I used Argon2id password hashing, account lockout and rate limiting.</p>
+      <p class="tools">Python, Playwright, RBAC, event logging<small>Independent project, 2026</small></p>
     </div>
     <figure class="show">
-      <figcaption>What protects it</figcaption>
+      <figcaption>Security and testing</figcaption>
       <dl class="sheet">
-        <div><dt>19</dt><dd><b>protected routes</b>Each one checks permission on the server.</dd></div>
-        <div><dt>15</dt><dd><b>permissions across 4 roles</b>People can do only what their role allows.</dd></div>
-        <div><dt>40+</dt><dd><b>types of event logged</b>SHA-256 checks reveal if a log was changed.</dd></div>
-        <div><dt>183</dt><dd><b>automated tests passing</b>They cover both features and security controls.</dd></div>
+        <div><dt>19</dt><dd><b>protected routes</b>Permissions are checked on the server.</dd></div>
+        <div><dt>15</dt><dd><b>permissions</b>Split across 4 user roles.</dd></div>
+        <div><dt>40+</dt><dd><b>logged event types</b>5 severity levels, with SHA-256 tamper detection.</dd></div>
+        <div><dt>183</dt><dd><b>passing automated tests</b>For both features and security controls.</dd></div>
       </dl>
-      <p class="also">Passwords are stored with Argon2id. Repeated failed sign-ins lock the account and slow the attacker down.</p>
     </figure>
   </article>
 
   <div class="more">
-    <h3>More investigations</h3>
+    <h3>Other projects</h3>
     <dl class="rows">
-      <div><dt>Phishing incident, start to finish</dt><dd>Investigated a simulated phishing incident in Elastic SIEM to find its cause and how far it spread. Contained it, checked that the fix worked, and wrote a technical report and an executive summary.<small>Western Governors University capstone, 2026</small></dd></div>
-      <div><dt>Six endpoint response simulations</dt><dd>Isolated an affected computer, quarantined malware, cleaned up an Emotet infection and ended the sessions of a compromised account. Used Microsoft Defender, Entra ID and Windows Defender logs in guided simulations.<small>SysDesks, December 2026 to present</small></dd></div>
-      <div><dt>Windows 11 forensics</dt><dd>Investigated a suspected insider breach with Autopsy. Recovered deleted files, documented 10 pieces of potential evidence and used hashes to support their integrity.<small>Academic project, 2026</small></dd></div>
+      <div><dt>Phishing incident response</dt><dd>My WGU capstone. I investigated a simulated phishing incident in Elastic SIEM, found the root cause and scope, then contained and remediated it. I wrote a technical incident report and an executive summary.<small>Elastic SIEM, 2026</small></dd></div>
+      <div><dt>Endpoint response in Microsoft Defender</dt><dd>Six guided simulations. I isolated an endpoint, quarantined malware, worked through an Emotet cleanup and revoked sessions on a compromised account. I also queried Defender logs with wevtutil and looked into a telemetry collection failure.<small>SysDesks, December 2026 to present</small></dd></div>
+      <div><dt>Windows 11 forensics in Autopsy</dt><dd>A suspected internal breach. I recovered deleted files, went through browser artifacts and system logs, and documented 10 pieces of potential evidence with hash verification.<small>Academic project, 2026</small></dd></div>
     </dl>
   </div>
 </section>
 
 <!-- ============ SKILLS ============ -->
-<section id="skills" class="skills">
-  <h2 class="big">What I can do</h2>
+<section id="skills" class="skills kit">
+  <h2 class="big">Skills</h2>
   <dl class="rows">
-    <div><dt>Watch</dt><dd>Review alerts, search logs and decide what needs attention first.<small>Splunk, Elastic SIEM, AWS CloudTrail, Windows event logs</small></dd></div>
-    <div><dt>Investigate</dt><dd>Rebuild the timeline of an attack and work out how far it got.<small>Wireshark, Autopsy, Nmap, Entra ID sign-in logs</small></dd></div>
-    <div><dt>Contain</dt><dd>Isolate computers, end stolen sessions, remove malware and confirm that the fix worked.<small>Microsoft Defender, Microsoft Entra ID, Active Directory</small></dd></div>
-    <div><dt>Build</dt><dd>Design software with access control, safe password storage and logs that reveal tampering.<small>Python (basic), PowerShell, Bash, Playwright, Linux, Windows</small></dd></div>
-    <div><dt>Explain</dt><dd>Write technical reports for the people fixing the problem and short summaries for the people in charge.<small>MITRE ATT&amp;CK, NIST Cybersecurity Framework, Cyber Kill Chain</small></dd></div>
+    <div><dt>SIEM and logs</dt><dd>Splunk Enterprise (SPL), Elastic SIEM, AWS CloudTrail, Windows event logs</dd></div>
+    <div><dt>Incident response</dt><dd>Alert triage, scoping, IOC analysis, attack timelines, containment, documentation</dd></div>
+    <div><dt>Endpoint and identity</dt><dd>Microsoft Defender, EDR, Entra ID, Active Directory, MFA</dd></div>
+    <div><dt>Network and cloud</dt><dd>Wireshark, PCAP analysis, Nmap, TCP/IP, DNS, AWS IAM, S3</dd></div>
+    <div><dt>Forensics</dt><dd>Autopsy, evidence preservation, hash verification</dd></div>
+    <div><dt>Systems and scripting</dt><dd>Windows, Linux, PowerShell, Bash, Python (basic), Playwright</dd></div>
+    <div><dt>Frameworks</dt><dd>MITRE ATT&amp;CK, NIST CSF, Cyber Kill Chain</dd></div>
   </dl>
 </section>
 
 <!-- ============ EXPERIENCE ============ -->
 <section id="experience" class="skills jobs">
-  <h2 class="big">Experience at Amazon Air</h2>
-  <p>This job uses habits I bring to security work: watch live alerts, decide what is urgent, look for the cause and escalate to the right team.</p>
+  <h2 class="big">Experience</h2>
+  <p>Amazon Air, May 2025 to present</p>
   <dl class="rows">
     <div><dt>Point of Contact<small>September 2025 to present</small></dt><dd><ul>
-      <li>Monitor live dashboards and alerts across several work areas, and rank issues by urgency. This has supported more than 100 aircraft departures.</li>
-      <li>Troubleshoot hardware and networked devices, look for the root cause, write up what I find and escalate what is unresolved to maintenance and IT.</li>
-      <li>Audit connected devices such as scanners, scales and monitoring equipment for function, accurate data and correct inventory.</li>
-      <li>Lead and coordinate up to 20 associates.</li></ul></dd></div>
+      <li>Monitor real-time dashboards and alerts across multiple work areas and triage issues by urgency. Supported more than 100 aircraft departures so far.</li>
+      <li>Troubleshoot hardware and networked devices, do initial root cause analysis, and escalate to maintenance or IT when needed.</li>
+      <li>Audit networked IoT devices like scanners, scales and monitoring equipment.</li>
+      <li>Lead up to 20 associates.</li></ul></dd></div>
     <div><dt>Robotics Support Associate<small>Temporary assignment, January to February 2026</small></dt><dd><ul>
-      <li>Supported a site with 500 or more working robots, following strict safety procedures.</li>
-      <li>Restored 10 or more Hercules robots and Robin robotic arms by finding hardware, sensor and system faults.</li>
-      <li>Documented what I found and escalated complex issues to maintenance and engineering.</li></ul></dd></div>
+      <li>Got stopped equipment running again at a site with 500+ robots.</li>
+      <li>Troubleshot 10+ Hercules robots and Robin robotic arms with hardware, sensor and system faults.</li>
+      <li>Documented findings and escalated complex issues to maintenance and engineering.</li></ul></dd></div>
     <div><dt>Air Associate<small>May to September 2025</small></dt><dd><ul>
-      <li>Processed urgent freight under aviation safety, security and quality rules.</li>
+      <li>Processed time-sensitive freight under aviation safety and security procedures.</li>
       <li>Promoted to Point of Contact within five months.</li></ul></dd></div>
   </dl>
 </section>
@@ -216,15 +215,15 @@
 <section id="certs" class="certs">
   <h2 class="big">Certifications and education</h2>
   <ul>
-    <li><b>CompTIA CySA+</b>Threat detection and response<a href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/2f4b683fea7a4ffb80a6f13bab033df4" aria-label="Verify CompTIA CySA+">Verify</a></li>
-    <li><b>CompTIA Security+</b>Core security<a href="https://cp.certmetrics.com/comptia/en/public/verify/credential/e81124ec0ab745019f6a007cafba71d7" aria-label="Verify CompTIA Security+">Verify</a></li>
-    <li><b>CompTIA PenTest+</b>Penetration testing<a href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/90f3a5bb2da54fa8b14b16991a7ce01f" aria-label="Verify CompTIA PenTest+">Verify</a></li>
-    <li><b>CompTIA Network+</b>Networking<a href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/2dd058599f5d4452a2410b2fb808e419" aria-label="Verify CompTIA Network+">Verify</a></li>
-    <li><b>CompTIA A+</b>Computer support<a href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/6dc5fd4eb2fc42d0b1ba92c9aa218791" aria-label="Verify CompTIA A+">Verify</a></li>
-    <li><b>LPI Linux Essentials</b>Linux basics</li>
-    <li><b>ITIL 4 Foundation</b>IT service management</li>
-    <li><b>CompTIA Data+</b>Data analysis<a href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/956ad24aabc64d3593ebaa087dba05fb" aria-label="Verify CompTIA Data+">Verify</a></li>
-    <li><b>CompTIA Project+</b>Project management<a href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/63d7b7769e7e42f89c8d692c9c6ff40c" aria-label="Verify CompTIA Project+">Verify</a></li>
+    <li><b>CompTIA CySA+</b><a href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/2f4b683fea7a4ffb80a6f13bab033df4" aria-label="Verify CompTIA CySA+">Verify</a></li>
+    <li><b>CompTIA Security+</b><a href="https://cp.certmetrics.com/comptia/en/public/verify/credential/e81124ec0ab745019f6a007cafba71d7" aria-label="Verify CompTIA Security+">Verify</a></li>
+    <li><b>CompTIA PenTest+</b><a href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/90f3a5bb2da54fa8b14b16991a7ce01f" aria-label="Verify CompTIA PenTest+">Verify</a></li>
+    <li><b>CompTIA Network+</b><a href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/2dd058599f5d4452a2410b2fb808e419" aria-label="Verify CompTIA Network+">Verify</a></li>
+    <li><b>CompTIA A+</b><a href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/6dc5fd4eb2fc42d0b1ba92c9aa218791" aria-label="Verify CompTIA A+">Verify</a></li>
+    <li><b>LPI Linux Essentials</b></li>
+    <li><b>ITIL 4 Foundation</b></li>
+    <li><b>CompTIA Data+</b><a href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/956ad24aabc64d3593ebaa087dba05fb" aria-label="Verify CompTIA Data+">Verify</a></li>
+    <li><b>CompTIA Project+</b><a href="https://cp.certmetrics.com/CompTIA/en/public/verify/credential/63d7b7769e7e42f89c8d692c9c6ff40c" aria-label="Verify CompTIA Project+">Verify</a></li>
   </ul>
   <div class="school">
     <h3>Western Governors University</h3>
@@ -237,14 +236,14 @@
 <!-- ============ CONTACT ============ -->
 <footer id="contact">
   <div>
-    <h2 class="big">Get in touch</h2>
-    <p>I am glad to talk about security work, or walk you through anything on this page, in English or Spanish.</p>
+    <h2 class="big">Contact</h2>
+    <p>I'm bilingual in English and Spanish.</p>
     <dl>
       <dt>GitHub</dt><dd><a href="https://github.com/eduardoacabanillas">github.com/eduardoacabanillas</a></dd>
       <dt>Email</dt><dd><a href="mailto:eduardocabanillas0@icloud.com">eduardocabanillas0@icloud.com</a></dd>
       <dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/eduardo-cabanillas-825236292/">linkedin.com/in/eduardo-cabanillas-825236292</a></dd>
     </dl>
-    <p class="fine">This site sets no cookies and loads nothing from other sites. <a href="#top">Back to the light</a></p>
+    <p class="fine">No cookies or trackers. <a href="#top">Back to top</a></p>
   </div>
 </footer>
 <script src="script.js"></script>
