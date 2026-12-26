@@ -168,6 +168,7 @@ footer dt{color:var(--soft)}
 footer dd{overflow-wrap:anywhere}
 footer .big{margin-bottom:16px}
 .fine{margin:0;font-size:15px;color:var(--soft)}
+#version{margin-top:10px}
 
 @media(max-width:1000px){.stage>.light{height:60%}}
 @media(max-width:860px){

@@ -1,0 +1,35 @@
+# Versions
+
+The current version number is at the bottom of the site. With every update, add a version at the top of this list and change the number at the bottom of `index.html` to match.
+
+Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2.0).
+
+The code after each date is the commit for that version.
+
+## 1.6 (December 25, 2026)
+
+- Added the version number at the bottom of the site, and this list.
+
+## 1.5 (December 25, 2026, `19fe36d`)
+
+- Rewrote the text on the whole page.
+
+## 1.4 (December 25, 2026, `0b44e39`)
+
+- Added the star shield, the moving sea with a pause button, and the interactive CloudTrail dots.
+
+## 1.3 (December 25, 2026, `eb65f7e`)
+
+- Added verify links to seven CompTIA certifications.
+
+## 1.2 (December 25, 2026, `75dcaf3`)
+
+- Added the Experience section.
+
+## 1.1 (December 25, 2026, `13db250`)
+
+- Added projects, skills, certifications, education and contact links.
+
+## 1.0 (December 25, 2026, `be8bcbe`)
+
+- First version, with the lighthouse scene.
