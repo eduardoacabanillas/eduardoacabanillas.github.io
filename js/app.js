@@ -69,13 +69,13 @@ let over = null;
 document.addEventListener("pointerover", e => { const on = e.target.closest?.("a, button, summary"); if (on && on !== over && e.pointerType === "mouse") play("hover"); over = on; });
 document.addEventListener("click", e => { if (e.target.closest("a, button, summary") && !e.target.closest("#sound")) play("press"); });
 
-/* ---------- Globe ---------- */
+/* ---------- The two live scenes: the airfield at the top and the sunrise at the end ---------- */
 const pointer = [0, 0], lean = [0, 0];
 addEventListener("pointermove", e => { if (e.pointerType === "mouse") { pointer[0] = e.clientX / innerWidth * 2 - 1; pointer[1] = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 let sharp = Math.min(devicePixelRatio, 1.75);
-async function globe(id, box, options, scene) {
-  const { createGlobe } = await load("globe");
-  const canvas = $(id), g = createGlobe(canvas, $(box), { map: innerWidth < 760 ? "earth-small.webp" : "earth.webp", ...options });
+/* limit: how far dragging can turn the view before it drifts back. Without one it turns all the way around. */
+async function stage(id, make, scene, limit) {
+  const canvas = $(id), g = await make(canvas, $(id + "-box"));
   if (!g) return;
   let slow = 0, fast = 0, odd = false, spin = 0, push = 0, held2 = null, begin = null;
   const stop = () => { g.dispose(); acts.delete(canvas); watch.unobserve(canvas); canvas.classList.remove("on"); };
@@ -84,7 +84,8 @@ async function globe(id, box, options, scene) {
     if (innerWidth < 760 && !still() && (odd = !odd)) return;
     begin ??= time;
     lean[0] += (pointer[0] - lean[0]) * .045; lean[1] += (pointer[1] - lean[1]) * .045;
-    if (held2 === null) { spin += push; push *= .95; }
+    if (held2 === null) { spin += push; push *= .95; if (limit) spin *= .985; }
+    if (limit) spin = Math.max(-limit, Math.min(limit, spin));
     const { width: w, height: h } = canvas.getBoundingClientRect();
     const done = g.draw({ time: time - begin, sharp: Math.min(sharp, Math.sqrt(2.4e6 / (w * h || 1))), lean, spin, ...scene() });
     if (done === null) return stop();
@@ -93,17 +94,18 @@ async function globe(id, box, options, scene) {
     /* Slower computers get fewer pixels first, then the still picture */
     if (gap > 30) { fast = 0; if (++slow > 14) { slow = 0; sharp *= .78; if (sharp < .45) stop(); } } else if (++fast > 60) slow = fast = 0;
   });
-  /* Drag to turn it. Up and down still scrolls the page on phones. */
+  /* Drag to look around. Up and down still scrolls the page on phones. */
   canvas.addEventListener("pointerdown", e => { if (still()) return; held2 = e.clientX; push = 0; canvas.setPointerCapture(e.pointerId); canvas.classList.add("drag"); });
-  canvas.addEventListener("pointermove", e => { if (held2 === null) return; push = (e.clientX - held2) * .0055; spin += push; held2 = e.clientX; });
+  canvas.addEventListener("pointermove", e => { if (held2 === null) return; push = (e.clientX - held2) * (limit ? .0012 : .0055); spin += push; held2 = e.clientX; });
   for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => { held2 = null; canvas.classList.remove("drag"); });
   addEventListener("pagehide", e => { if (!e.persisted) g.dispose(); });
 }
-function globes() {
+function scenes() {
   if (calm.matches || navigator.connection?.saveData) return;
-  /* The camera moves in a little as the first screen scrolls away. In the last section the sun rises behind the planet. */
-  globe("globe", "globe-box", {}, () => ({ zoom: 1 + Math.min(1, scrollY / innerHeight) * .10 }));
-  near($("contact"), () => globe("horizon", "horizon-box", { dawn: 1, sun: [-.20, .42, -.90], pitch: .75, yaw: 1.5 }, () => ({})));
+  /* The camera climbs as the first screen scrolls away */
+  stage("airfield", async (canvas, box) => (await load("airfield")).createAirfield(canvas, box), () => ({ rise: Math.min(1, scrollY / innerHeight) }), .30);
+  /* The sun rises behind the planet */
+  near($("contact"), () => stage("horizon", async (canvas, box) => (await load("globe")).createGlobe(canvas, box, { map: innerWidth < 760 ? "earth-small.webp" : "earth.webp", dawn: 1, sun: [-.20, .42, -.90], pitch: .75, yaw: 1.5 }), () => ({})));
 }
 
 /* ---------- Command Center screenshots ----------
@@ -276,4 +278,4 @@ const skip = () => { for (const a of document.getAnimations()) if (/^intro/.test
 for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(type, skip, { once: true, passive: true });
 
 if (mouse.matches && !calm.matches) load("reticle").then(m => m.createReticle());
-if (document.readyState === "complete") setTimeout(globes, 60); else addEventListener("load", () => setTimeout(globes, 60));
+if (document.readyState === "complete") setTimeout(scenes, 60); else addEventListener("load", () => setTimeout(scenes, 60));

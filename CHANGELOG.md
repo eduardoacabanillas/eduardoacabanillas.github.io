@@ -6,7 +6,14 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 6.0 (December 26, 2026)
+## 6.1 (December 26, 2026)
+
+- The first screen is a cargo airfield at night in place of the globe: a wet runway, parked freighters, mountains, planes that take off and network connections between the buildings.
+- The camera drifts slowly, follows the pointer a little, turns when you drag it and climbs as you scroll.
+- The Earth stays in Contact as the sunrise.
+- New still pictures and a new preview image for shared links.
+
+## 6.0 (December 26, 2026, `1a36f21`)
 
 - New visual identity in midnight blue, slate and steel, with blue for what is active and ice blue for links.
 - The globe is a realistic Earth at night, with NASA relief and city lights, a real day and night side and thin air at the edge. The dots, projector, rings, radar sweep and orbits are gone.

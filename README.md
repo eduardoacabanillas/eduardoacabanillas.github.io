@@ -5,14 +5,15 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `index.html`: all the text. Edit facts here only. The terminal, the skills map and the counters read them from this page.
 - `style.css`: colors and layout. The colors are at the top of the file.
 - `js/app.js`: the menu, the screenshot zoom, the test squares, the timeline and the pause button. It loads the files below when they are needed.
-- `js/globe.js`: Earth at night, drawn with WebGL and no libraries. The hero and the sunrise in Contact are the same planet with the sun in a different place.
+- `js/airfield.js`: the cargo airfield at night at the top of the page, drawn with WebGL and no libraries. The runway, buildings, planes and lights are built from simple shapes in this file.
+- `js/globe.js`: the sunrise over Earth in Contact, also WebGL with no libraries
 - `js/terminal.js`: the terminal and its list of commands. It never runs code.
 - `js/topology.js`: the skills map
 - `js/field.js`: the 4,032 CloudTrail dots
 - `js/sound.js`: the optional sounds, made in the browser
 - `js/reticle.js`: the corner marks around the button under the pointer
 - `earth.webp` and `earth-small.webp` (phones): the maps for the globe in one picture: relief, city lights, coastlines and the tone of the land. Made from NASA images (public domain).
-- `globe.webp` and `dawn.webp`, with smaller copies: still pictures of the globe. They show first, and stay if the live version can't run.
+- `airfield.webp` and `dawn.webp`, with smaller copies: still pictures of the two scenes. They show first, and stay if the live version can't run.
 - `Eduardo-Cabanillas-Resume.pdf`: the résumé behind the download buttons. Replace it with a new file of the same name to update it.
 - `command-center.webp` and `shift-report.webp`: Command Center screenshots. If you replace one, check the zoom positions in the `views` list and the `pieces` list in `js/app.js`.
 - `badges/`: the official certification badges and the WGU logo. See "Badges and logos" below.
@@ -73,7 +74,7 @@ Linux Essentials and ITIL 4 Foundation have no Verify link because I haven't add
 
 ## What is simulated
 
-- The network traffic on the globe. The label next to it says so.
+- The airfield at the top. It is not a real airport or an Amazon building, and the planes and network connections are made up. The label next to it says "Simulated scene".
 - The Command Center screenshots use synthetic data.
 - The CloudTrail dots: there is one for each of the 4,032 events, but the positions that light up are illustrative.
 - The LLMNR diagram shows the usual steps of the attack, not the capture from the lab.

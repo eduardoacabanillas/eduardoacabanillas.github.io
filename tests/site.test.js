@@ -34,7 +34,7 @@ function check(name, ok, info = "") {
     return page;
   };
 
-  /* The test browser has no graphics card, so pretend it does when the live globe is needed */
+  /* The test browser has no graphics card, so pretend it does when a live scene is needed */
   const card = page => page.addInitScript(() => { const get = WebGLRenderingContext.prototype.getParameter; WebGLRenderingContext.prototype.getParameter = function (k) { return k === 37446 ? "card" : get.call(this, k); }; });
   const jump = (page, sel, up = 90) => page.evaluate(([sel, up]) => { scrollBy({ top: document.querySelector(sel).getBoundingClientRect().top - up, behavior: "instant" }); }, [sel, up]);
   const until = (page, f, arg, timeout = 8000) => page.waitForFunction(f, arg, { timeout }).then(() => true, () => false);
@@ -259,43 +259,42 @@ function check(name, ok, info = "") {
     check("Pause motion stops everything that moves by itself", before > 0 && await running() === 0 && a === await picture() && await page.getAttribute("#hold", "aria-pressed") === "true", before + " were moving");
     await page.click("#steps button:nth-child(4)"); await page.waitForTimeout(200);
     check("the log steps still work while paused", a !== await picture());
-    check("without a graphics card the still globe stays", await page.evaluate(() => !document.getElementById("globe").matches(".on") && document.querySelector(".hero .globe img").naturalWidth > 0));
+    check("without a graphics card the still picture stays", await page.evaluate(() => !document.getElementById("airfield").matches(".on") && document.querySelector(".hero .vista img").naturalWidth > 0));
     await page.context().close();
   }
 
-  async function globe() {
+  async function airfield() {
     const context = await browser.newContext({ viewport: { width: 820, height: 560 } });
     const page = await context.newPage();
     page.on("pageerror", e => errors.push(e.message));
+    /* Keep the direction of the camera that is sent to the graphics card, to compare before and after a drag */
+    await page.addInitScript(() => { const name = new WeakMap(), P = WebGLRenderingContext.prototype, u = P.uniform1f, find = P.getUniformLocation; P.getUniformLocation = function (p, n) { const at = find.call(this, p, n); if (at) name.set(at, n); return at; }; P.uniform1f = function (at, v) { if (at && name.get(at) === "yaw") window.turn = v; return u.call(this, at, v); }; });
     await card(page); await page.goto(url);
-    check("with a graphics card the live globe takes over", await page.waitForSelector("#globe.on", { timeout: 15000 }).then(() => true, () => false));
-    /* Read the rotation sent to the graphics card, before and after a drag */
-    await page.evaluate(() => { let n = 0; const u = WebGLRenderingContext.prototype.uniformMatrix3fv; WebGLRenderingContext.prototype.uniformMatrix3fv = function (...a) { if (n++ % 2 === 0) window.turn = [...a[2]]; return u.apply(this, a); }; });
-    await page.waitForFunction(() => window.turn);
-    const spot = await page.evaluate(() => { const r = document.getElementById("globe-box").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), was = await page.evaluate(() => turn);
+    check("with a graphics card the live airfield takes over", await page.waitForSelector("#airfield.on", { timeout: 15000 }).then(() => true, () => false));
+    await page.waitForFunction(() => window.turn !== undefined);
+    const spot = await page.evaluate(() => { const r = document.getElementById("airfield-box").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), was = await page.evaluate(() => turn);
     await page.mouse.move(...spot); await page.mouse.down(); await page.mouse.move(spot[0] - 120, spot[1], { steps: 4 }); await page.waitForTimeout(250);
     const now = await page.evaluate(() => turn); await page.mouse.up();
-    const angle = Math.acos(Math.max(-1, Math.min(1, (was.reduce((sum, v, i) => sum + v * now[i], 0) - 1) / 2)));
-    check("the globe turns when you drag it", angle > .4, angle.toFixed(2) + " radians");
+    check("the view turns when you drag it, but not too far", Math.abs(now - was) > .05 && Math.abs(now) < .35, (now - was).toFixed(2) + " radians");
     /* Count draw calls, to see that the page only draws what is on the screen */
     await page.evaluate(() => { window.draws = 0; const d = WebGLRenderingContext.prototype.drawArrays; WebGLRenderingContext.prototype.drawArrays = function (...a) { draws++; return d.apply(this, a); }; });
     await page.waitForTimeout(700);
     const busy = await page.evaluate(() => draws);
     await page.evaluate(() => scrollTo({ top: document.getElementById("experience").offsetTop, behavior: "instant" })); await page.waitForTimeout(700);
     const away = await page.evaluate(() => { const n = draws; draws = 0; return n; }); await page.waitForTimeout(500);
-    check("the globe stops drawing when it is off the screen", busy > 0 && await page.evaluate(() => draws) === 0, `${busy} then ${await page.evaluate(() => draws)}`);
+    check("the airfield stops drawing when it is off the screen", busy > 0 && await page.evaluate(() => draws) === 0, `${busy} then ${await page.evaluate(() => draws)}`);
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await page.waitForTimeout(500);
     await page.evaluate(() => document.getElementById("hold").click()); await page.waitForTimeout(300);
     await page.evaluate(() => { draws = 0; }); await page.waitForTimeout(400);
-    check("the pause button stops the globe", await page.evaluate(() => draws) === 0);
-    check("the page says the traffic is simulated", (await page.textContent(".hero .sim")) === "Simulated traffic" && await page.isVisible(".hero .sim"));
+    check("the pause button stops the airfield", await page.evaluate(() => draws) === 0);
+    check("the page says the scene is simulated", (await page.textContent(".hero .sim")) === "Simulated scene" && await page.isVisible(".hero .sim"));
     await context.close();
     /* A browser that can't do WebGL at all */
     const none = await browser.newContext({ viewport: { width: 1366, height: 768 } }), bare = await none.newPage();
     bare.on("pageerror", e => errors.push(e.message));
     await bare.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k.includes("webgl") ? null : get.call(this, k, ...a); }; });
     await bare.goto(url); await bare.waitForTimeout(1500);
-    check("without WebGL the still globe stays and nothing breaks", await bare.evaluate(() => !document.querySelector("canvas.on") && document.querySelector(".hero .globe img").naturalWidth > 0 && !!document.querySelector(".board .leaf")));
+    check("without WebGL the still picture stays and nothing breaks", await bare.evaluate(() => !document.querySelector("canvas.on") && document.querySelector(".hero .vista img").naturalWidth > 0 && !!document.querySelector(".board .leaf")));
     await none.close();
   }
 
@@ -346,7 +345,7 @@ function check(name, ok, info = "") {
     check("the version number is the same everywhere", v.size === 1 && html.includes(`Version ${[...v][0]},`), [...v].join());
   }
 
-  const groups = { layout: () => Promise.all([layout([320, 390, 700, 768, 1024, 1366]), layout([360, 600, 760, 1121, 1300, 1920]), layout([520, 820, 960, 1001, 1261, 2560])]), first, menu, projects, terminal, skills, phone, motion, globe, sound, access };
+  const groups = { layout: () => Promise.all([layout([320, 390, 700, 768, 1024, 1366]), layout([360, 600, 760, 1121, 1300, 1920]), layout([520, 820, 960, 1001, 1261, 2560])]), first, menu, projects, terminal, skills, phone, motion, airfield, sound, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

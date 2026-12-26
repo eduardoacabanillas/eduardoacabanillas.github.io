@@ -230,7 +230,7 @@ export function createGlobe(canvas, box, { map, sun = [.86, .44, .02], dawn = 0,
 
   return {
     /* Draws one frame. True once there is a picture, false while preparing, null if it can't work. */
-    draw({ time, sharp = 1, lean = [0, 0], spin = 0, zoom = 1 }) {
+    draw({ time, sharp = 1, lean = [0, 0], spin = 0 }) {
       if (gone || gl.isContextLost()) return null;
       if (!ready) {
         if (!image || quiet && all.some(p => !gl.getProgramParameter(p.program, quiet.COMPLETION_STATUS_KHR))) return false;
@@ -242,7 +242,7 @@ export function createGlobe(canvas, box, { map, sun = [.86, .44, .02], dawn = 0,
       if (!W || !H) return true;
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
       gl.viewport(0, 0, W, H);
-      const x = (b.left + b.width / 2 - a.left) * sharp, y = (a.bottom - b.top - b.height / 2) * sharp, radius = b.width / 2 * sharp * zoom;
+      const x = (b.left + b.width / 2 - a.left) * sharp, y = (a.bottom - b.top - b.height / 2) * sharp, radius = b.width / 2 * sharp;
       const turn = matrix(yaw + time * .016 + spin + lean[0] * .22, pitch + lean[1] * .14);
       const use = p => {
         gl.useProgram(p.program);

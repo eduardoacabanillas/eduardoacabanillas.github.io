@@ -75,20 +75,23 @@ nav a[aria-current]::after{transform:none}
 .menu{display:none}
 
 /* ============ Home ============ */
-.hero{position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:min(100svh,1080px);margin-top:calc(-1*var(--bar));padding:var(--bar) var(--gutter) 0;--globe:min(58vw,104svh,1080px)}
+.hero{position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:min(100svh,1080px);margin-top:calc(-1*var(--bar));padding:var(--bar) var(--gutter) 0;--view:min(73vw,130svh,1500px);--end:66;--sky:39%}
 .scene{position:absolute;inset:0;z-index:-1;overflow:hidden}
-/* The planet sinks into the page instead of stopping at an edge */
-.hero .scene::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(#070b1400,#070b14d9 58%,var(--bg));pointer-events:none}
-.globe{position:absolute;aspect-ratio:1;width:var(--globe);--left:calc(100% - var(--globe)*.930 - max(0px,(100vw - 1640px)/2));left:var(--left);top:calc(var(--bar) + 10px)}
-/* Keeps connections and city lights from running through the text */
-@media(min-width:1001px){.hero::before{content:"";position:absolute;z-index:-1;inset:0;--left:calc(100% - var(--globe)*.930 - max(0px,(100vw - 1640px)/2));background:linear-gradient(90deg,#070b14e6 calc(var(--left) - var(--globe)*.050),#070b1400 calc(var(--left) + var(--globe)*.180));pointer-events:none}}
-.globe img{position:absolute;left:-17%;top:-17%;width:134%;max-width:none;height:auto;-webkit-mask:radial-gradient(closest-side,#000 78%,#0000);mask:radial-gradient(closest-side,#000 78%,#0000)}
+/* The scene sinks into the page instead of stopping at an edge */
+.hero .scene::after{content:"";position:absolute;inset:auto 0 0;height:26%;background:linear-gradient(#070b1400,#070b1499 55%,var(--bg));pointer-events:none}
+/* The middle of this square is the point on the horizon where the runway ends. Its width sets the zoom. */
+.vista{position:absolute;aspect-ratio:1;width:var(--view);left:calc(var(--end)*1% - var(--view)/2);top:calc(var(--sky) - var(--view)/2)}
+.vista img{position:absolute;left:-70%;top:0;width:195%;max-width:none;height:auto;-webkit-mask:linear-gradient(90deg,#0000,#000 12% 90%,#0000);mask:linear-gradient(90deg,#0000,#000 12% 90%,#0000)}
+.globe{position:absolute;aspect-ratio:1}
+.globe img{position:absolute;left:-20%;top:-25%;width:140%;max-width:none;height:auto}
+/* Keeps the lights from running through the text */
+@media(min-width:1001px){.hero .scene::before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(90deg,#070b14e6 30%,#070b14b3 44%,#070b1400 56%);-webkit-mask:linear-gradient(#0000 6%,#000 40% 66%,#0000 84%);mask:linear-gradient(#0000 6%,#000 40% 66%,#0000 84%);pointer-events:none}}
 .scene canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1s;touch-action:pan-y}
 .scene canvas.on{opacity:1;cursor:grab}
 .scene canvas.drag{cursor:grabbing}
-/* The sun comes up on the planet. Text is readable from the first moment. */
-@media(prefers-reduced-motion:no-preference){.hero .scene{animation:intro-dawn 2.200s cubic-bezier(.3,0,.2,1) backwards}}
-@keyframes intro-dawn{from{opacity:.25;filter:brightness(.45)}}
+/* The airfield lights come up. Text is readable from the first moment. */
+@media(prefers-reduced-motion:no-preference){.hero .scene{animation:intro-lights 2.200s cubic-bezier(.3,0,.2,1) backwards}}
+@keyframes intro-lights{from{opacity:.25;filter:brightness(.45)}}
 .intro{margin:auto 0;max-width:54%;padding:clamp(20px,3.500svh,48px) 0;pointer-events:none}
 .intro>*{pointer-events:auto;width:fit-content}
 h1{font-size:clamp(40px,4.700vw,80px);line-height:1;letter-spacing:-.034em;font-weight:380;font-stretch:119%}
@@ -365,7 +368,6 @@ h1 span{display:block;margin-top:.62em;max-width:19em;font-size:.4em;line-height
 /* ============ Contact ============ */
 .last{position:relative;isolation:isolate;padding:clamp(100px,11vw,170px) var(--gutter) clamp(200px,19vw,310px);overflow:hidden}
 .last .globe{width:clamp(620px,84vw,1540px);left:80%;translate:-50% 0;top:calc(100% - clamp(230px,30vw,520px))}
-.last .globe img{left:-20%;top:-25%;width:140%;-webkit-mask:none;mask:none}
 .last::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(var(--bg),#070b1400 30%),linear-gradient(90deg,var(--bg) 12%,#070b1400 52%),linear-gradient(0deg,var(--bg),#070b1400 16%);pointer-events:none}
 .contact{display:grid;justify-items:start;gap:22px;position:relative;z-index:1}
 .contact>p{font-size:18px;color:var(--ink);max-width:42ch}
@@ -412,15 +414,14 @@ footer a{display:inline-block;min-height:24px}
   nav a{min-height:50px;padding:0;font-size:18px;border-bottom:1px solid var(--rule)}
   nav a::after{left:0;right:auto;width:48px;bottom:-1px}
   /* The globe moves above the text */
-  .hero{--globe:min(76vw,620px);min-height:0}
-  .scene{bottom:auto;height:calc(var(--bar) + var(--globe)*1.050)}
-  .hero .scene::after{height:58%;background:linear-gradient(#070b1400,#070b14e6 56%,var(--bg) 88%)}
+  .hero{--view:min(75vw,720px);--end:44;--sky:calc(var(--bar) + var(--view)*.270);min-height:0}
+  .scene{bottom:auto;height:calc(var(--bar) + var(--view)*.920)}
+  .hero .scene::after{height:34%}
   .last .scene{height:auto;bottom:0}
   .last{padding-bottom:clamp(280px,40vw,420px)}
   .last .globe{width:clamp(620px,118vw,1200px);left:62%;top:calc(100% - clamp(230px,34vw,380px))}
   .last::after{height:60%;inset:0 0 auto;background:linear-gradient(var(--bg) 62%,#070b1400)}
-  .globe{--left:calc(100% - var(--globe)*.860);top:calc(var(--bar) + 6px)}
-  .intro{max-width:none;padding:calc(var(--globe)*.640) 0 36px}
+  .intro{max-width:none;padding:calc(var(--view)*.860) 0 36px}
   h1{font-size:clamp(33px,8vw,70px)}
   .sim{position:absolute;left:var(--gutter);top:calc(var(--bar) + 14px);margin:0}
   .index,.head,.pair{grid-template-columns:minmax(0,1fr)}
@@ -442,8 +443,7 @@ footer a{display:inline-block;min-height:24px}
   .tools-bar{gap:6px}
   .bar{gap:10px}
   .brand{font-size:16.500px;gap:8px}
-  .hero{--globe:min(98vw,460px)}
-  .globe{--left:calc(100% - var(--globe)*.830)}
+  .hero{--view:min(85vw,400px)}
   .hero .actions{margin-top:22px;width:100%}
   .hero .actions .btn{flex:1 1 100%}
   h1 span{font-size:.5em;margin-top:.5em}
@@ -491,7 +491,6 @@ footer a{display:inline-block;min-height:24px}
   .brand svg{display:none}
 }
 @media(min-width:1001px) and (max-width:1299px){
-  .hero{--globe:min(56vw,96svh)}
   .intro{max-width:52%}
   .hero .actions::after{content:"";order:1;flex-basis:100%}
   .hero .text{order:2;min-height:32px}
