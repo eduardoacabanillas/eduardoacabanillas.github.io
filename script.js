@@ -144,28 +144,31 @@ function steer(e) {
 }
 stage.addEventListener("pointermove", steer);
 stage.addEventListener("pointerdown", e => { if (!e.target.closest("a,.boat")) steer(e); });
+layout();
 const seen = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); });
 seen.observe(stage);
 const sized = new ResizeObserver(layout);
 sized.observe(stage);
 pick(ships[0]);
 
-/* ---------- Password spray chart (sample data) ---------- */
-const users = ["a.reyes", "b.cole", "c.diaz", "d.fox", "e.hart", "g.lin", "j.moss", "k.owen", "l.park", "m.quinn", "r.shaw", "t.vega"];
-const noise = [[0, 3], [0, 21], [1, 9], [2, 26], [3, 6], [3, 6.8], [4, 19], [5, 2], [6, 11], [6, 23], [7, 28], [8, 7.500], [9, 4], [9, 25], [10, 22], [11, 12], [11, 8]];
-const start = 13, gap = .42;
-function chart() {
-  const svg = $("spray"), w = svg.clientWidth, h = svg.clientHeight, L = 72, R = 14, T = 46, B = 30;
-  const x = m => L + m / 30 * (w - L - R), y = i => T + i * (h - T - B) / (users.length - 1);
-  const alert = x(start + 9 * gap);
-  svg.innerHTML =
-    users.map((u, i) => `<path d="M${L} ${y(i)}H${w - R}" stroke="#33558f"/><text x="0" y="${y(i) + 5}">${u}</text>`).join("") +
-    [0, 10, 20, 30].map(m => `<text x="${x(m)}" y="${h - 4}" text-anchor="${m === 30 ? "end" : "middle"}">${m} min</text>`).join("") +
-    noise.map(([i, m]) => `<circle cx="${x(m)}" cy="${y(i)}" r="4.500" fill="#7ba3d6"/>`).join("") +
-    `<path d="M${alert} 26V${h - B}" stroke="#8cc8ff" stroke-width="2"/>` +
-    `<text class="hot" x="${alert}" y="17" text-anchor="middle">Alert fires on the 10th account</text>` +
-    users.map((u, i) => `<circle cx="${x(start + i * gap)}" cy="${y(i)}" r="7" fill="#ff8a78"/>`).join("");
+/* ---------- One dot for each of the 4,032 log events ---------- */
+const total = 4032;
+const marks = [[.1, .2, "Compromised account"], [.22, .5, "Files opened without permission"], [.3, .8, "New account to stay in"]];
+let drawn = 0;
+function dots() {
+  const svg = $("events"), w = svg.clientWidth;
+  if (w === drawn) return;
+  drawn = w;
+  const cols = w < 480 ? 56 : 84, rows = total / cols, step = w / cols, h = rows * step;
+  svg.setAttribute("height", h);
+  let d = "";
+  for (let i = 0; i < total; i++) d += `M${((i % cols + .5) * step).toFixed(1)} ${((Math.floor(i / cols) + .5) * step).toFixed(1)}h0`;
+  svg.innerHTML = `<path d="${d}" stroke="#5b8bd0" stroke-width="${step * .42}" stroke-linecap="round"/>` +
+    marks.map(([x, y, label]) => {
+      const cx = (Math.floor(x * cols) + .5) * step, cy = (Math.floor(y * rows) + .5) * step;
+      return `<rect x="${cx - 16}" y="${cy - 17}" width="${label.length * 7.700 + 44}" height="34" rx="17" fill="#0b1b3d"/><circle cx="${cx}" cy="${cy}" r="8" fill="#ff8a78"/><text x="${cx + 16}" y="${cy + 5}">${label}</text>`;
+    }).join("");
 }
-const charted = new ResizeObserver(chart);
-charted.observe($("spray"));
+const sizedDots = new ResizeObserver(dots);
+sizedDots.observe($("events"));
 }

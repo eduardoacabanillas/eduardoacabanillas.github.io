@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Eduardo Cabanillas, cybersecurity</title>
-<meta name="description" content="Cybersecurity portfolio: detection, phishing investigation and web application testing.">
+<meta name="description" content="Cybersecurity portfolio of Eduardo Cabanillas: security operations, log and network investigations, incident response and secure software.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b1b3d">
@@ -16,9 +16,6 @@
 </head>
 <body>
 <a class="skip" href="#work">Skip to the work</a>
-
-<!-- DRAFT NOTE: delete this one line when every sample is replaced with your own work. -->
-<p class="draft">Draft. The introduction, projects and skills are samples until they are replaced with real ones.</p>
 
 <header class="stage" id="top">
   <svg class="sky" id="sky" aria-hidden="true"></svg>
@@ -82,7 +79,7 @@
   </nav>
   <div class="intro">
     <h1>Eduardo Cabanillas</h1>
-    <p>I work in cybersecurity. I look for attackers in the places they hide, test systems with permission, and write up what I find in plain words.</p>
+    <p>Cybersecurity graduate focused on security operations. I trace attacks through logs, network traffic and computers, then explain what happened in plain words.</p>
     <p class="hint">Six attacks are hiding on this water. Move the light to find them.</p>
   </div>
 </header>
@@ -99,133 +96,119 @@
 </section>
 
 <main>
-<!-- ============ WORK: replace each sample project with your own ============ -->
+<!-- ============ WORK ============ -->
 <section id="work" class="work">
   <h2 class="big">Work</h2>
 
   <article>
     <div class="say">
-      <h3>Catching a password spray in a home lab</h3>
-      <p>Lockout rules miss an attacker who tries one common password on every account. No single account fails often enough to lock.</p>
-      <p>I built a small Windows domain, sprayed it from a second machine, and wrote a rule that counts how many different accounts one address fails on.</p>
-      <p><b>What I learned:</b> group by the source, not by the account. The attack looks like noise until you turn the data on its side.</p>
-      <p class="tools">Windows event logs, Sysmon, Wazuh, Sigma</p>
+      <h3>Finding a stolen cloud account in 4,032 events</h3>
+      <p>Someone was using an Amazon Web Services account that was not theirs. The evidence was in a large set of activity logs.</p>
+      <p>I searched the logs in Splunk and found the compromised account. I then traced which storage files it opened without permission.</p>
+      <p>The attacker had also prepared a way back in. They created a new account and changed its group membership.</p>
+      <p class="tools">Splunk Enterprise, SPL, AWS CloudTrail, IAM, S3<small>CyberDefenders lab, December 2026</small></p>
     </div>
     <figure class="show">
-      <figcaption>Failed sign-ins on twelve accounts over 30 minutes</figcaption>
-      <svg id="spray" role="img" aria-label="Scattered failed sign-ins across twelve accounts, crossed by one diagonal line of failures from a single address. The alert fires on the tenth account."></svg>
-      <details><summary>Show the detection rule</summary>
-<pre tabindex="0"><code>title: Failed logon
-name: failed_logon
-logsource:
-  product: windows
-  service: security
-detection:
-  selection:
-    EventID: 4625
-  condition: selection
----
-title: One address failing on many accounts
-correlation:
-  type: value_count
-  rules:
-    - failed_logon
-  group-by:
-    - IpAddress
-  timespan: 10m
-  condition:
-    field: TargetUserName
-    gte: 10
-level: high</code></pre></details>
+      <figcaption>One dot for every event in the logs</figcaption>
+      <svg id="events" role="img" aria-label="A field of 4,032 dots, one for each log event. Three are marked: compromised account, files opened without permission, and new account created to stay in."></svg>
+      <small>The three marked dots stand for what I found. Their positions are for illustration.</small>
     </figure>
   </article>
 
   <article class="flip">
     <div class="say">
-      <h3>Taking apart a phishing email</h3>
-      <p>A message from "Payroll" asked staff to confirm their bank details before Friday. I traced it from the inbox to the page it wanted people to open.</p>
-      <p>I read the headers, checked who was allowed to send for that domain, and opened the link only inside an isolated machine.</p>
-      <p><b>What I learned:</b> every one of the four clues was visible without opening the link. That became a one-page guide for staff.</p>
-      <p class="tools">Header analysis, SPF, DKIM and DMARC, sandboxing</p>
+      <h3>Catching a computer that answered for others</h3>
+      <p>When a Windows computer cannot find a name, it may ask every machine nearby. An attacker can answer first and pretend to be the right one.</p>
+      <p>I matched requests to replies in captured network traffic. That exposed one rogue machine and the two computers it had affected.</p>
+      <p>I then used the sign-in traffic to identify accounts and hosts, and to look for signs that the attacker had moved further.</p>
+      <p class="tools">Wireshark, LLMNR, NetBIOS Name Service, NTLM, SMB<small>CyberDefenders lab, December 2026</small></p>
     </div>
     <figure class="show">
-      <figcaption>The message, with the clues marked</figcaption>
-      <div class="mail">
-        <dl>
-          <dt>From</dt><dd>Payroll Team <mark>payroll@examp1e-hr.example</mark><small>The number 1 stands in for the letter l</small></dd>
-          <dt>Reply to</dt><dd><mark>desk@fast-forms.example</mark><small>Replies go to a different domain</small></dd>
-          <dt>Checks</dt><dd><mark>SPF fail, DKIM none, DMARC fail</mark><small>The sending server was not authorized</small></dd>
-          <dt>Subject</dt><dd>Action needed before Friday</dd>
-        </dl>
-        <p>Your direct deposit is on hold. Please confirm your details today to avoid a delay in pay.</p>
-        <p><span class="fake">Confirm my details</span><small>Really goes to <mark>fast-forms.example/login</mark></small></p>
-      </div>
+      <figcaption>How the trick works</figcaption>
+      <ol class="talk">
+        <li><b>Computer, to everyone</b>Does anyone know where this file server is?</li>
+        <li class="rogue"><b>Rogue machine</b>Yes, that is me. Connect here.</li>
+        <li><b>Computer, to the rogue machine</b>Great. Here is my sign-in attempt.</li>
+        <li class="rogue"><b>Rogue machine</b>Now holds sign-in data it can try to crack or reuse.</li>
+      </ol>
     </figure>
   </article>
 
   <article>
     <div class="say">
-      <h3>Breaking and fixing a login form</h3>
-      <p>I tested a practice web shop that is built to be vulnerable. The login form pasted whatever I typed straight into a database query.</p>
-      <p>A single quote changed the meaning of the query and signed me in as the first user, with no password.</p>
-      <p><b>What I learned:</b> the finding is half the job. The report shows the risk, the exact fix, and the retest that proves it worked.</p>
-      <p class="tools">Burp Suite, OWASP Testing Guide, Node.js</p>
+      <h3>Building a monitoring app with security inside</h3>
+      <p>The Sortation Operations Command Center watches package flow in real time. It spots congestion, tracks unresolved chute issues and puts the most urgent alerts first.</p>
+      <p>It refreshes every 4 seconds, shows a 3D view of the floor, forecasts congestion 15 minutes ahead and writes shift reports as PDFs.</p>
+      <p>I designed and built it on my own. The demo runs on made-up data.</p>
+      <p class="tools">Python, Playwright, access control, event logging<small>Independent project, 2026</small></p>
     </div>
     <figure class="show">
-      <figcaption>The finding, the fix and the retest</figcaption>
+      <figcaption>What protects it</figcaption>
       <dl class="sheet">
-        <dt>Finding</dt><dd>SQL injection in the login form (CWE-89)</dd>
-        <dt>Severity</dt><dd><b class="bad">Critical</b></dd>
-        <dt>Impact</dt><dd>Anyone could sign in as another user</dd>
-        <dt>Before</dt><dd><pre tabindex="0"><code>db.query(
-  "SELECT * FROM users WHERE email = '" <mark>+ email +</mark> "'"
-)</code></pre></dd>
-        <dt>After</dt><dd><pre tabindex="0"><code>db.query(
-  "SELECT * FROM users WHERE email = $1",
-  { bind: <mark class="ok">[email]</mark> }
-)</code></pre></dd>
-        <dt>Retest</dt><dd><b class="good">Fixed.</b> The same input now returns no user.</dd>
+        <div><dt>19</dt><dd><b>protected routes</b>Each one checks permission on the server.</dd></div>
+        <div><dt>15</dt><dd><b>permissions across 4 roles</b>People can do only what their role allows.</dd></div>
+        <div><dt>40+</dt><dd><b>types of event logged</b>SHA-256 checks reveal if a log was changed.</dd></div>
+        <div><dt>183</dt><dd><b>automated tests passing</b>They cover both features and security controls.</dd></div>
       </dl>
+      <p class="also">Passwords are stored with Argon2id. Repeated failed sign-ins lock the account and slow the attacker down.</p>
     </figure>
   </article>
+
+  <div class="more">
+    <h3>More investigations</h3>
+    <dl class="rows">
+      <div><dt>Phishing incident, start to finish</dt><dd>Investigated a simulated phishing incident in Elastic SIEM to find its cause and how far it spread. Contained it, checked that the fix worked, and wrote a technical report and an executive summary.<small>Western Governors University capstone, 2026</small></dd></div>
+      <div><dt>Six endpoint response simulations</dt><dd>Isolated an affected computer, quarantined malware, cleaned up an Emotet infection and ended the sessions of a compromised account. Used Microsoft Defender, Entra ID and Windows Defender logs in guided simulations.<small>SysDesks, December 2026 to present</small></dd></div>
+      <div><dt>Windows 11 forensics</dt><dd>Investigated a suspected insider breach with Autopsy. Recovered deleted files, documented 10 pieces of potential evidence and used hashes to support their integrity.<small>Academic project, 2026</small></dd></div>
+    </dl>
+  </div>
 </section>
 
-<!-- ============ SKILLS: keep only what is true for you ============ -->
+<!-- ============ SKILLS ============ -->
 <section id="skills" class="skills">
   <h2 class="big">What I can do</h2>
-  <dl>
-    <div><dt>Watch</dt><dd>Collect logs from computers, servers and networks, and write alerts that point at real problems.<small>Wazuh, Splunk, Sysmon, Sigma</small></dd></div>
-    <div><dt>Investigate</dt><dd>Work out what happened, in what order, and how far it got.<small>Wireshark, Windows event logs, MITRE ATT&amp;CK</small></dd></div>
-    <div><dt>Test</dt><dd>Look for weaknesses in networks and web applications, with written permission and a clear scope.<small>Nmap, Burp Suite, Kali Linux</small></dd></div>
-    <div><dt>Explain</dt><dd>Write reports that a manager can act on and an engineer can fix from.<small>Findings, risk ratings, step-by-step fixes</small></dd></div>
+  <dl class="rows">
+    <div><dt>Watch</dt><dd>Review alerts, search logs and decide what needs attention first.<small>Splunk, Elastic SIEM, AWS CloudTrail, Windows event logs</small></dd></div>
+    <div><dt>Investigate</dt><dd>Rebuild the timeline of an attack and work out how far it got.<small>Wireshark, Autopsy, Nmap, Entra ID sign-in logs</small></dd></div>
+    <div><dt>Contain</dt><dd>Isolate computers, end stolen sessions, remove malware and confirm that the fix worked.<small>Microsoft Defender, Microsoft Entra ID, Active Directory</small></dd></div>
+    <div><dt>Build</dt><dd>Design software with access control, safe password storage and logs that reveal tampering.<small>Python (basic), PowerShell, Bash, Playwright, Linux, Windows</small></dd></div>
+    <div><dt>Explain</dt><dd>Write technical reports for the people fixing the problem and short summaries for the people in charge.<small>MITRE ATT&amp;CK, NIST Cybersecurity Framework, Cyber Kill Chain</small></dd></div>
   </dl>
 </section>
 
 <!-- ============ CERTIFICATIONS AND EDUCATION ============
-     Copy one <li> per item, for example:
-     <li><b>Certification name</b><span>Issuer</span><span>Month and year</span><a href="https://...">Verify</a></li> -->
+     To link a certification to its proof, wrap the name in a link:
+     <b><a href="https://...">CompTIA CySA+</a></b> -->
 <section id="certs" class="certs">
   <h2 class="big">Certifications and education</h2>
   <ul>
-    <li class="blank"><b>Certification name</b><span>Issuer</span><span>Date earned</span><span>Link to verify</span></li>
-    <li class="blank"><b>Certification name</b><span>Issuer</span><span>Date earned</span><span>Link to verify</span></li>
-    <li class="blank"><b>Certification name</b><span>Issuer</span><span>Date earned</span><span>Link to verify</span></li>
-    <li class="blank"><b>Degree</b><span>School</span><span>Year</span><span></span></li>
+    <li><b>CompTIA CySA+</b>Threat detection and response</li>
+    <li><b>CompTIA Security+</b>Core security</li>
+    <li><b>CompTIA PenTest+</b>Penetration testing</li>
+    <li><b>CompTIA Network+</b>Networking</li>
+    <li><b>CompTIA A+</b>Computer support</li>
+    <li><b>LPI Linux Essentials</b>Linux basics</li>
+    <li><b>ITIL 4 Foundation</b>IT service management</li>
+    <li><b>CompTIA Data+</b>Data analysis</li>
+    <li><b>CompTIA Project+</b>Project management</li>
   </ul>
+  <div class="school">
+    <h3>Western Governors University</h3>
+    <p><b>Bachelor of Science, Cybersecurity and Information Assurance</b>Completed November 2026</p>
+    <p><b>Master of Science, Cybersecurity and Information Assurance</b>Admitted, starting January 2027</p>
+  </div>
 </section>
 </main>
 
-<!-- ============ CONTACT ============
-     To add email or LinkedIn, replace a "blank" span with a link, for example:
-     <a href="mailto:you@example.com">you@example.com</a> -->
+<!-- ============ CONTACT ============ -->
 <footer id="contact">
   <div>
     <h2 class="big">Get in touch</h2>
-    <p>I am glad to talk about security work, or walk you through anything on this page.</p>
+    <p>I am glad to talk about security work, or walk you through anything on this page, in English or Spanish.</p>
     <dl>
       <dt>GitHub</dt><dd><a href="https://github.com/eduardoacabanillas">github.com/eduardoacabanillas</a></dd>
-      <dt>Email</dt><dd><span class="blank">Not added yet</span></dd>
-      <dt>LinkedIn</dt><dd><span class="blank">Not added yet</span></dd>
+      <dt>Email</dt><dd><a href="mailto:eduardocabanillas0@icloud.com">eduardocabanillas0@icloud.com</a></dd>
+      <dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/eduardo-cabanillas-825236292/">linkedin.com/in/eduardo-cabanillas-825236292</a></dd>
     </dl>
     <p class="fine">This site sets no cookies and loads nothing from other sites. <a href="#top">Back to the light</a></p>
   </div>

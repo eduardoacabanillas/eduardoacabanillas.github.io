@@ -1,6 +1,5 @@
 @font-face{font-family:Saira;src:url(fonts/saira.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:Atkinson;src:url(fonts/atkinson.woff2) format("woff2");font-weight:400 700;font-display:swap}
-@font-face{font-family:"Atkinson Mono";src:url(fonts/atkinson-mono.woff2) format("woff2");font-weight:400 700;font-display:swap}
 
 :root{
   color-scheme:dark;
@@ -20,12 +19,9 @@ p{margin:0 0 1em;max-width:62ch}
 ul,dl,dd,figure{margin:0;padding:0}
 ul{list-style:none}
 small{display:block;font-size:15px;color:var(--soft)}
-pre{margin:0;overflow-x:auto;font:14px/1.6 "Atkinson Mono",Consolas,monospace}
-code{font:inherit}
 .big{font-size:clamp(36px,5vw,52px)}
 .skip{position:absolute;left:-999px;z-index:9;background:var(--light);color:var(--night);padding:10px 16px}
 .skip:focus{left:12px;top:12px}
-.draft{max-width:none;margin:0;padding:8px var(--gutter);background:var(--sea);color:var(--ink);font-size:15px}
 
 /* The night scene */
 .stage{--h:58%;position:relative;height:clamp(640px,92svh,900px);overflow:hidden;isolation:isolate;touch-action:pan-y;
@@ -72,36 +68,41 @@ article:nth-of-type(even){background:var(--sea)}
 h3{font-size:clamp(28px,3vw,38px);margin-bottom:18px}
 .tools{color:var(--light);margin:0}
 figcaption{margin-bottom:12px;font-weight:600}
-#spray{display:block;width:100%;height:400px}
-#spray text{font:14px Atkinson,sans-serif;fill:var(--soft)}
-#spray .hot{fill:var(--ink);font-weight:600}
-summary{cursor:pointer;padding:12px 0;color:var(--light)}
-details pre{padding:16px;background:var(--night)}
-mark{background:none;color:var(--threat);font-weight:600;overflow-wrap:anywhere}
-mark.ok,.good{color:var(--light)}.bad{color:var(--threat)}
-.mail{background:var(--night);padding:clamp(18px,3vw,34px);border-radius:4px}
-.mail p{margin:18px 0 0}
-.mail dl,.sheet{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 20px}
-.mail dl{padding-bottom:18px;border-bottom:1px solid var(--line)}
-.mail dt{color:var(--soft)}
-.fake{display:inline-block;margin-bottom:8px;padding:11px 20px;background:#2f62b5;color:#fff;border-radius:4px}
-.sheet dt{color:var(--soft)}
-.sheet pre{padding:14px 16px;background:var(--night)}
+.tools small{margin-top:4px}
+#events{display:block;width:100%;margin-bottom:12px}
+#events text{font:600 15px Atkinson,sans-serif;fill:var(--ink)}
+.talk{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.talk li{width:min(82%,430px);padding:16px 20px;background:var(--night);border-radius:4px 18px 18px 18px;font-size:18px;line-height:1.45}
+.talk b{display:block;font-size:15px;color:var(--light)}
+.talk .rogue{justify-self:end;border-radius:18px 4px 18px 18px;background:#2b5196}
+.talk .rogue b{color:#ffb3a6}
+.sheet div{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,7fr);gap:20px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.sheet dt{font:600 clamp(44px,5.500vw,72px)/1 var(--title);color:var(--light)}
+.sheet dd b{display:block;font-size:19px}
+.also{margin:0;padding-top:16px;border-top:1px solid var(--line)}
+.more{padding:clamp(32px,4.500vw,68px) var(--gutter);background:var(--sea)}
+.more .rows{margin-top:10px}
 
-/* Skills */
+/* Skills, and the shorter investigations */
 .skills{padding:clamp(40px,6vw,84px) var(--gutter)}
-.skills dl{margin-top:clamp(20px,3vw,36px)}
-.skills dl div{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:6px 32px;padding:22px 0;border-top:1px solid var(--line)}
-.skills dt{font:600 clamp(28px,3.600vw,44px)/1.1 var(--title)}
-.skills dd{font-size:19px;line-height:1.5;max-width:58ch}
-.skills small{margin-top:6px;font-size:16px;color:var(--light)}
+.rows{margin-top:clamp(20px,3vw,36px)}
+.rows div{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:6px 32px;padding:22px 0;border-top:1px solid var(--line)}
+.rows dt{font:600 clamp(28px,3.600vw,44px)/1.1 var(--title)}
+.rows dd{font-size:19px;line-height:1.5;max-width:62ch}
+.rows small{margin-top:6px;font-size:16px;color:var(--light)}
+.more .rows dt{font-size:clamp(22px,2.200vw,28px)}
+.more .rows dd{font-size:17px}
 
 /* Certifications */
 .certs{padding:clamp(40px,6vw,84px) var(--gutter);background:var(--sea)}
-.certs ul{margin-top:clamp(20px,3vw,36px)}
-.certs li{display:grid;grid-template-columns:minmax(0,5fr) repeat(3,minmax(0,2fr));gap:4px 24px;padding:18px 0;border-top:2px solid var(--light)}
-.certs b{font:600 24px/1.2 var(--title)}
-.certs .blank{border-top-style:dashed;color:var(--soft)}
+.certs a{color:inherit}
+.certs ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(20px,3vw,48px);margin-top:clamp(20px,3vw,36px)}
+.certs li{padding:18px 0 22px;border-top:2px solid var(--light);color:var(--soft)}
+.certs b{display:block;color:var(--ink);font:600 clamp(22px,2.300vw,28px)/1.2 var(--title)}
+.school{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px clamp(20px,3vw,48px);margin-top:clamp(24px,3vw,40px)}
+.school h3{grid-column:1/-1;margin:0 0 8px}
+.school p{margin:0 0 12px;color:var(--soft)}
+.school b{font-size:clamp(19px,1.800vw,23px)}
 
 /* Contact */
 footer{padding:clamp(48px,7vw,100px) var(--gutter) 40px;background:linear-gradient(#17387a,#0b1b3d)}
@@ -109,7 +110,6 @@ footer dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 28px;ma
 footer dt{color:var(--soft)}
 footer dd{overflow-wrap:anywhere}
 footer .big{margin-bottom:16px}
-footer .blank{color:var(--soft)}
 .fine{margin:0;font-size:15px;color:var(--soft)}
 
 @media(max-width:1000px){.stage>.light{height:60%}}
@@ -124,9 +124,10 @@ footer .blank{color:var(--soft)}
   .stage>.light{height:50%;right:-17%}
   .stage nav{gap:0 20px}
   .boat span{font-size:13px}
-  .certs li,.skills dl div{grid-template-columns:minmax(0,1fr)}
-  .certs li{grid-template-columns:1fr 1fr}.certs b{grid-column:1/-1}
-  .mail dl,.sheet{grid-template-columns:minmax(0,1fr);gap:2px}
-  .mail dd,.sheet dd{margin-bottom:12px}
+  .rows div,.school{grid-template-columns:minmax(0,1fr)}
+  .certs ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .talk li{width:90%}
+  footer dl{grid-template-columns:minmax(0,1fr);gap:0}
+  footer dd{margin-bottom:14px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
