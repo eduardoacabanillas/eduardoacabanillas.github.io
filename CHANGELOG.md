@@ -1,12 +1,21 @@
 # Versions
 
-The current version number is at the bottom of the site. With every update, add a version at the top of this list and change the number at the bottom of `index.html` to match. Also change the two `?v=` numbers near the top of `index.html`, so browsers load the new styles and script right away.
+The current version number is at the bottom of the site. With every update, add a version at the top of this list and change the number at the bottom of `index.html` to match. Also change the `?v=` numbers near the top of `index.html`, so browsers load the new styles and scripts right away.
 
 Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2.0).
 
 The code after each date is the commit for that version.
 
-## 3.0 (December 25, 2026)
+## 4.0 (December 26, 2026)
+
+- The first screen is a live 3D night sea with a lighthouse and a turning beam. The Contact section goes back to it.
+- The Command Center dashboard floats in pieces and comes together as you scroll. The zoom buttons work as before.
+- The 4,032 CloudTrail events are a 3D field across the whole screen. Each step lifts the events it finds.
+- Bigger headings and numbers, fewer boxes, and a timeline that lights up as you scroll.
+- The CompTIA cards use the plus sign from their names.
+- A Pause motion button. Visitors who ask their device for less motion get still pictures.
+
+## 3.0 (December 25, 2026, `b9a63bc`)
 
 - Full redesign: new colors, fonts, spacing and cards.
 - The first screen says who I am, which jobs I want and my main qualifications.

@@ -24,7 +24,7 @@ function check(name, ok, info = "") {
   const open = async (options = {}) => {
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, ...options });
     const page = await context.newPage();
-    page.on("console", m => ["error", "warning"].includes(m.type()) && errors.push(m.text()));
+    page.on("console", m => ["error", "warning"].includes(m.type()) && !m.text().includes("GPU stall due to ReadPixels") /* note from the test browser about screenshots */ && errors.push(m.text()));
     page.on("pageerror", e => errors.push(e.message));
     page.on("response", r => r.status() >= 400 && errors.push(r.status() + " " + r.url()));
     page.on("request", r => !r.url().startsWith(url) && !r.url().startsWith("data:") && errors.push("outside request " + r.url()));
@@ -37,7 +37,7 @@ function check(name, ok, info = "") {
       const page = await open({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
       const wide = await page.evaluate(() => {
         const bad = [...document.querySelectorAll("body *")].filter(e => {
-          if (e.closest(".screen, .skip, svg, details:not([open]) dl, nav:not(.open)")) return false;
+          if (e.closest(".screen, .skip, svg, .scene, .deck, details:not([open]) dl, nav:not(.open)")) return false;
           const r = e.getBoundingClientRect();
           return r.width && (r.right > innerWidth + 1 || r.left < -1);
         }).map(e => e.tagName + "." + e.className);
@@ -123,27 +123,57 @@ function check(name, ok, info = "") {
     await page.context().close();
   }
 
+  async function motion() {
+    const page = await open();
+    await page.waitForSelector("#hold:not([hidden])");
+    const top = f => page.evaluate(f => { const r = document.querySelector(".space").getBoundingClientRect(); scrollBy({ top: r.top - innerHeight * f, behavior: "instant" }); }, f);
+    await top(.7); await page.waitForTimeout(200);
+    check("the dashboard floats in pieces on the way in", await page.evaluate(() => document.querySelectorAll(".piece").length === 7 && !document.getElementById("deck").matches(".flat")));
+    await top(.1); await page.waitForTimeout(200);
+    check("the dashboard is flat and readable once in view", await page.$eval("#deck", d => d.matches(".flat") && getComputedStyle(d).transform === "none" && getComputedStyle(d.querySelector("img")).filter === "none"));
+    await page.locator(".seq").scrollIntoViewIfNeeded(); await page.waitForTimeout(200);
+    const running = () => page.evaluate(() => document.getAnimations().filter(a => a.playState === "running" && a.animationName).length);
+    const before = await running();
+    await page.evaluate(() => document.getElementById("hold").click());
+    const picture = () => page.$eval("#events", c => c.toDataURL());
+    await page.locator("#events").scrollIntoViewIfNeeded(); await page.waitForTimeout(200);
+    const a = await picture(); await page.waitForTimeout(300);
+    check("Pause motion stops everything that moves by itself", before > 0 && await running() === 0 && a === await picture() && await page.textContent("#hold") === "Play motion", before + " were moving");
+    await page.click("#steps button:nth-child(4)");
+    check("the log steps still work while paused", a !== await picture());
+    check("without a graphics card the still sea picture stays", await page.evaluate(() => !document.getElementById("sea").matches(".on") && document.querySelector(".hero .scene img").naturalWidth > 0));
+    await page.context().close();
+
+    /* The test browser has no graphics card, so pretend it does */
+    const live = await browser.newContext({ viewport: { width: 700, height: 500 } });
+    await live.addInitScript(() => { const get = WebGLRenderingContext.prototype.getParameter; WebGLRenderingContext.prototype.getParameter = function (k) { return k === 37446 ? "card" : get.call(this, k); }; });
+    const sea = await live.newPage();
+    sea.on("pageerror", e => errors.push(e.message));
+    await sea.goto(url);
+    check("with a graphics card the live sea takes over", await sea.waitForSelector("#sea.on", { timeout: 15000 }).then(() => true, () => false));
+    await live.close();
+  }
+
   async function access() {
     let page = await open({ reducedMotion: "reduce" });
     await page.keyboard.press("Tab");
     check("first Tab stop skips to the content", (await page.evaluate(() => document.activeElement.textContent)).startsWith("Skip"));
-    check("no motion when the visitor asks for less", await page.evaluate(() => document.getAnimations().length === 0));
+    check("no motion when the visitor asks for less", await page.evaluate(() => document.getAnimations().length === 0 && document.getElementById("hold").hidden && !document.querySelector(".piece")));
     check("no repeated ids", await page.evaluate(() => { const i = [...document.querySelectorAll("[id]")].map(e => e.id); return i.length === new Set(i).size; }));
     check("no cookies or stored data", !(await page.context().cookies()).length && await page.evaluate(() => localStorage.length + sessionStorage.length) === 0);
     await page.context().close();
 
     page = await open({ viewport: { width: 1920, height: 1400 }, reducedMotion: "reduce" });
     await page.click('#nav a[href="#contact"]');
-    await page.waitForTimeout(300);
-    check("Contact is marked on a tall screen", await page.$eval("#nav [aria-current]", a => a.hash) === "#contact");
+    check("Contact is marked on a tall screen", await page.waitForFunction(() => document.querySelector("#nav [aria-current]")?.hash === "#contact", null, { timeout: 5000 }).then(() => true, () => false));
     await page.context().close();
 
     page = await open({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
-    check("works without JavaScript", await page.isVisible("#nav") && !await page.isVisible("#views"));
+    check("works without JavaScript", await page.isVisible("#nav") && !await page.isVisible("#views") && await page.$eval("#screen img", i => getComputedStyle(i).filter) === "none");
     await page.context().close();
   }
 
-  await Promise.all([layout(), firstScreen(), desktop(), phone(), access()]);
+  await Promise.all([layout(), firstScreen(), desktop(), phone(), motion(), access()]);
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));
   await browser.close();
   server.close();
