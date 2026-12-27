@@ -1,21 +1,42 @@
 /* The terminal. It only knows the commands in the list below, and it never runs code.
-   Every answer is read from the page itself, so the two can't disagree. */
-const $ = (s, from = document) => from.querySelector(s), $$ = (s, from = document) => [...from.querySelectorAll(s)];
+   Every answer is read from the homepage, so the two can't disagree. On a project page, read() gets the homepage first. */
+let page = document, base = location.href.split("#")[0], lost = false;
+export async function read() {
+  if (document.getElementById("gallery")) return;
+  base = new URL("../", import.meta.url).href;
+  try {
+    const answer = await fetch(base);
+    if (!answer.ok) throw new Error(answer.status);
+    page = new DOMParser().parseFromString(await answer.text(), "text/html");
+  } catch { lost = true; }
+}
+/* The full address of a link in the homepage */
+const whole = a => new URL(a.getAttribute("href"), base).href;
+
+const $ = (s, from = page) => from.querySelector(s), $$ = (s, from = page) => [...from.querySelectorAll(s)];
 const say = e => (typeof e === "string" ? $(e) : e)?.textContent.replace(/\s+/g, " ").trim() || "";
 const make = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
 const past = []; /* shared, so the up arrow works in both terminals */
 
 const link = (href, label) => { const a = make("a", "", label); a.href = href; return a; };
-const outside = (a, label) => { const b = link(a.href, label || say(a)); b.target = "_blank"; b.rel = "noopener"; b.setAttribute("aria-describedby", "new-tab"); return b; };
-const short = a => a.href.replace(/^https:\/\/(www\.)?|\/$/g, "");
+const outside = (a, label) => { const b = link(whole(a), label || say(a)); b.target = "_blank"; b.rel = "noopener"; b.setAttribute("aria-describedby", "new-tab"); return b; };
+const short = a => whole(a).replace(/^https:\/\/(www\.)?|\/$/g, "");
 const row = (left, ...right) => make("p", "row", make("span", "", left), make("span", "", ...right));
 const note = t => make("p", "faint", t);
 const head = t => make("p", "strong", t);
 
 const jobs = () => $$(".log > li").map(li => ({ when: say($(".when b", li)), role: say($("h3", li)), did: $$(".score li, .did li", li).map(say) }));
 const areas = () => $$("#skill-list > li").map(li => ({ name: say($("h3", li)), list: $$("ul li", li).map(say) }));
-const files = () => $$("#projects article").map(a => ({ id: "#" + a.id, name: say($("h3", a)), kind: say($(".tag b", a)) }));
+const files = () => $$("#gallery .card").map(c => ({ id: c.id, name: say($("h3", c)), kind: say($(".tag b", c)), tag: say($(".tag", c)), about: say($(".blurb", c)), tech: say($(".tech", c)).replace(/^Technologies: /, ""), url: whole($("a", c)) }));
+const slug = f => f.url.split("/").at(-2);
 const same = (a, b) => a.toLowerCase().replace(/[^a-z0-9+]/g, "").includes(b.toLowerCase().replace(/[^a-z0-9+]/g, ""));
+
+/* The project someone means: its number in the list, or a part of its name */
+function project(t, arg, found) {
+  const all = files(), f = all[arg - 1] || all.find(f => same(f.name + f.id + slug(f), arg));
+  t.go = "";
+  return f ? found(f) : [note(`No project matches "${arg}".`), t.button("projects")];
+}
 
 /* go: where the page moves to when the command runs in the pop-up terminal */
 const commands = {
@@ -29,14 +50,15 @@ const commands = {
     if (found?.length) return found;
     return [...(arg ? [note(`No skill matches "${arg}".`)] : []), ...all.map(a => row(t.button("skills " + a.name.toLowerCase(), a.name), a.list.length + " skills"))];
   } },
-  projects: { about: "Case studies", go: "#projects", run: (t, arg) => {
-    const all = files();
-    if (!arg) return [...all.map((f, i) => row(t.button("projects " + (i + 1), String(i + 1)), f.name, make("em", "", f.kind)))];
-    const f = all[arg - 1] || all.find(f => same(f.name + f.id, arg));
-    if (!f) return [note(`No project matches "${arg}".`), t.button("projects")];
-    const at = $(f.id), parts = $$($(".panel", at) ? ".panel h4" : ".beats li", at);
-    t.go = f.id;
-    return [head(f.name), note(say($(".tag", at))), ...$$(".lead", at).map(p => make("p", "", say(p))), ...parts.map(d => $("p", d) ? row(say($("h4", d)), say($("p", d))) : make("p", "item", say($("h4", d) || d))), ...$$(".claim, .access > p, .found", at).map(p => make("p", "", say(p)))];
+  projects: { about: "All projects", go: "#projects", run: (t, arg) => {
+    if (!arg) return files().map((f, i) => row(t.button("projects " + (i + 1), String(i + 1)), link(f.url, f.name), make("em", "", f.kind)));
+    return project(t, arg, f => [head(f.name), note(f.tag), make("p", "", f.about), row("Technologies", f.tech), make("p", "", link(f.url, "View Project"))]);
+  } },
+  open: { about: "Open a project page, such as open 2", run: (t, arg) => {
+    const other = { github: "github", linkedin: "linkedin", resume: "resume", "résumé": "resume" }[arg.toLowerCase()];
+    if (other) return commands[other].run(t);
+    if (!arg) return [note("Which project?"), ...commands.projects.run(t)];
+    return project(t, arg, f => { setTimeout(() => location.assign(f.url), 350); return [make("p", "", "Opening ", link(f.url, f.name))]; });
   } },
   experience: { about: "Work history", go: "#experience", run: () => [note(say(".firm")), ...jobs().flatMap(j => [row(j.when, make("b", "", j.role)), ...j.did.map(d => make("p", "item", d))])] },
   education: { about: "Degrees", go: "#education", run: () => $$("#education article").flatMap(a => [
@@ -44,16 +66,17 @@ const commands = {
     ...$$(".facts > div, .courses section", a).map(d => row(say($("dt, h5", d)), $$("dd, li", d).map(x => say(x)).join(", ")))
   ]) },
   certs: { about: "Certifications and verification", go: "#certifications", run: () => $$(".certs li").map(li => { const a = $("a", li), name = say($("h3", li)); return row(name, a ? Object.assign(outside(a, "Verify"), { ariaLabel: "Verify " + name }) : say($("p", li))); }) },
-  resume: { about: "Download résumé (PDF)", run: () => { const a = $("a[download]"); a.click(); return [make("p", "", "Downloading ", Object.assign(link(a.href, a.pathname.split("/").pop()), { download: "" }))]; } },
-  contact: { about: "Email and profiles", go: "#contact", run: () => { const m = $(".mail"); return [row("Email", link(m.href, say(m))), ...$$("#contact .actions a[target]").map(a => row(say(a), outside(a, short(a))))]; } },
-  github: { about: "Open GitHub", run: () => open("GitHub") },
-  linkedin: { about: "Open LinkedIn", run: () => open("LinkedIn") },
+  resume: { about: "Download résumé (PDF)", run: () => { const a = $("a[download]", document); a.click(); return [make("p", "", "Downloading ", Object.assign(link(a.href, a.pathname.split("/").pop()), { download: "" }))]; } },
+  contact: { about: "Email and profiles", go: "#contact", run: () => { const m = $(".mail"); return [row("Email", link(whole(m), say(m))), ...$$("#contact .actions a[target]").map(a => row(say(a), outside(a, short(a))))]; } },
+  github: { about: "Open GitHub", run: () => visit("GitHub") },
+  linkedin: { about: "Open LinkedIn", run: () => visit("LinkedIn") },
   clear: { about: "Clear screen", run: t => { t.clear(); return []; } }
 };
 /* Other words people are likely to try */
-const also = { ls: "help", man: "help", "?": "help", name: "whoami", project: "projects", open: "projects", skill: "skills", work: "experience", jobs: "experience", certifications: "certs", cert: "certs", school: "education", degree: "education", cv: "resume", "résumé": "resume", email: "contact", hire: "contact", cls: "clear" };
-function open(name) {
-  const a = $$("#contact .actions a").find(a => say(a) === name);
+const also = { ls: "help", man: "help", "?": "help", name: "whoami", project: "projects", cat: "projects", cd: "open", skill: "skills", work: "experience", jobs: "experience", certifications: "certs", cert: "certs", school: "education", degree: "education", cv: "resume", "résumé": "resume", email: "contact", hire: "contact", cls: "clear" };
+/* The contact section, with these two links, is on every page */
+function visit(name) {
+  const a = $$("#contact .actions a", document).find(a => say(a) === name);
   a.click();
   return [make("p", "", "Opening ", outside(a, short(a)))];
 }
@@ -93,14 +116,19 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
         if (["exit", "quit", "close"].includes(key) && close) return close();
         term.go = commands[name]?.go || "";
         const answer = make("div", "answer");
-        if (name) answer.append(...commands[name].run(term, rest.join(" ")));
+        if (lost && name && !["help", "resume", "github", "linkedin", "clear"].includes(name)) { term.go = ""; answer.append(note("The answer could not be loaded. Check the connection, then reload the page.")); }
+        else if (name) answer.append(...commands[name].run(term, rest.join(" ")));
         else {
           const guess = Object.keys(commands).map(c => [apart(key, c), c]).sort((a, b) => a[0] - b[0])[0];
           answer.append(make("p", "", `${word.slice(0, 30)}: command not found. `, ...(guess[0] < 3 ? ["Did you mean ", term.button(guess[1]), "?"] : ["Try ", term.button("help"), "."])));
         }
         if (name === "clear") { show(); return; }
         [...answer.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 14)));
-        if (term.go) { if (move) move(term.go); else answer.append(make("p", "", link(term.go, "View on the page"))); }
+        /* The pop-up moves the page. A section that is only on the homepage gets a link instead. */
+        if (term.go) {
+          const near = page === document || term.go === "#contact";
+          if (near && move) move(term.go); else answer.append(make("p", "", link(near ? term.go : base + term.go, near ? "View on the page" : "View on the homepage")));
+        }
         out.append(answer);
       }
       out.scrollTop = echo.offsetTop - out.offsetTop - 4;
@@ -108,10 +136,11 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
     }
   };
   /* What Tab would fill in */
+  const names = () => files().map(slug);
   function options(v = input.value.toLowerCase()) {
     const [word, ...rest] = v.split(" ");
     if (!rest.length) return word ? Object.keys(commands).filter(c => c.startsWith(word)) : [];
-    const more = { skills: () => areas().map(a => a.name.toLowerCase()), projects: () => files().map(f => f.id.slice(1)) }[word];
+    const more = { skills: () => areas().map(a => a.name.toLowerCase()), projects: names, open: names }[word];
     return more ? more().map(m => word + " " + m).filter(m => m.startsWith(v)) : [];
   }
   function show() {

@@ -250,7 +250,7 @@ export function createNetwork(root, { animate, still, near }) {
   /* Changes */
   swaps.forEach((li, i) => { const h = li.firstElementChild, b = document.createElement("button"); b.type = "button"; b.textContent = h.textContent; h.replaceChildren(b); b.onclick = () => { change = change === i ? -1 : i; show(0); if (change >= 0) reach(ids(li)[0]); }; });
   function mark() {
-    panes[0].querySelector("h4").textContent = old ? "What is wrong" : "What changes";
+    panes[0].querySelector("h3").textContent = old ? "What is wrong" : "What changes";
     flag(swaps.flatMap((li, i) => change >= 0 && change !== i ? [] : ids(li).map(id => [id, i + 1, old ? "bad" : "good"])));
     swaps.forEach((li, i) => { li.classList.toggle("on", i === change); li.querySelector("button").setAttribute("aria-pressed", i === change); });
     light(change < 0 ? [] : ids(swaps[change]));
@@ -258,7 +258,7 @@ export function createNetwork(root, { animate, still, near }) {
 
   /* Components: the picker lists the devices of the network on show */
   const label = document.createElement("label"), pick = document.createElement("select"); label.append("Component", pick); label.className = "pick";
-  panes[1].querySelector("h4").after(label);
+  panes[1].querySelector("h3").after(label);
   const unit = id => units.find(u => u.dataset.id.split(" ").includes(id));
   function list() { pick.replaceChildren(...Object.keys(net().at).map(id => new Option(name(id), id))); if (picked in net().at) pick.value = picked; }
   pick.onchange = () => select(pick.value);
@@ -269,17 +269,17 @@ export function createNetwork(root, { animate, still, near }) {
     stop(); light([id]);
     for (const k in nodes) { nodes[k].classList.toggle("on", k === id); nodes[k].setAttribute("aria-pressed", k === id); }
     const u = unit(id); units.forEach(x => x.hidden = x !== u);
-    u.querySelector("h5").textContent = old ? name(id) : gear[u.dataset.id.split(" ")[0]] && u.dataset.id.includes(" ") ? u.dataset.name : name(id);
+    u.querySelector("h4").textContent = old ? name(id) : gear[u.dataset.id.split(" ")[0]] && u.dataset.id.includes(" ") ? u.dataset.name : name(id);
     caption(`${name(id)}: ${u.querySelector(old && u.querySelector(".was") ? ".was dd" : "dd").textContent}`, "", true);
     if (!quiet) reach(id);
   }
-  units.forEach(u => u.dataset.name = u.querySelector("h5").textContent);
+  units.forEach(u => u.dataset.name = u.querySelector("h4").textContent);
 
   /* Risks: the ratings today belong to the old network, the ratings after the plan to the new one */
   const levels = [...$("net-levels").children], groups = ["", "crit", "high", "mod", "low"]; let level = 0;
   const band = li => li.querySelector(old ? ".rate .was" : ".rate .then").classList[1];
   risks.forEach((li, i) => {
-    const h = li.querySelector("h5"), b = document.createElement("button"), facts = li.querySelector(".finding"), go = document.createElement("button");
+    const h = li.querySelector("h4"), b = document.createElement("button"), facts = li.querySelector(".finding"), go = document.createElement("button");
     b.type = go.type = "button"; b.textContent = h.textContent; h.replaceChildren(b); facts.id = "net-risk-" + (i + 1); b.setAttribute("aria-controls", facts.id);
     go.className = "text to-map"; go.textContent = "Show on the map"; go.onclick = () => { map.scrollIntoView({ block: "center" }); nodes[ids(li)[0]].focus({ preventScroll: true }); }; facts.append(go);
     b.onclick = () => { risk = risk === i ? -1 : i; rate(); if (risk >= 0) reach(ids(li)[0]); };

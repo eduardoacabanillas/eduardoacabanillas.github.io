@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sortation Operations Command Center | Eduardo Cabanillas</title>
+<meta name="description" content="A real-time monitoring app built with Python: nine live indicators, a 15-minute forecast, role-based access control, tamper detection and 183 passing tests.">
+<meta property="og:image:alt" content="Sortation Operations Command Center. The live dashboard with its floor health score, urgent chutes and forecast.">
+<!-- shared:head -->
+<meta name="author" content="Eduardo Cabanillas">
+<meta name="version" content="8.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070b14">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="canonical" href="https://eduardoacabanillas.github.io/projects/sortation-command-center/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Eduardo Cabanillas">
+<meta property="og:title" content="Sortation Operations Command Center">
+<meta property="og:description" content="A real-time monitoring app built with Python: nine live indicators, a 15-minute forecast, role-based access control, tamper detection and 183 passing tests.">
+<meta property="og:url" content="https://eduardoacabanillas.github.io/projects/sortation-command-center/">
+<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/sortation-command-center/share.jpg?v=8.0">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../brand/icon-16.png?v=8.0" type="image/png" sizes="16x16">
+<link rel="icon" href="../../brand/icon-32.png?v=8.0" type="image/png" sizes="32x32">
+<link rel="icon" href="../../icon.svg?v=8.0" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=8.0">
+<link rel="preload" href="../../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css?v=8.0">
+<link rel="stylesheet" href="../../project.css?v=8.0">
+<link rel="modulepreload" href="../../js/app.js?v=8.0">
+<script type="module" src="../../js/project.js?v=8.0"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"Sortation Operations Command Center","description":"A real-time monitoring app built with Python: nine live indicators, a 15-minute forecast, role-based access control, tamper detection and 183 passing tests.","url":"https://eduardoacabanillas.github.io/projects/sortation-command-center/","image":"https://eduardoacabanillas.github.io/projects/sortation-command-center/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"Sortation Operations Command Center","item":"https://eduardoacabanillas.github.io/projects/sortation-command-center/"}]}]}</script>
+<!-- /shared:head -->
+</head>
+<body>
+<!-- shared:top -->
+<a class="skip" href="#main">Skip to content</a>
+<!-- Icons from Lucide (ISC license, see fonts/LICENSES.txt) -->
+<svg class="defs" aria-hidden="true">
+  <symbol id="ec" viewBox="8 14 49 36"><path d="M8 14L33.4 14L27.8 19.6L13.6 19.6L13.6 29.2L23.6 29.2L23.6 34.8L13.6 34.8L13.6 44.4L27.8 44.4L33.4 50L8 50Z" fill="#e2e8f0"/><path d="M38.21 14L57 14L51.4 19.6L40.53 19.6L33.81 26.32L33.81 37.68L40.53 44.4L51.4 44.4L57 50L38.21 50L28.21 40L28.21 24Z" fill="#7dd3fc"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></symbol>
+  <symbol id="i-loud" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+</svg>
+
+<header class="bar">
+  <a class="brand" href="../../"><svg aria-hidden="true"><use href="#ec"/></svg><span>Eduardo Cabanillas</span></a>
+  <nav id="nav" aria-label="Main">
+    <a href="../../">Home</a>
+    <a href="../../#projects" aria-current="true">Projects</a>
+    <a href="../../#skills">Skills</a>
+    <a href="../../#experience">Experience</a>
+    <a href="../../#certifications">Certifications</a>
+    <a href="../../#education">Education</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <div class="tools-bar">
+    <button type="button" class="tool" id="sound" aria-pressed="false" aria-label="Interface sounds" data-tip="Turn sound on"><svg class="i" aria-hidden="true"><use href="#i-mute"/></svg><svg class="i" aria-hidden="true"><use href="#i-loud"/></svg></button>
+    <button type="button" class="tool" id="hold" aria-pressed="false" aria-label="Pause motion" data-tip="Pause motion"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
+    <button type="button" class="btn slim quiet" id="open-term" aria-haspopup="dialog" aria-label="Open terminal" data-tip="Open terminal"><svg class="i" aria-hidden="true"><use href="#i-term"/></svg><span>Terminal</span></button>
+    <a class="btn slim main" href="../../Eduardo-Cabanillas-Resume.pdf" download aria-label="Download résumé" data-tip="Download résumé"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span>Résumé</span></a>
+    <button type="button" class="tool menu" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+</header>
+<!-- /shared:top -->
+
+<main id="main" class="study command" data-project="command-center" data-related="network defender">
+  <div class="title">
+    <a class="back" href="../../#projects"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to Projects</a>
+    <h1>Sortation Operations Command Center</h1>
+    <p class="lead">A real-time monitoring app that shows where packages are backing up on a sorting floor and which problem needs attention first.</p>
+    <dl class="sheet"><div><dt>Type</dt><dd>Independent project</dd></div><div><dt>Year</dt><dd>2026</dd></div><div><dt>Built with</dt><dd>Python and Playwright</dd></div><div><dt>Data</dt><dd>Demo uses synthetic data.</dd></div></dl>
+  </div>
+  <figure class="explorer" id="explorer">
+    <div class="space"><div class="deck" id="deck"><div class="screen" id="screen">
+      <img id="view-dash" src="../../command-center.webp" width="1918" height="1030" fetchpriority="high" alt="Command Center live dashboard. Floor health is 60, 2 chutes are backed up and 41 packages are waiting. It shows the most urgent chutes, nine performance indicators, a card for each problem chute, the status of each finger, a 15-minute forecast and an activity feed.">
+      <img id="view-report" src="../../shift-report.webp" width="1917" height="1030" loading="lazy" hidden alt="Shift report. 52% of chutes were cleared within 5 minutes and the average time to clear was 7.4 minutes. Charts show the last 2 hours, how long chutes took to clear and problems by hour for each finger.">
+    </div></div></div>
+    <div class="views" id="views" role="group" aria-label="Dashboard views">
+      <button type="button" aria-pressed="true">Whole dashboard</button>
+      <button type="button" aria-pressed="false">Urgent chutes</button>
+      <button type="button" aria-pressed="false">Problem chutes</button>
+      <button type="button" aria-pressed="false">Forecast</button>
+      <button type="button" aria-pressed="false">Shift report</button>
+      <button type="button" aria-pressed="false">Time to clear</button>
+    </div>
+    <figcaption><span id="view-note" role="status">Floor health, problem chutes and the forecast on one screen.</span> <a id="view-full" href="../../command-center.webp" target="_blank" rel="noopener" aria-describedby="new-tab">Open full size<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></figcaption>
+  </figure>
+  <nav class="contents" aria-label="On this page"><div><a href="#goals">Goals</a><a href="#flow">How it works</a><a href="#indicators">Indicators</a><a href="#security">Security controls</a><a href="#tests">Testing</a><a href="#skills">Skills</a></div></nav>
+  <section class="block" id="goals">
+    <h2>What it has to do</h2>
+    <div class="body">
+      <dl class="points"><div><dt>Spot congestion early</dt><dd>Nine indicators refresh every 4 seconds, and a rule-based forecast looks 15 minutes ahead.</dd></div><div><dt>Keep track of open problems</dt><dd>Every problem chute has a card with its age, its priority and the packages still waiting to drop.</dd></div><div><dt>Put the worst one first</dt><dd>Chutes are ranked by urgency, so the top of the list is the one to clear next.</dd></div></dl>
+    </div>
+  </section>
+  <section class="block full" id="flow">
+    <div class="say"><h2>From package data to shift report</h2></div>
+    <ol class="flow"><li><h3>Refresh</h3><p>New package data every 4 seconds.</p></li><li><h3>Measure</h3><p>Nine performance indicators for the whole floor.</p></li><li><h3>Show</h3><p>A live dashboard and an interactive 3D view of the floor.</p></li><li><h3>Forecast</h3><p>Rules look 15 minutes ahead and warn which chute is next.</p></li><li><h3>Report</h3><p>An automated PDF at the end of every shift.</p></li></ol>
+  </section>
+  <section class="block" id="indicators">
+    <h2>Nine live indicators</h2>
+    <div class="body">
+      <ul class="nine"><li>Problem chutes</li><li>Waiting to drop</li><li>Backed up</li><li>Longest untouched</li><li>Average time to clear</li><li>Unassigned drives</li><li>Recirculating packages</li><li>Full or jammed packages</li><li>Total packages</li></ul>
+    </div>
+  </section>
+  <section class="block full" id="security">
+    <div class="say"><h2>Security controls</h2></div>
+    <div class="trio">
+      <div class="access"><h3>Access control</h3><ul><li><b>4</b> roles</li><li><b>15</b> permissions</li><li><b>19</b> protected routes</li></ul><p>Role-based access control runs on the server.</p></div>
+      <div><h3>Sign-in</h3><ul class="ticks-list"><li>Passwords hashed with Argon2id</li><li>Account lockout</li><li>Sign-in rate limiting</li></ul></div>
+      <div><h3>Event log</h3><ul class="ticks-list"><li>40+ event types and 5 severity levels</li><li>One central log</li><li>SHA-256 tamper detection</li></ul></div>
+    </div>
+    <div class="seal" id="seal">
+      <div><h3>Tamper detection with SHA-256</h3>
+      <p>Edit a logged event and its fingerprint no longer matches.</p></div>
+    </div>
+  </section>
+  <section class="block" id="tests">
+    <h2>Testing</h2>
+    <div class="body">
+      <div class="tests"><div class="cells" id="cells" aria-hidden="true"></div><p class="result"><b data-count>183</b> automated tests passing across features and security controls.</p></div>
+    </div>
+  </section>
+  <section class="block" id="skills">
+    <h2>Skills used</h2>
+    <div class="body">
+      <ul class="used"><li>Access control</li><li>Secure authentication</li><li>Event logging</li><li>Operational monitoring</li><li>Automated testing</li><li>Process automation</li></ul>
+    </div>
+  </section>
+
+<!-- shared:end -->
+  <section class="related">
+    <h2>Related projects</h2>
+    <ul class="gallery">
+    <li class="card">
+      <div class="pic of-network" aria-hidden="true"><div class="in"><img src="../../projects/secure-network-architecture/scene.webp" width="1600" height="880" alt="" loading="lazy"><svg viewBox="0 0 1000 550"><path pathLength="100" d="M485.4 146.1L489.8 145.9L493.5 145.3L496.4 144.2L498.4 142.8L499.6 141L500 138.7L500 129.4L500 120.3L500 111.5L500 102.9L500 94.6"/><path pathLength="100" d="M523.2 146.1L500 146.1"/><path pathLength="100" d="M475 178.6L500 178.6L525 178.6"/><path pathLength="100" d="M472.3 249.6L500 249.6L527.7 249.6"/><path pathLength="100" d="M409.4 194.5L407.8 206.2L406.2 218.4"/><path pathLength="100" d="M590.6 194.5L592.2 206.2L593.8 218.4"/><path pathLength="100" d="M448.8 194.5L465.6 200.3L482.6 206.2L500 212.3L517.7 218.4"/><path pathLength="100" d="M551.2 194.5L534.4 200.3L517.4 206.2L500 212.3L482.3 218.4"/><path pathLength="100" d="M364.4 269.1L362.2 281.3L361.4 283.8L359.9 285.9L357.7 287.6L354.9 288.7L351.4 289.4L347.2 289.7L321.2 289.7L295.1 289.7L269.1 289.7L243 289.7"/><path pathLength="100" d="M403.8 269.1L402 283.1L400.1 297.7L398.2 312.9"/><path pathLength="100" d="M596.2 269.1L598 283.1"/><path pathLength="100" d="M635.6 269.1L637.8 281.3L638.6 283.8L640.1 285.9L642.3 287.6L645.1 288.7L648.6 289.4L652.8 289.7L678.8 289.7L704.9 289.7L730.9 289.7L757 289.7L783.1 289.7L787.3 289.9L790.9 290.6L794 291.8L796.5 293.4L798.4 295.6L799.8 298.2L805.4 312.9"/></svg></div></div>
+      <div class="about">
+        <h3>Enterprise Secure Network Architecture &amp; Modernization</h3>
+        <p class="tag"><b>Simulated case study</b>, network security engineering</p>
+        <p class="blurb">A fictional frozen food company runs on one shared network. The redesign splits it into eleven VLANs, shown on an interactive map.</p>
+        <p class="tech"><span class="hide">Technologies: </span>VLANs, firewalls, DMZ, VPN, IDS/IPS, Zero Trust</p>
+        <a class="btn slim" href="../../projects/secure-network-architecture/">View Project<span class="hide">: Enterprise Secure Network Architecture &amp; Modernization</span></a>
+      </div>
+    </li>
+    <li class="card">
+      <div class="pic of-defender" aria-hidden="true"><div class="in"><img src="../../case-defender.webp" width="1600" height="1067" alt="" loading="lazy"><svg viewBox="0 0 1000 667"><path pathLength="100" d="M587.2 421.5L586.4 412.8L583.9 404.2L579.8 396L574.3 388.1L567.3 380.6L559 373.5L549.5 366.9L539 360.9M295.9 355.9L283.9 361.5L272.7 367.5L262.6 374.2L253.7 381.3L246 388.8L239.7 396.8L234.9 405L231.6 413.6L230 422.3L230.1 431.2L232 440.1L235.7 448.9L241.3 457.6L248.7 466L258 474L269 481.5L281.7 488.5L296 494.7L311.7 500.2L328.7 504.8L346.7 508.5L365.5 511.1L384.9 512.7L404.6 513.2L424.3 512.6L443.8 510.9L462.9 508.2L481.2 504.4L498.5 499.7L514.7 494.2L529.6 487.9L542.9 480.8L554.6 473.3L564.6 465.2L572.8 456.8L579.1 448.1L583.6 439.2L586.3 430.4L587.2 421.5"/></svg></div></div>
+      <div class="about">
+        <h3>Microsoft Defender Endpoint Incident Response</h3>
+        <p class="tag"><b>Guided simulations</b>, SysDesks, December 2026 to present</p>
+        <p class="blurb">Six response exercises covering an affected endpoint and a compromised account.</p>
+        <p class="tech"><span class="hide">Technologies: </span>Microsoft Defender, Microsoft Entra ID, wevtutil</p>
+        <a class="btn slim" href="../../projects/defender-incident-response/">View Project<span class="hide">: Microsoft Defender Endpoint Incident Response</span></a>
+      </div>
+    </li>
+    </ul>
+  </section>
+  <nav class="turn" aria-label="Previous and next project">
+    <a href="../../projects/digital-forensics/" rel="prev"><span>Previous project</span> Windows Digital Forensics Investigation</a>
+    <a href="../../projects/secure-network-architecture/" rel="next"><span>Next project</span> Enterprise Secure Network Architecture &amp; Modernization</a>
+  </nav>
+  <section id="contact" class="last">
+    <div class="contact">
+      <h2>Contact</h2>
+      <p>Open to entry-level IT support, help desk and SOC analyst roles. Bilingual in English and Spanish.</p>
+      <a class="mail" href="mailto:eduardocabanillas0@icloud.com">eduardocabanillas0@<wbr>icloud.com</a>
+      <div class="actions">
+        <a class="btn main" href="../../Eduardo-Cabanillas-Resume.pdf" download><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Download Résumé</a>
+        <a class="btn" href="https://www.linkedin.com/in/eduardo-cabanillas-825236292/" target="_blank" rel="noopener" aria-describedby="new-tab">LinkedIn<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a class="btn" href="https://github.com/eduardoacabanillas" target="_blank" rel="noopener" aria-describedby="new-tab">GitHub<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p class="sign"><svg aria-hidden="true"><use href="#ec"/></svg>Eduardo Cabanillas</p>
+  <p><a href="#main">Back to top</a></p>
+</footer>
+<p id="new-tab" hidden>Opens in a new tab</p>
+<!-- /shared:end -->
+</body>
+</html>

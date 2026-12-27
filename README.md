@@ -2,15 +2,20 @@
 
 My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 
-- `index.html`: all the text. Edit facts here only. The terminal, the skills map and the counters read them from this page.
-- `style.css`: colors and layout. The colors are at the top of the file.
-- `js/app.js`: the menu, the screenshot zoom, the test squares, the timeline and the pause button. It loads the files below when they are needed.
+- `index.html`: the homepage, with the project cards. The terminal, the skills map and the counters read their facts from this page.
+- `projects/`: one folder for each project, with its page, its pictures and `share.jpg`, the preview for shared links. See "Project pages" below.
+- `style.css`: colors, the homepage, and everything the project pages share with it. The colors are at the top of the file.
+- `project.css`: the layout of the project pages
+- `js/app.js`: what every page has: the menu, the pop-up terminal, sounds and the pause button. `js/home.js` starts the homepage and `js/project.js` starts a project page. They load the files below when they are needed.
+- `js/gallery.js`: the project filter, and the picture that moves from a card to its page
+- `tools/pages.js`: copies the header, the footer, the contact section, the related cards and the version from `index.html` into every project page. It also writes `404.html` and `sitemap.xml`.
 - `js/opscenter.js`: the operations center at the top of the page. The room is a picture. On top of it, this file draws what moves, with WebGL and no libraries: traffic on the map and in the network, the charts, monitors that change in brightness, their reflections in the desks and the floor, and the lights on the racks. It pauses when it is off the screen, draws less on slow devices, and leaves the still picture in place where it can't run.
 - `js/marks.js`: the counts in the overview, one mark for each thing counted
-- `js/cases.js`: the project filter, the steps that change the case pictures, and the event with a SHA-256 fingerprint
+- `js/cases.js`: the steps that change the case pictures, and the event with a SHA-256 fingerprint
+- `js/governance.js` and `js/network.js`: the interactive parts of the two case studies
 - `js/airfield.js`: the cargo airfield at night behind Experience, also WebGL with no libraries. The runway, buildings, planes and lights are built from simple shapes in this file.
 - `js/globe.js`: the sunrise over Earth in Contact, also WebGL with no libraries
-- `js/terminal.js`: the terminal and its list of commands. It never runs code.
+- `js/terminal.js`: the terminal and its list of commands. It never runs code. On a project page it reads the homepage first, so the answers are the same everywhere.
 - `js/topology.js`: the skills map. `js/icons.js` holds its icons.
 - `js/field.js`: the 4,032 CloudTrail dots
 - `js/sound.js`: the optional sounds, made in the browser
@@ -18,14 +23,15 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `earth.webp` and `earth-small.webp` (phones): the maps for the globe in one picture: relief, city lights, coastlines and the tone of the land. Made from NASA images (public domain).
 - `room.webp` and `room-small.webp` (phones): the operations center. `room-depth.webp` holds two gray pictures: how near everything is, and the lights on the racks. `room-mask.webp` marks the screens (red), the floor (green) and the desks (blue). All of them come from the same 3D model as the numbers at the top of `js/opscenter.js`, so replace them together.
 - `brand/` and `icon.svg`: the EC monogram. See "Monogram" below.
-- `case-*.webp`: the pictures for the investigations. The lines, rings and labels on them are SVG in `index.html`, in the same coordinates as the pictures.
+- `case-*.webp`: the pictures for the investigations. The lines, rings and labels on them are SVG in the page of the project and in its card, in the same coordinates as the pictures.
 - `airfield.webp` and `dawn.webp`, with smaller copies: still pictures of the airfield and the sunrise. They show first, and stay if the live version can't run.
 - `Eduardo-Cabanillas-Resume.pdf`: the résumé behind the download buttons. Replace it with a new file of the same name to update it.
-- `command-center.webp` and `shift-report.webp`: Command Center screenshots. If you replace one, check the zoom positions in the `views` list and the `pieces` list in `js/app.js`.
+- `command-center.webp` and `shift-report.webp`: Command Center screenshots. If you replace one, check the zoom positions in the `views` list and the `pieces` list in `js/project.js`, and make a new `card.webp` and `report.webp` for the card.
 - `badges/`: the official certification badges and the WGU logo. See "Badges and logos" below.
-- `og.jpg`: the preview image for shared links
+- `og.jpg`: the preview image for links to the homepage
 - `CHANGELOG.md`: what changed in each version
 - `fonts/`: the two fonts (Archivo, and JetBrains Mono for the terminal), with the licenses for the fonts, icons and maps
+- `robots.txt` and `sitemap.xml`: for search engines
 - `tests/site.test.js`: browser tests
 
 ## Run it on your computer
@@ -47,19 +53,40 @@ Each check prints PASS or FAIL. To run only some groups, add their names, for ex
 
 ## Update it
 
-After any change to `style.css` or a file in `js/`, raise the version in `index.html`: the `version` line near the top and every `?v=` number. Without that, returning visitors can get old styles or scripts with the new page. The files in `js/` pick up the same number by themselves.
+After any change to `style.css`, `project.css` or a file in `js/`:
+
+1. Raise the version in `index.html`: the `version` line near the top and every `?v=` number.
+2. Run `node tools/pages.js`. It needs Node.js and nothing else.
+
+Without that, returning visitors can get old styles or scripts with the new pages. The files in `js/` pick up the same number by themselves. The tests fail if a page is out of date.
 
 To add a skill, add it to the list in `index.html` (`data-about` is the line under its name and can be left out, `data-in` is where it links). The map picks it up by itself. For an icon, add the name to `skills` in `js/icons.js`. Without one it gets a check mark.
 
-To add a project, copy one of the `article` blocks in Projects. `data-kind` decides which filter shows it: `independent`, `simulated`, `guided`, `lab` or `academic`. A project with steps needs a `beats` list and a `stage` picture.
+### Project pages
+
+Each project has its own address, such as `/projects/aws-cloudtrail/`. It is a real folder with an `index.html`, so links, refreshes and the back button work on GitHub Pages without any extra setup.
+
+- Edit the text of a project in its own page.
+- Don't edit anything between `<!-- shared:... -->` marks. `tools/pages.js` writes those parts.
+- Edit the header, the footer, the contact section and the cards in `index.html`, then run `node tools/pages.js`.
+- Old links from before version 8.0, such as `/#cloudtrail`, lead to the new page.
+
+To add a project:
+
+1. Copy one of the `card` blocks in `index.html`. `data-kind` decides which filter shows it: `independent`, `study`, `lab` or `academic`. The order of the cards is also the order of Previous and Next.
+2. Copy a folder in `projects/`, rename it, and change its text, title and description. `data-project` is the `id` of its card, and `data-related` names two related projects.
+3. The heading on the page and the title on the card have to be the same.
+4. Replace the pictures. `share.jpg` is 1200 by 630 pixels.
+5. Run `node tools/pages.js`.
+6. Add the project to the `pages` list at the top of `tests/site.test.js` and run the tests.
 
 ### The governance case study
 
-Calder Strait Ferries is an invented company, and every rating, target, date and staff number in the case study is made up. Each part says so, and that has to stay. The seven parts are `section` blocks inside `#folder`, and `js/governance.js` shows one at a time.
+Calder Strait Ferries is an invented company, and every rating, target, date and staff number in the case study is made up. Each part with figures says so, and that has to stay. The page is `projects/cybersecurity-governance/index.html`. `js/governance.js` switches the ratings between today and after the plan.
 
 Some numbers appear in more than one place, and the tests check that they agree:
 
-- A risk's likelihood and impact are the `.matrix .g0` to `.g7` lines in `style.css` (`--l` and `--i` today, `--l2` and `--i2` after the plan). The rating next to its name is the two multiplied: 15 and up is critical, 10 and up is high, 5 and up is moderate.
+- A risk's likelihood and impact are the `.matrix .g0` to `.g7` lines in `project.css` (`--l` and `--i` today, `--l2` and `--i2` after the plan). The rating next to its name is the two multiplied: 15 and up is critical, 10 and up is high, 5 and up is moderate.
 - The board report repeats how many risks have each rating and how many people the governance chart adds.
 - Every risk needs at least one control in the compliance table and one line in the roadmap.
 
@@ -69,10 +96,10 @@ The requirement numbers come from NIST CSF 2.0, PCI DSS v4.0.1 and the GDPR. The
 
 Vantry Cold Storage is an invented company too. Every rating, date, price and address in it is made up, no equipment was bought or installed, and no traffic was recorded. The labels that say so have to stay.
 
-All words are in the `#network` block in `index.html`, so the page is complete without scripts. `js/network.js` draws the map and only knows where each device stands and which devices are connected:
+All words are in `projects/secure-network-architecture/index.html`, so the page is complete without scripts. `js/network.js` draws the map and only knows where each device stands and which devices are connected:
 
 - `gear` lists the devices with their icon and name. `wide` and `narrow` place them, `narrow` for phones. `at` is the position, `zones` are the boxes and `links` are the lines.
-- A traffic scenario is a list of steps in `index.html`. `data-path` names the devices the traffic passes, and the class is its color: `ok`, `look` or `no`. Two devices next to each other in a path need a link.
+- A traffic scenario is a list of steps in the page. `data-path` names the devices the traffic passes, and the class is its color: `ok`, `look` or `no`. Two devices next to each other in a path need a link.
 - `data-old` and `data-new` on a change or a risk are the devices to light up in each network.
 
 The tests check that every path uses existing links, that each risk stands in the square of its rating, that the months of a risk match the roadmap, that the subnets don't overlap, and that the budget adds up.
@@ -126,7 +153,8 @@ These notes stay here. On the page, each project only says what kind it is, and 
 - The Command Center screenshots use synthetic data.
 - The CloudTrail dots: there is one for each of the 4,032 events, but the positions that light up are illustrative.
 - The LLMNR picture shows the usual steps of the attack, not the capture from the lab.
+- The MITRE ATT&CK techniques, "What would limit this attack" and the list of protocols with their ports are general knowledge about these attacks, not findings from the labs.
 
 ## Privacy and security
 
-The content security policy only allows files from this site. No inline scripts, no third-party requests, no cookies. The site saves nothing on the visitor's device.
+The content security policy only allows files from this site. No inline scripts, no third-party requests, no cookies. `connect-src` is there for the terminal, which reads the homepage when it runs on a project page. The site saves nothing on the visitor's device.

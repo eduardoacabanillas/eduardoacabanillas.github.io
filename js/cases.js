@@ -1,36 +1,38 @@
-/* The projects: the filter, the steps that change the pictures, and the event with a fingerprint */
+/* The project pages: the steps that change the pictures, and the event with a fingerprint */
 const make = (tag, cls, text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; };
 
-/* Show one kind of project. A link to a hidden project brings all of them back. */
-export function filterProjects(box, say) {
-  const all = [...document.querySelectorAll("#projects article")], buttons = [...box.children];
-  const show = kind => {
-    let n = 0;
-    for (const a of all) { const off = !!kind && a.dataset.kind !== kind; a.classList.toggle("off", off); a.classList.toggle("first", !off && !n); if (!off) n++; }
-    for (const b of buttons) b.setAttribute("aria-pressed", b.dataset.show === kind);
-    say.textContent = `${n} ${n === 1 ? "project" : "projects"} shown`;
-    dispatchEvent(new Event("resize"));
-  };
-  for (const b of buttons) b.onclick = () => show(b.dataset.show);
-  const reveal = hash => { const a = hash.length > 1 && document.getElementById(hash.slice(1))?.closest("article.off"); if (a) show(""); };
-  document.addEventListener("click", e => { const a = e.target.closest?.('a[href^="#"]'); if (a) reveal(a.hash); }, true);
-  box.hidden = false;
-  return reveal;
+const live = stage => new IntersectionObserver(all => stage.classList.toggle("live", all.at(-1).isIntersecting)).observe(stage);
+
+/* The steps of a case that scroll past its picture. The picture shows the step in the middle of the screen.
+   Each heading is a button that brings its step there. */
+export function walk(box, onScroll, still) {
+  const items = [...box.querySelectorAll(".beats li")], stage = box.querySelector(".stage"), small = matchMedia("(max-width:1000px)");
+  let now = -1;
+  const pick = i => { if (i === now) return; now = i; stage.dataset.on = i; items.forEach((li, n) => { li.classList.toggle("on", n === i); li.querySelector("button").setAttribute("aria-current", n === i ? "step" : "false"); }); };
+  /* On a phone the picture covers the top of the screen, so the middle is lower */
+  const middle = () => small.matches ? (Math.min(innerHeight * .6, stage.getBoundingClientRect().bottom) + innerHeight) / 2 : innerHeight * .54;
+  const center = li => { const r = li.getBoundingClientRect(); return r.top + r.height / 2; };
+  items.forEach((li, i) => {
+    const h = li.querySelector("h3"), b = make("button", "", h.textContent);
+    b.type = "button"; h.replaceChildren(b);
+    b.onclick = () => scrollBy({ top: center(li) - middle(), behavior: still() ? "instant" : "smooth" });
+  });
+  onScroll(() => { const at = middle(), near = items.map(li => Math.abs(center(li) - at)); pick(near.indexOf(Math.min(...near))); });
+  live(stage);
 }
 
 /* Turns the written steps of a case into buttons. The picked one opens, and the picture shows it. */
-export function steps(article) {
-  const list = article.querySelector(".beats"), stage = article.querySelector(".stage");
-  if (!list || !stage) return;
+export function steps(box) {
+  const list = box.querySelector(".beats"), stage = box.querySelector(".stage");
   const items = [...list.children], buttons = items.map((li, i) => {
-    const h = li.querySelector("h4, h5"), p = li.querySelector("p"), b = make("button", "", h.textContent), fold = make("div", "fold");
+    const h = li.querySelector("h3"), p = li.querySelector("p"), b = make("button", "", h.textContent), fold = make("div", "fold");
     b.type = "button"; b.onclick = () => pick(i); h.replaceChildren(b);
-    if (p) { p.replaceWith(fold); fold.append(p); fold.id = `${article.id}-step-${i}`; b.setAttribute("aria-controls", fold.id); }
+    if (p) { p.replaceWith(fold); fold.append(p); fold.id = `${box.id}-step-${i}`; b.setAttribute("aria-controls", fold.id); }
     return b;
   });
-  /* In the wide layout of the phishing case and the incident response plan every step stays open, and the forensics steps have nothing to open.
+  /* In the wide layout of the phishing case and the incident response plan every step stays open.
      There the buttons only say which one is current. */
-  const wide = matchMedia("(min-width:1001px)"), open = () => !list.querySelector("p") || article.matches(".long, .full") && wide.matches;
+  const wide = matchMedia("(min-width:1001px)"), open = () => box.matches(".desk, .spread") && wide.matches;
   const pick = i => {
     stage.dataset.on = i;
     items.forEach((li, n) => {
@@ -42,7 +44,7 @@ export function steps(article) {
   for (const part of stage.querySelectorAll("[data-step]")) part.onclick = () => pick(+part.dataset.step);
   wide.addEventListener("change", () => pick(+stage.dataset.on));
   pick(0);
-  new IntersectionObserver(all => stage.classList.toggle("live", all.at(-1).isIntersecting)).observe(stage);
+  live(stage);
 }
 
 /* A sample event with its real SHA-256 fingerprint, worked out in the browser. One square for each of the 256 bits. */

@@ -1,12 +1,24 @@
 # Versions
 
-The current version number is in `index.html`, in the `version` line near the top. Visitors don't see it. With every update, add a version at the top of this list, then change that number and every `?v=` number in `index.html` to match, so browsers load the new styles and scripts right away.
+The current version number is in `index.html`, in the `version` line near the top. Visitors don't see it. With every update, add a version at the top of this list, then change that number and every `?v=` number in `index.html` to match and run `node tools/pages.js`, so browsers load the new styles and scripts right away.
 
 Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2.0).
 
 The code after each date is the commit for that version.
 
-## 7.4 (December 27, 2026)
+## 8.0 (December 27, 2026)
+
+- Every project has its own page and its own address, such as `/projects/aws-cloudtrail/`. The homepage shows them as a gallery of eight cards, with the Command Center as the largest.
+- The filter shows all projects, independent projects, case studies, hands-on labs and simulations, or academic projects. The back button returns to the same view.
+- Each page is laid out for its project: the Command Center opens with the dashboard, the network with its map, the governance program with its risk matrix, and the investigations with a picture that follows the steps.
+- New on the pages: objectives, questions and findings, the security controls, the skills used, and MITRE ATT&CK techniques for the two attacks.
+- New pictures for the network, the risk matrix and the CloudTrail events.
+- Each page has a link back to the projects, the previous and next project, two related projects, and its own title, description and preview picture for shared links.
+- The terminal works on every page. `projects` lists the pages and `open` goes to one, for example `open 2`. The skills map, the overview and the capstone link lead to the new pages too.
+- Old links such as `/#cloudtrail` lead to the new pages. A wrong address shows a page with a way back.
+- Added `robots.txt` and `sitemap.xml` for search engines.
+
+## 7.4 (December 27, 2026, `119a9b9`)
 
 - New project: Enterprise Secure Network Architecture & Modernization, a simulated case study of an invented frozen food company. Its center is an interactive network map with zoom, pan, reset, a full-screen view and a switch between the legacy and the modernized network.
 - Seven traffic scenarios play on the map, in both networks. Green is allowed, amber is inspected or suspicious, red is blocked.

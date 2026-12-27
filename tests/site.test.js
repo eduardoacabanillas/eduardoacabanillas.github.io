@@ -5,12 +5,22 @@ const { chromium, devices } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
 
 const root = path.join(__dirname, "..");
-const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".pdf": "application/pdf" };
+const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".pdf": "application/pdf", ".xml": "application/xml", ".txt": "text/plain" };
 const server = http.createServer((req, res) => {
   const file = path.join(root, path.normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/\/$/, "/index.html"));
-  if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) return res.writeHead(404).end();
+  /* Like GitHub Pages: a folder without the slash at the end is sent on, and an unknown address shows 404.html */
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) return res.writeHead(301, { Location: req.url + "/" }).end();
+  if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) return res.writeHead(404, { "Content-Type": "text/html" }).end(fs.readFileSync(path.join(root, "404.html")));
   res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" }).end(fs.readFileSync(file));
 });
+
+/* The projects in the order of the cards: id, address, kind */
+const pages = [
+  ["command-center", "sortation-command-center", "independent"], ["network", "secure-network-architecture", "study"], ["governance", "cybersecurity-governance", "study"],
+  ["defender", "defender-incident-response", "lab"], ["cloudtrail", "aws-cloudtrail", "lab"], ["llmnr", "wireshark-analysis", "lab"],
+  ["phishing", "phishing-incident-response", "academic"], ["forensics", "digital-forensics", "academic"]
+];
+const at = id => `projects/${pages.find(p => p[0] === id)[1]}/`;
 
 let failed = 0;
 const errors = [];
@@ -23,14 +33,15 @@ function check(name, ok, info = "") {
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const url = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch();
-  const open = async (options = {}) => {
+  const open = async ({ to = "", ...options } = {}) => {
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, ...options });
     const page = await context.newPage();
     page.on("console", m => ["error", "warning"].includes(m.type()) && !m.text().includes("GPU stall due to ReadPixels") /* note from the test browser about screenshots */ && errors.push(m.text()));
-    page.on("pageerror", e => errors.push(e.message));
+    /* When the test browser is busy it skips the animation between two pages and reports that. The page change itself is checked in "around". */
+    page.on("pageerror", e => /ViewTransition opt-in disabled/.test(e.message) || errors.push(page.url() + " " + e.message));
     page.on("response", r => r.status() >= 400 && errors.push(r.status() + " " + r.url()));
     page.on("request", r => !r.url().startsWith(url) && !r.url().startsWith("data:") && errors.push("outside request " + r.url()));
-    await page.goto(url);
+    await page.goto(url + to);
     return page;
   };
 
@@ -39,18 +50,20 @@ function check(name, ok, info = "") {
   const jump = (page, sel, up = 90) => page.evaluate(([sel, up]) => { scrollBy({ top: document.querySelector(sel).getBoundingClientRect().top - up, behavior: "instant" }); }, [sel, up]);
   const until = (page, f, arg, timeout = 8000) => page.waitForFunction(f, arg, { timeout }).then(() => true, () => false);
 
+  const runsOff = () => {
+    const bad = [...document.querySelectorAll("body *")].filter(e => {
+      if (e.closest(".screen, .skip, svg, .scene, .stage, .view, .pic, #events, .deck, nav:not(.open), .tools-bar, .tips, .filter, .views, .steps, .hide") || e.closest("thead") && getComputedStyle(e.closest("thead")).clipPath !== "none") return false;
+      const r = e.getBoundingClientRect();
+      return r.width && (r.right > innerWidth + 1 || r.left < -1 || e.matches("h1, h2, h3, h4, p, dt, dd, th, td, .btn") && !e.closest(".fold") && e.clientWidth && e.scrollWidth > e.clientWidth + 1);
+    }).map(e => e.tagName + "." + e.className + " " + e.textContent.trim().slice(0, 24));
+    return [document.documentElement.scrollWidth - innerWidth, ...bad.slice(0, 4)];
+  };
+
   async function layout(widths) {
     for (const width of widths) {
       const page = await open({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
       await page.waitForSelector(".board .hub", { state: "attached" }); await page.waitForSelector("#term-here .term");
-      const wide = await page.evaluate(() => {
-        const bad = [...document.querySelectorAll("body *")].filter(e => {
-          if (e.closest(".screen, .skip, svg, .scene, .stage, #events, .deck, details:not([open]) dl, nav:not(.open), .tips, .filter, .views, .steps, .hide")) return false;
-          const r = e.getBoundingClientRect();
-          return r.width && (r.right > innerWidth + 1 || r.left < -1);
-        }).map(e => e.tagName + "." + e.className);
-        return [document.documentElement.scrollWidth - innerWidth, ...bad.slice(0, 4)];
-      });
+      const wide = await page.evaluate(runsOff);
       check(`nothing runs off the screen at ${width}px`, wide.length === 1 && wide[0] <= 0, wide.length > 1 ? wide.join(" ") : "");
       /* All nine badges load, share one size, and sit inside the case with their text */
       await page.evaluate(() => Promise.all([...document.querySelectorAll(".certs img, .wgu img")].map(i => { i.loading = "eager"; return i.decode(); })));
@@ -58,16 +71,39 @@ function check(name, ok, info = "") {
       check(`nine badges of one size at ${width}px`, badges.length === 9 && new Set(badges.map(b => b[0] + "x" + b[1])).size === 1 && badges[0][0] === badges[0][1] && badges[0][0] >= 64 && badges.every(b => b[2]), badges[0].join());
       /* No two areas on the skills map may touch, and no two labels on a case picture */
       const touch = await page.evaluate(() => {
-        const all = [...document.querySelectorAll(".board .hub, .shot span")].filter(b => b.offsetParent).map(b => [b.textContent, b.getBoundingClientRect()]), bad = [];
+        const all = [...document.querySelectorAll(".board .hub")].filter(b => b.offsetParent).map(b => [b.textContent, b.getBoundingClientRect()]), bad = [];
         all.forEach(([a, r], i) => all.slice(i + 1).forEach(([b, q]) => { if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) bad.push(a + " / " + b); }));
         return [all.length, ...bad];
       });
-      check(`labels on the skills map and the case pictures don't touch at ${width}px`, touch.length === 1 && touch[0] === 14, touch.slice(0, 4).join(", "));
-      /* Labels on the case pictures stay inside the window */
-      const cut = await page.$$eval(".shot span", all => all.filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).map(e => e.textContent));
-      check(`labels on the case pictures are not cut off at ${width}px`, !cut.length, cut.join());
+      check(`labels on the skills map don't touch at ${width}px`, touch.length === 1 && touch[0] === 8, touch.slice(0, 4).join(", "));
+      /* The cards: every row is full, and no text is cut off */
+      const rows = await page.$$eval("#gallery .card", c => { const box = document.getElementById("gallery").getBoundingClientRect(), rows = {}; for (const x of c) { const r = x.getBoundingClientRect(); (rows[Math.round(r.top)] ||= []).push(r); } return Object.values(rows).map(l => [l.length, Math.abs(l[0].left - box.left) < 1 && Math.abs(l.at(-1).right - box.right) < 1 && new Set(l.map(r => Math.round(r.height))).size === 1]); });
+      check(`the project cards fill every row at ${width}px`, rows.every(x => x[1]) && rows.map(x => x[0]).join() === (width > 1000 ? "1,2,3,2" : width > 760 ? "1,2,2,1,2" : "1,1,1,1,1,1,1,1"), JSON.stringify(rows));
       await page.context().close();
     }
+  }
+
+  /* Every project page at several widths */
+  async function wide(widths) {
+    await Promise.all(pages.map(async ([id]) => {
+      const page = await open({ to: at(id), reducedMotion: "reduce", viewport: { width: 1366, height: 800 } }), out = [];
+      await page.waitForTimeout(700);
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 800 }); await page.waitForTimeout(150);
+        const bad = await page.evaluate(runsOff);
+        if (bad.length > 1 || bad[0] > 0) out.push(width + ": " + bad.join(" "));
+        /* The labels on the picture stay on the screen and apart from each other, and the picture doesn't cover the facts above it */
+        out.push(...await page.evaluate(width => {
+          const all = [...document.querySelectorAll(".shot span")].filter(b => b.offsetParent && getComputedStyle(b).visibility === "visible").map(b => [b.textContent, b.getBoundingClientRect()]), bad = [];
+          all.forEach(([a, r], i) => { if (r.left < 0 || r.right > innerWidth) bad.push(`${width}: ${a} is cut off`); all.slice(i + 1).forEach(([b, q]) => { if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) bad.push(`${width}: ${a} touches ${b}`); }); });
+          const sheet = document.querySelector(".sheet").getBoundingClientRect(), view = document.querySelector(".explorer .screen, .gov > .view");
+          if (view) { const v = view.getBoundingClientRect(); if (v.top < sheet.bottom - 1 && v.bottom > sheet.top && v.left < sheet.right && v.right > sheet.left) bad.push(width + ": the picture covers the facts"); }
+          return bad;
+        }, width));
+      }
+      check(`${at(id)} fits at ${widths.join(", ")}px`, !out.length, out.slice(0, 5).join(" | "));
+      await page.context().close();
+    }));
   }
 
   async function first() {
@@ -99,12 +135,16 @@ function check(name, ok, info = "") {
     }
     const dead = await page.$$eval('a[href^="#"]', a => a.filter(x => !document.getElementById(x.hash.slice(1))).map(x => x.hash));
     check("links inside the page", !dead.length, dead.join());
-    const out = await page.$$eval('a[href^="http"], #view-full', a => a.filter(x => x.target !== "_blank" || !x.rel.includes("noopener") || x.getAttribute("aria-describedby") !== "new-tab").map(x => x.href));
+    const out = await page.$$eval('a[href^="http"]', a => a.filter(x => x.target !== "_blank" || !x.rel.includes("noopener") || x.getAttribute("aria-describedby") !== "new-tab").map(x => x.href));
     check("outside links open in a new tab and say so", !out.length, out.join());
     const verify = await page.$$eval(".certs a", a => a.map(x => x.href));
     check("seven different Verify links", verify.length === 7 && new Set(verify).size === 7 && verify.every(v => /^https:\/\/cp\.certmetrics\.com\/comptia\/en\/public\/verify\/credential\//i.test(v)));
-    const say = await page.evaluate(() => ({ cells: document.querySelectorAll("#cells i").length, tests: +document.querySelector(".tests b").textContent, certs: document.querySelectorAll(".certs li").length, proof: document.querySelector(".proof").textContent, tally: [...document.querySelectorAll(".tally b")].map(b => b.textContent).join(), dots: [...document.querySelectorAll(".access li")].map(l => l.querySelectorAll(".dots i").length === +l.querySelector("b").textContent).join() }));
-    check("the numbers match everywhere on the page", say.cells === 183 && say.certs === 9 && /9 certifications/.test(say.proof) && say.tally === "183,4,032,10,9,100+" && say.dots === "true,true,true", JSON.stringify(say));
+    const say = await page.evaluate(() => ({ certs: document.querySelectorAll(".certs li").length, proof: document.querySelector(".proof").textContent, tally: [...document.querySelectorAll(".tally b")].map(b => b.textContent).join() }));
+    const count = await open({ to: at("command-center"), reducedMotion: "reduce" }); await count.waitForSelector("#cells i");
+    const tests = await count.evaluate(() => [document.querySelectorAll("#cells i").length, document.querySelector(".tests b").textContent, ...[...document.querySelectorAll(".access li")].map(l => l.querySelectorAll(".dots i").length === +l.querySelector("b").textContent)].join());
+    await count.context().close();
+    const inside = (id, words) => fs.readFileSync(path.join(root, at(id), "index.html"), "utf8").includes(words);
+    check("the numbers match on the homepage and the project pages", tests === "183,183,true,true,true" && say.certs === 9 && /9 certifications/.test(say.proof) && say.tally === "183,4,032,10,9,100+" && inside("cloudtrail", "4,032 CloudTrail events") && inside("forensics", "10 pieces of potential forensic evidence"), tests + " " + JSON.stringify(say));
     const art = await page.$$eval(".certs img, .wgu img", i => i.map(x => x.getAttribute("src")));
     check("each badge has its own file, stored with the site", new Set(art).size === 10 && art.every(a => /^badges\/[a-z0-9-]+\.(webp|svg)$/.test(a)));
     check("only the seven CompTIA badges link to a record", await page.$$eval(".certs li", l => l.map(x => !!x.querySelector("a")).join()) === "true,true,true,true,true,true,true,false,false");
@@ -112,7 +152,7 @@ function check(name, ok, info = "") {
   }
 
   async function projects() {
-    const page = await open(), buttons = page.locator("#views button"), seen = new Set();
+    const page = await open({ to: at("command-center") }), buttons = page.locator("#views button"), seen = new Set();
     await page.locator("#screen").scrollIntoViewIfNeeded();
     for (let i = 0; i < 6; i++) {
       await buttons.nth(i).click();
@@ -125,32 +165,31 @@ function check(name, ok, info = "") {
       check(`screenshot view ${i + 1} fills its frame`, v.full && v.loaded && v.link && v.on === 1, JSON.stringify(v));
     }
     check("each view has its own note", seen.size === 6);
+    const trail = await open({ to: at("cloudtrail") });
     for (const [i, text] of [[1, "IAM account the attacker"], [2, "S3 objects"], [3, "get back in"], [0, "full dataset"]]) {
-      await page.click(`#steps button:nth-child(${i + 1})`);
-      check(`CloudTrail step ${i + 1}`, (await page.textContent("#answer")).includes(text));
+      await trail.click(`#steps button:nth-child(${i + 1})`);
+      check(`CloudTrail step ${i + 1}`, (await trail.textContent("#answer")).includes(text) && await trail.getAttribute(`#steps button:nth-child(${i + 1})`, "aria-pressed") === "true");
     }
-    for (const summary of await page.$$("details summary")) { await summary.focus(); await page.keyboard.press("Enter"); }
-    check("every detail section opens from the keyboard", await page.$$eval("details", d => d.length === 8 && d.every(x => x.open)));
-    /* The filter */
-    const shown = () => page.$$eval("#projects article", a => a.filter(x => x.offsetParent).map(x => x.id).join());
-    for (const [kind, ids] of [["independent", "command-center"], ["simulated", "network,governance"], ["guided", "defender"], ["lab", "cloudtrail,llmnr"], ["academic", "phishing,forensics"]]) {
-      await page.click(`#kinds [data-show="${kind}"]`);
-      const say = await page.textContent("#kinds-say"), n = ids.split(",").length;
-      check(`the filter "${kind}" shows the right projects and says how many`, await shown() === ids && say.startsWith(n + " "), await shown() + " / " + say);
-    }
-    check("the filter names match the labels in the text", await page.$$eval("#projects article", a => a.every(x => x.querySelector(".tag b").textContent.toLowerCase().startsWith({ independent: "independent", simulated: "simulated case study", guided: "guided", lab: "hands-on lab", academic: "academic" }[x.dataset.kind]))));
-    await page.click('#skill-panel a[href="#command-center"], .tally a[href="#command-center"]');
-    check("a link to a hidden project brings it back", await page.isVisible("#command-center") && (await shown()).split(",").length === 8);
-    /* The steps of each case change its picture, and only the picked one is open */
-    for (const id of ["defender", "llmnr", "phishing", "forensics"]) {
-      const steps = page.locator(`#${id} .beats button`), n = await steps.count(), bad = [];
+    await trail.context().close();
+    /* The steps of a case: a click on a heading changes the picture, and so does scrolling */
+    for (const id of ["defender", "llmnr", "forensics", "phishing"]) {
+      const tour = await open({ to: at(id) }), steps = tour.locator("#steps .beats button"), bad = [];
+      await tour.waitForSelector("#steps .beats button");
+      const n = await steps.count(), now = () => tour.evaluate(() => [document.querySelector("#main .stage").dataset.on, [...document.querySelectorAll("#steps .beats li")].findIndex(x => x.matches(".on")), [...document.querySelectorAll("#steps .beats p")].every(p => p.checkVisibility({ visibilityProperty: true }) && p.getBoundingClientRect().height > 10)].join());
       for (let i = n - 1; i >= 0; i--) {
-        await steps.nth(i).click(); await page.waitForTimeout(450);
-        const now = await page.$eval(`#${id}`, a => [a.querySelector(".stage").dataset.on, [...a.querySelectorAll(".beats p")].map(p => p.checkVisibility({ visibilityProperty: true }) && p.getBoundingClientRect().height > 10 ? 1 : 0).join("")]);
-        const want = id === "forensics" ? "" : id === "phishing" ? "1".repeat(n) : "0".repeat(i) + "1" + "0".repeat(n - i - 1);
-        if (now[0] !== "" + i || now[1] !== want) bad.push(i + ":" + now);
+        await steps.nth(i).focus(); await tour.keyboard.press("Enter");
+        if (!await until(tour, i => document.querySelector("#main .stage").dataset.on === "" + i, i, 3000)) bad.push(i);
+        await tour.waitForTimeout(id === "phishing" ? 60 : 500);
+        if (await now() !== `${i},${i},true`) bad.push(i + ":" + await now());
       }
-      check(`the ${n} steps of ${id} work`, n >= 4 && !bad.length && await page.$eval(`#${id} .shot img`, async i => { await i.decode(); return i.naturalWidth > 1000; }), bad.join(" "));
+      check(`the ${n} steps of ${id} change its picture, and every text stays open`, n === { defender: 4, llmnr: 4, forensics: 5, phishing: 5 }[id] && !bad.length && await tour.$eval("#main .shot img", async i => { await i.decode(); return i.naturalWidth > 1000; }), bad.join(" "));
+      if (id !== "phishing") {
+        const seen = new Set(), inView = [];
+        await tour.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await tour.mouse.move(400, 500);
+        for (let y = 0; y < 26; y++) { await tour.mouse.wheel(0, 60); await tour.waitForTimeout(70); const [on] = (await now()).split(","); seen.add(on); inView.push(await tour.evaluate(on => { const p = document.querySelector("#main .shot").getBoundingClientRect(), l = document.querySelectorAll("#steps .beats li")[on].getBoundingClientRect(); return p.bottom > innerHeight * .5 && l.bottom > 60 && l.top < innerHeight; }, on)); }
+        check(`scrolling through ${id} shows its steps in order next to the picture`, [...seen].join() === [...Array(n).keys()].join() && inView.slice(0, 12).every(Boolean), [...seen].join() + " " + inView.join());
+      }
+      await tour.context().close();
     }
     /* The fingerprint is a real SHA-256, checked here against the one Node works out */
     const bits = () => page.$$eval(".bits i", b => b.map(x => x.className).join()), input = page.locator("#seal input"), text = await input.inputValue();
@@ -164,22 +203,144 @@ function check(name, ok, info = "") {
     await page.context().close();
   }
 
+  /* The cards on the homepage and the filter above them */
+  async function gallery() {
+    const page = await open(), cards = page.locator("#gallery .card");
+    const list = await page.$$eval("#gallery .card", c => c.map(x => ({ id: x.id, kind: x.dataset.kind, url: x.querySelector("a").getAttribute("href"), parts: [".pic img", "h3", ".tag b", ".blurb", ".tech"].every(s => x.querySelector(s)), name: x.querySelector("a").textContent === "View Project: " + x.querySelector("h3").textContent, links: x.querySelectorAll("a, button").length, tag: x.querySelector(".tag b").textContent })));
+    check("eight cards, each with a picture, title, type, description, technologies and one View Project link", list.map(c => [c.id, c.url, c.kind].join()).join("|") === pages.map(p => [p[0], at(p[0]), p[2]].join()).join("|") && list.every(c => c.parts && c.name && c.links === 1), JSON.stringify(list.filter(c => !c.parts || !c.name)));
+    check("the filter names match the types on the cards", list.every(c => ({ independent: ["Independent project"], study: ["Simulated case study"], lab: ["Hands-on lab", "Guided simulations"], academic: ["Academic project"] }[c.kind].includes(c.tag))));
+    const size = await page.$$eval("#gallery .card", c => c.map(x => x.offsetWidth * x.offsetHeight));
+    check("the Command Center has the largest card", size.every((x, i) => !i || size[0] > x * 1.3), size.join());
+    for (const img of await page.$$("#gallery img")) await img.evaluate(async i => { i.loading = "eager"; await i.decode(); });
+    check("every card picture loads", await page.$$eval("#gallery img", i => i.length >= 9 && i.every(x => x.naturalWidth >= 900)));
+    /* The whole card can be clicked, not only the button */
+    const spots = await page.$$eval("#gallery .card", c => c.map(x => { x.scrollIntoView({ block: "center", behavior: "instant" }); const r = x.getBoundingClientRect(), a = x.querySelector("a"); return [[.03, .03], [.5, .2], [.97, .5], [.03, .97], [.97, .97]].every(([u, v]) => { const y = r.top + r.height * v; return y < 70 || y > innerHeight || document.elementFromPoint(r.left + r.width * u, y) === a; }); }));
+    check("every part of a card is clickable", spots.every(Boolean), spots.join());
+    const lit = async (sel, prop) => page.$eval(sel, (e, prop) => getComputedStyle(e)[prop], prop);
+    await page.locator("#network").scrollIntoViewIfNeeded(); await page.mouse.move(5, 400); await page.waitForTimeout(500);
+    const calmly = await lit("#network path", "strokeDashoffset"), dim = await lit("#network", "borderColor");
+    await page.hover("#network"); await page.waitForTimeout(1400);
+    check("pointing at a card draws its lines and lights its border", calmly !== "0px" && await lit("#network path", "strokeDashoffset") === "0px" && await lit("#network", "borderColor") !== dim);
+    /* The filter */
+    const shown = () => page.$$eval("#gallery .card", a => a.filter(x => x.offsetParent).map(x => x.id).join());
+    for (const kind of ["independent", "study", "lab", "academic", ""]) {
+      const ids = pages.filter(p => !kind || p[2] === kind).map(p => p[0]).join(), n = ids.split(",").length, name = kind || "all";
+      await page.click(`#kinds [data-show="${kind}"]`);
+      const quick = await until(page, ids => [...document.querySelectorAll("#gallery .card")].filter(x => x.offsetParent).map(x => x.id).join() === ids, ids, 700);
+      check(`the filter "${name}" shows the right ${n} within half a second and says so`, quick && await page.textContent("#kinds-say") === `${n} ${n === 1 ? "project" : "projects"} shown` && await page.$$eval("#kinds [aria-pressed=true]", (b, kind) => b.length === 1 && b[0].dataset.show === kind, kind), await shown());
+    }
+    for (const kind of ["lab", "study", "academic", "independent", "lab"]) { await page.click(`#kinds [data-show="${kind}"]`); await page.waitForTimeout(40); }
+    await page.waitForTimeout(700);
+    check("quick clicks end on the last choice", await shown() === "defender,cloudtrail,llmnr" && await page.$$eval("#gallery .card", c => c.every(x => !x.getAnimations().length)));
+    /* Back from a project: the same filter and the same place */
+    await page.locator("#llmnr").scrollIntoViewIfNeeded(); await page.waitForTimeout(200); const y = await page.evaluate(() => scrollY);
+    await page.focus("#llmnr a"); await page.keyboard.press("Enter"); await page.waitForURL(url + at("llmnr"));
+    check("a card opens its page from the keyboard", await page.textContent("h1") === "Network Traffic Analysis with Wireshark");
+    await page.goBack(); await page.waitForSelector("#kinds:not([hidden])"); await page.waitForTimeout(900);
+    check("the back button returns to the same filter and the same place", page.url().split("#")[0] === url && await shown() === "defender,cloudtrail,llmnr" && Math.abs(await page.evaluate(() => scrollY) - y) < 30, Math.round(await page.evaluate(() => scrollY) - y) + "px");
+    await page.goForward(); check("and forward goes to the project again", page.url() === url + at("llmnr"));
+    await page.context().close();
+    const calmPage = await open({ reducedMotion: "reduce" }); await calmPage.waitForSelector("#kinds:not([hidden])"); await calmPage.click('#kinds [data-show="study"]');
+    check("with reduced motion the filter changes at once", await calmPage.$$eval("#gallery .card", a => a.filter(x => x.offsetParent).length) === 2 && await calmPage.evaluate(() => document.getAnimations().length === 0));
+    await calmPage.context().close();
+  }
+
+  /* Every address: opened directly, refreshed, without its slash, and from an old link */
+  async function routes() {
+    const page = await open(), names = new Set(), abouts = new Set();
+    for (const [id, slug] of pages) {
+      const first = await page.goto(url + at(id)), again = await page.reload();
+      const m = await page.evaluate(() => { const get = s => document.querySelector(s)?.getAttribute("content") || "", tell = n => get(`meta[property="og:${n}"]`); return { title: document.title, h1: [...document.querySelectorAll("h1")].map(h => h.textContent), about: get('meta[name="description"]'), og: [tell("title"), tell("description"), tell("url"), tell("image"), tell("image:alt"), tell("type")], canon: document.querySelector("link[rel=canonical]").href, card: get('meta[name="twitter:card"]'), id: document.querySelector("main").dataset.project, data: JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent) }; });
+      names.add(m.title); abouts.add(m.about);
+      const live = "https://eduardoacabanillas.github.io/" + at(id), picture = fs.readFileSync(path.join(root, at(id), "share.jpg"));
+      const size = await page.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); return i.naturalWidth + "x" + i.naturalHeight; }, "share.jpg");
+      check(`${at(id)} opens directly and after a refresh`, first.status() === 200 && again.status() === 200 && m.id === id && m.h1.length === 1);
+      check(`${slug} has its own title, description and sharing picture`, m.title.endsWith(" | Eduardo Cabanillas") && m.h1[0].endsWith(m.title.split(" | ")[0]) && m.title.length <= 70 && m.about.length >= 70 && m.about.length <= 160 && m.og[0] === m.h1[0] && m.og[1] === m.about && m.og[2] === live && m.canon === live && m.og[3].startsWith(live + "share.jpg?v=") && m.og[4].startsWith(m.h1[0].replace("&", "and")) && m.og[5] === "article" && m.card === "summary_large_image" && size === "1200x630" && picture.length < 300000 && m.data["@graph"][0].url === live && m.data["@graph"][1].itemListElement.length === 2, JSON.stringify([m.title.length, m.about.length, size, picture.length]));
+      check(`${slug}: headings in order, no repeated ids, no dead links`, await page.evaluate(() => { const h = [...document.querySelectorAll("h1, h2, h3, h4, h5")].map(e => +e.tagName[1]), i = [...document.querySelectorAll("[id]")].map(e => e.id); return h.every((x, i) => !i || x <= h[i - 1] + 1) && i.length === new Set(i).size && [...document.querySelectorAll('a[href^="#"]')].every(a => document.getElementById(a.hash.slice(1))); }));
+      check(`${slug}: outside links open in a new tab and say so`, await page.$$eval('main a[href^="http"], #view-full', a => a.every(x => x.target === "_blank" && x.rel.includes("noopener") && x.getAttribute("aria-describedby") === "new-tab")));
+      const bare = await page.goto(url + at(id).slice(0, -1)); check(`${slug} also opens without the slash at the end`, bare.status() === 200 && page.url() === url + at(id));
+    }
+    check("eight different titles and descriptions", names.size === 8 && abouts.size === 8);
+    /* Links from before version 8.0 */
+    for (const [id] of pages) { await page.goto("about:blank"); await page.goto(url + "#" + id).catch(() => {}); await page.waitForURL(url + at(id), { timeout: 5000 }).catch(() => {}); if (page.url() !== url + at(id)) check(`the old link #${id} leads to the project page`, false, page.url()); }
+    check("the old links to each project lead to its page", page.url() === url + at("forensics"));
+    await page.goto(url + "projects/"); await page.waitForURL(url + "#projects"); check("/projects/ leads to the gallery", true);
+    /* Every link between the pages leads somewhere */
+    const seen = new Set(), dead = [];
+    for (const to of ["", "404.html", ...pages.map(p => at(p[0]))]) { const html = fs.readFileSync(path.join(root, to.endsWith("html") ? to : to + "index.html"), "utf8"); for (const m of html.matchAll(/(?:href|src)="([^"]+)"/g)) { if (/^(https?:|mailto:|data:|#)/.test(m[1])) continue; const u = new URL(m[1], url + to); seen.add(u.pathname); const file = path.join(root, u.pathname.replace(/\/$/, "/index.html")); if (!fs.existsSync(file) || u.hash && !fs.readFileSync(file, "utf8").includes(`id="${u.hash.slice(1)}"`)) dead.push(to + " > " + m[1]); } }
+    check(`all ${seen.size} addresses used inside the site exist`, !dead.length, dead.join(" | "));
+    const sitemap = fs.readFileSync(path.join(root, "sitemap.xml"), "utf8"), robots = fs.readFileSync(path.join(root, "robots.txt"), "utf8");
+    check("the sitemap lists the homepage and the eight projects, and robots.txt points to it", [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1].replace("https://eduardoacabanillas.github.io/", "")).join() === ["", ...pages.map(p => at(p[0]))].join() && /Allow: \//.test(robots) && robots.includes("https://eduardoacabanillas.github.io/sitemap.xml"));
+    check("the shared parts of every page are up to date", require("child_process").spawnSync("node", [path.join(root, "tools/pages.js"), "--check"]).status === 0);
+    await page.context().close();
+    /* An address that doesn't exist, two folders down. The 404 is expected, so this page is not watched for errors. */
+    const lost = await (await browser.newContext()).newPage(), answer = await lost.goto(url + "projects/no-such-project/");
+    await lost.waitForSelector("#open-term:not([hidden])").catch(() => {});
+    check("an unknown address says so and links to the projects", answer.status() === 404 && await lost.textContent("h1") === "This page does not exist" && await lost.getAttribute("main .btn.main", "href") === "/#projects" && await lost.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(7, 11, 20)"));
+    await lost.context().close();
+  }
+
+  /* The way around: header, back to projects, previous and next, related, contact */
+  async function around() {
+    const page = await open({ to: at("command-center") }), order = [];
+    for (let i = 0; i < 8; i++) {
+      const id = await page.getAttribute("main", "data-project"); order.push(id);
+      const p = pages.findIndex(p => p[0] === id), [prev, next] = await page.$$eval(".turn a", a => a.map(x => x.href)), related = await page.$$eval(".related .card a", a => a.map(x => x.href));
+      if (prev !== url + at(pages.at(p - 1)[0]) || next !== url + at(pages[(p + 1) % 8][0]) || related.length !== 2 || related.includes(page.url()) || new Set(related).size !== 2) check(`previous, next and related projects of ${id}`, false, [prev, next, ...related].join(" "));
+      await page.click(".turn a[rel=next]"); await page.waitForURL(next);
+    }
+    check("Next goes through all eight projects and around, with two related projects on each page", order.join() === pages.map(p => p[0]).join() && page.url() === url + at("command-center"), order.join());
+    await page.goBack(); check("the back button returns to the project before", page.url() === url + at("forensics"));
+    await page.click(".turn a[rel=prev]"); await page.waitForURL(url + at("phishing"));
+    await jump(page, ".related .card", 120); await page.waitForTimeout(600); const spot = await page.locator(".related .card .pic").first().boundingBox(); await page.mouse.click(spot.x + 40, spot.y + 60); await page.waitForURL(url + at("defender"));
+    check("a related project opens from its card", true);
+    await page.click("a.back"); await page.waitForURL(url + "#projects");
+    check("Back to Projects leads to the gallery", await until(page, () => { const t = document.querySelector("#projects h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .5; }));
+    const bad = [];
+    for (const [id] of pages) {
+      await page.goto(url + at(id));
+      const h = await page.evaluate(() => ({ nav: [...document.querySelectorAll("#nav a")].map(a => a.textContent + " " + a.href.replace(location.origin + "/", "")).join(), on: [...document.querySelectorAll("#nav [aria-current]")].map(a => a.textContent).join(), brand: document.querySelector(".brand").href, cv: [...document.querySelectorAll("a[download]")].map(a => a.pathname).join(), out: [...document.querySelectorAll("#contact .actions a[target]")].map(a => a.href).join(), mail: document.querySelector("#contact .mail").href }));
+      if (h.nav !== `Home ,Projects #projects,Skills #skills,Experience #experience,Certifications #certifications,Education #education,Contact ${at(id)}#contact` || h.on !== "Projects" || h.brand !== url || h.cv !== "/Eduardo-Cabanillas-Resume.pdf,/Eduardo-Cabanillas-Resume.pdf" || h.out !== "https://www.linkedin.com/in/eduardo-cabanillas-825236292/,https://github.com/eduardoacabanillas" || h.mail !== "mailto:eduardocabanillas0@icloud.com") bad.push(id + JSON.stringify(h));
+    }
+    check("every page has the same header, résumé, LinkedIn, GitHub and email links", !bad.length, bad[0]);
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click(".bar a[download]")]);
+    check("the résumé downloads from a project page", fs.readFileSync(await file.path()).subarray(0, 4).toString() === "%PDF");
+    await page.click('#nav a[href="#contact"]'); check("Contact is on the project page itself", await until(page, () => { const t = document.querySelector("#contact h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .8; }));
+    await page.click('#nav a:nth-child(4)'); await page.waitForURL(url + "#experience");
+    check("a menu link on a project page leads to that part of the homepage", await until(page, () => { const t = document.querySelector("#experience h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .5; }));
+    /* The project links on the homepage */
+    const links = await page.$$eval('.tally a, #skill-list p a, #education a, #overview a, .intro a', a => a.map(x => x.getAttribute("href"))), known = pages.map(p => at(p[0]));
+    check("the overview, the skills list and the capstone link lead to project pages", links.filter(l => l.startsWith("projects/")).every(l => known.includes(l)) && ["command-center", "defender", "cloudtrail", "llmnr", "phishing", "forensics"].every(id => links.includes(at(id))) && await page.$$eval('#education a[href="projects/phishing-incident-response/"]', a => a.length) === 1 && !links.some(l => l.startsWith("#") && pages.some(p => "#" + p[0] === l)), links.join());
+    await page.click('.tally a[href="projects/aws-cloudtrail/"]'); await page.waitForURL(url + at("cloudtrail")); check("a count in the overview opens its project", true);
+    /* The list of parts on the long pages */
+    for (const id of ["command-center", "network", "governance"]) {
+      await page.goto(url + at(id)); await page.waitForTimeout(500); const wrong = [];
+      for (const a of await page.$$(".contents a")) { await a.click(); const hash = await a.evaluate(a => a.hash); if (!await until(page, hash => { const t = document.querySelector(hash).getBoundingClientRect().top, on = document.querySelector(".contents [aria-current]"); return t > 0 && t < innerHeight * .4 && on?.hash === hash; }, hash, 4000)) wrong.push(hash); }
+      check(`the list of parts on ${id} goes to each part and marks it`, !wrong.length, wrong.join());
+    }
+    await page.context().close();
+  }
+
   async function terminal() {
     const page = await open(), box = "#drawer .entry input", last = () => page.$eval("#drawer .out", o => (o.lastElementChild?.textContent || "").replace(/\s+/g, " "));
     const type = async text => { await page.fill(box, ""); await page.type(box, text); await page.keyboard.press("Enter"); return last(); };
     await page.click("#open-term"); await page.waitForSelector("#drawer:not([hidden])");
     check("the terminal opens ready to type", await page.evaluate(() => document.activeElement.closest("#drawer") && document.activeElement.tagName === "INPUT"));
-    const names = ["help", "whoami", "about", "skills", "projects", "experience", "education", "certs", "resume", "contact", "github", "linkedin", "clear"];
+    const names = ["help", "whoami", "about", "skills", "projects", "open", "experience", "education", "certs", "resume", "contact", "github", "linkedin", "clear"];
     const help = await type("help");
     check("help lists every command", names.slice(1).every(n => help.includes(n)));
     for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "IT Support & Cybersecurity"], ["about", "Amazon Air", "English and Spanish"], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Academic project"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "November 24, 2026", "NSA Validated PoS and NSA CAE", "Python for IT Automation", "Starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
       const answer = await type(command);
       check(`command "${command}"`, words.every(w => answer.includes(w)), words.every(w => answer.includes(w)) ? "" : answer.slice(0, 200));
     }
-    for (const [i, id] of ["command-center", "network", "governance", "defender", "cloudtrail", "llmnr", "phishing", "forensics"].entries()) {
-      const answer = await type("projects " + (i + 1));
-      check(`"projects ${i + 1}" answers and moves the page to it`, answer.length > 120 && await until(page, id => { const t = document.getElementById(id).getBoundingClientRect().top; return t > 0 && t < innerHeight * .4; }, id));
+    check('"projects" links to all eight pages', (await type("projects"), await page.$$eval("#drawer .out > :last-child a[href]", a => a.map(x => x.href).join())) === pages.map(p => url + at(p[0])).join());
+    for (const [i, [id]] of pages.entries()) {
+      const answer = await type("projects " + (i + 1)), link = await page.$eval("#drawer .out > :last-child a", a => a.href + " " + a.textContent);
+      check(`"projects ${i + 1}" describes the project and links to its page`, answer.length > 120 && /Technologies/.test(answer) && link === `${url}${at(id)} View Project`, answer.slice(0, 160));
     }
+    await page.fill(box, ""); await page.type(box, "open aws"); await page.keyboard.press("Tab");
+    check("Tab completes a project", await page.inputValue(box) === "open aws-cloudtrail");
+    check("a project that doesn't exist gets a clear answer", (await type("open unicorn")).includes('No project matches "unicorn"') && page.url().split("#")[0] === url);
     const [file] = await Promise.all([page.waitForEvent("download"), type("resume")]);
     check('command "resume" downloads the résumé', file.suggestedFilename() === "Eduardo-Cabanillas-Resume.pdf");
     /* Outside sites are not opened for real, only the request to open them is checked */
@@ -215,6 +376,19 @@ function check(name, ok, info = "") {
     check("the terminal in the overview starts with the command list, and that stays out of the history", (await page.textContent("#term-here .out")).includes("Download résumé (PDF)") && await page.evaluate(() => document.activeElement.closest("#term-here") === null));
     await page.locator("#term-here input").fill("education"); await page.keyboard.press("Enter");
     check("the terminal in the overview answers in place", (await page.textContent("#term-here .out")).includes("Master of Science"));
+    for (const [command, id] of [["open 1", "command-center"], ["open forensics", "forensics"], ["cd phishing-incident-response", "phishing"], ["open 5", "cloudtrail"]]) {
+      await page.goto(url + at("network")); await page.click("#open-term"); await page.waitForSelector("#drawer:not([hidden])"); await type(command);
+      await page.waitForURL(url + at(id), { timeout: 4000 }).catch(() => {}); check(`"${command}" opens the project page`, page.url() === url + at(id), page.url());
+    }
+    /* On a project page the answers come from the homepage */
+    await page.click("#open-term"); await page.waitForSelector("#drawer:not([hidden])");
+    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas"], ["about", "Amazon Air", "English and Spanish"], ["skills networking", "Wireshark"], ["projects", "Sortation Operations Command Center", "Windows Digital Forensics"], ["projects 6", "Wireshark", "LLMNR"], ["experience", "Point of Contact"], ["education", "Western Governors University"], ["certs", "PenTest+"], ["contact", "eduardocabanillas0@icloud.com"]]) {
+      const answer = await type(command); check(`command "${command}" on a project page`, words.every(w => answer.includes(w)), answer.slice(0, 120));
+    }
+    await type("experience"); check("a part of the homepage gets a link to it", await page.$eval("#drawer .out > :last-child p:last-child a", a => a.href + " " + a.textContent) === url + "#experience View on the homepage");
+    await type("certs"); check("links in the answers lead to the right place", await page.$$eval("#drawer .out > :last-child a[target]", a => a.length === 7 && a.every(x => x.href.startsWith("https://cp.certmetrics.com/"))));
+    const [cv] = await Promise.all([page.waitForEvent("download"), type("resume")]); check('"resume" downloads the résumé from a project page', cv.suggestedFilename() === "Eduardo-Cabanillas-Resume.pdf");
+    await type("contact"); check('"contact" scrolls to the contact section of the same page', await until(page, () => document.querySelector("#contact h2").getBoundingClientRect().top < innerHeight));
     await page.context().close();
   }
 
@@ -238,8 +412,13 @@ function check(name, ok, info = "") {
     check("arrow keys, Home and End move between areas and open them", right === areas[1][0] && left === areas[7][0] && home === areas[0][0] && (await rows()).length === areas[0][1], [right, left, home].join());
     check("the areas are one Tab stop", await page.$$eval(".hub[tabindex='0']", b => b.length) === 1);
     await hub(4).click(); await page.waitForTimeout(700);
-    await page.click('.rack a[href="#forensics"]');
-    check("a skill links to the project it was used in", await until(page, () => { const t = document.getElementById("forensics").getBoundingClientRect().top; return t > -20 && t < 300; }));
+    const used = new Set();
+    for (const i of areas.keys()) { await hub(i).click(); for (const h of await page.$$eval(".rack a", a => a.map(x => x.getAttribute("href")))) used.add(h); }
+    check("the skills lead to the pages of the projects they were used in", ["command-center", "defender", "cloudtrail", "llmnr", "phishing", "forensics"].every(id => used.has(at(id))) && [...used].every(h => pages.some(p => at(p[0]) === h) || ["#experience", "#certifications"].includes(h)), [...used].join());
+    await hub(4).click(); await page.waitForTimeout(700); await page.click('.rack a[href="projects/digital-forensics/"]'); await page.waitForURL(url + at("forensics"));
+    check("a skill opens the project it was used in", true);
+    await page.goBack(); await page.waitForSelector("#skillbox.ready"); await page.waitForTimeout(500);
+    check("and the back button returns to the skills", await page.evaluate(() => { const r = document.getElementById("skills").getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));
     await page.click("#skill-view button:nth-child(2)");
     check("the plain list replaces the map", await page.isVisible("#skill-list") && await page.isHidden(".board"));
     await page.context().close();
@@ -261,9 +440,22 @@ function check(name, ok, info = "") {
     }
     await page.tap(".hub:nth-of-type(4)");
     check("a tap on an area opens its skills", (await page.$$eval(".rack b", b => b.map(x => x.textContent).join())).includes("Endpoint isolation"));
-    await jump(page, "#phishing .stage", 100); const x = () => page.$eval("#phishing .shot", e => e.getBoundingClientRect().left);
-    const was = await x(); await page.tap("#phishing .beats li:nth-child(4) button"); await page.waitForTimeout(900);
+    const desk = await open({ to: at("phishing"), ...devices["iPhone 13"], defaultBrowserType: undefined }); await desk.waitForSelector("#steps button");
+    const x = () => desk.$eval("#steps .shot", e => e.getBoundingClientRect().left), was = await x(); await desk.tap("#steps .beats li:nth-child(4) button"); await desk.waitForTimeout(900);
     check("on a phone the wide picture moves to the picked stage", was - await x() > 100, Math.round(was - await x()) + "px");
+    await desk.context().close();
+    await jump(page, "#network", 90); await page.waitForTimeout(1300);
+    check("on a phone the cards are lit without pointing at them", await page.$eval("#network path", p => getComputedStyle(p).strokeDashoffset) === "0px");
+    const words = await page.locator("#network .blurb").boundingBox(); await page.touchscreen.tap(words.x + 60, words.y + 20); await page.waitForURL(url + at("network"));
+    check("a tap anywhere on a card opens the project", true);
+    for (const [id] of pages) {
+      await page.goto(url + at(id)); await page.waitForTimeout(400);
+      const low = await page.$$eval("a, button, select, input", all => all.filter(x => x.offsetParent && !x.closest(".skip")).map(x => [x.textContent.trim().slice(0, 24) || x.ariaLabel, Math.round(x.getBoundingClientRect().height)]).filter(x => x[1] < 24));
+      check(`tap targets on ${id} are at least 24px tall`, !low.length, JSON.stringify(low.slice(0, 5)));
+    }
+    await page.goto(url + at("llmnr")); await page.waitForSelector("#steps button"); await page.locator("#steps li").nth(2).scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
+    check("on a phone the picture stays above the steps", await page.evaluate(() => { const p = document.querySelector(".tour > .stage").getBoundingClientRect(), bar = document.querySelector(".bar").getBoundingClientRect(); return Math.abs(p.top - bar.bottom) < 4 && p.bottom < innerHeight * .6; }));
+    await page.tap("#menu"); check("the menu opens on a project page", await page.isVisible("#nav")); await page.tap("#nav a:nth-child(3)"); await page.waitForURL(url + "#skills"); await page.waitForSelector("#skillbox.ready", { state: "attached" });
     const small = await page.$$eval("a, button, summary", all => all.filter(x => x.offsetParent && !x.closest(".skip")).map(x => [x.textContent.trim().slice(0, 24) || x.ariaLabel, Math.round(x.getBoundingClientRect().height)]).filter(x => x[1] < 24));
     check("every tap target is at least 24px tall", !small.length, JSON.stringify(small));
     await page.tap("#open-term"); await page.waitForSelector("#drawer:not([hidden])");
@@ -274,23 +466,25 @@ function check(name, ok, info = "") {
   }
 
   async function motion() {
-    const page = await open();
-    await page.waitForSelector("#hold:not([hidden])");
-    const top = f => page.evaluate(f => { const r = document.querySelector(".space").getBoundingClientRect(); scrollBy({ top: r.top - innerHeight * f, behavior: "instant" }); }, f);
-    await top(1.2); await page.waitForTimeout(200); await top(.7); await page.waitForTimeout(250);
-    check("the dashboard floats in pieces on the way in", await page.evaluate(() => document.querySelectorAll(".piece").length === 7 && !document.getElementById("deck").matches(".flat")));
-    await top(.1); await page.waitForTimeout(1300);
-    check("the dashboard is flat and readable once in view", await page.$eval("#deck", d => d.matches(".flat") && getComputedStyle(d).transform === "none" && getComputedStyle(d.querySelector("img")).filter === "none"));
-    await jump(page, "#llmnr .stage"); await page.waitForTimeout(600);
-    const running = () => page.evaluate(() => document.getAnimations().filter(a => a.playState === "running" && a.animationName).length);
-    const before = await running();
-    await page.evaluate(() => document.getElementById("hold").click());
-    const picture = () => page.$eval("#events", c => c.toDataURL());
-    await page.locator("#events").scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
-    const a = await picture(); await page.waitForTimeout(300);
-    check("Pause motion stops everything that moves by itself", before > 0 && await running() === 0 && a === await picture() && await page.getAttribute("#hold", "aria-pressed") === "true", before + " were moving");
-    await page.click("#steps button:nth-child(4)"); await page.waitForTimeout(200);
+    const dash = await open({ to: at("command-center") }); await dash.waitForSelector(".piece", { state: "attached" }); await dash.waitForTimeout(300);
+    check("the dashboard floats in pieces where the page opens", await dash.evaluate(() => document.querySelectorAll(".piece").length === 7 && !document.getElementById("deck").matches(".flat")));
+    await jump(dash, ".space", 80); await dash.waitForTimeout(1300);
+    check("the dashboard is flat and readable once in view", await dash.$eval("#deck", d => d.matches(".flat") && getComputedStyle(d).transform === "none" && getComputedStyle(d.querySelector("img")).filter === "none"));
+    await dash.context().close();
+    const tour = await open({ to: at("llmnr") }); await tour.waitForSelector("#hold:not([hidden])"); await tour.waitForTimeout(700);
+    const running = p => p.evaluate(() => document.getAnimations().filter(a => a.playState === "running" && a.animationName).length), before = await running(tour);
+    await tour.evaluate(() => document.getElementById("hold").click());
+    check("Pause motion stops the moving lines on a project page", before > 0 && await running(tour) === 0 && await tour.getAttribute("#hold", "aria-pressed") === "true", before + " were moving");
+    await tour.context().close();
+    const trail = await open({ to: at("cloudtrail") }), picture = () => trail.$eval("#events", c => c.toDataURL()); await trail.waitForTimeout(900);
+    const moving = await picture(); await trail.waitForTimeout(300); const alive = moving !== await picture();
+    await trail.evaluate(() => document.getElementById("hold").click()); await trail.waitForTimeout(200);
+    const a = await picture(); await trail.waitForTimeout(300); check("and the CloudTrail events", alive && a === await picture());
+    await trail.click("#steps button:nth-child(4)"); await trail.waitForTimeout(200);
     check("the log steps still work while paused", a !== await picture());
+    await trail.context().close();
+    const page = await open(); await page.waitForSelector("#hold:not([hidden])"); await page.evaluate(() => document.getElementById("hold").click()); await page.waitForTimeout(200);
+    check("nothing on the homepage moves while paused", await running(page) === 0);
     /* The counts in the overview: they take turns, stop when someone points at one, and hold still while paused */
     const line = () => page.$$eval(".tally li", l => l.findIndex(x => x.matches(".on"))), dots = () => page.$eval("#marks", c => c.toDataURL());
     await jump(page, "#overview"); await page.waitForTimeout(400);
@@ -419,7 +613,7 @@ function check(name, ok, info = "") {
 
     page = await open({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
     const text = await page.innerText("body");
-    check("works without JavaScript", await page.isVisible("#nav") && await page.isVisible("#skill-list") && !await page.isVisible("#views") && !await page.isVisible("#open-term") && ["Point of Contact", "183", "9 certifications", "Digital Forensics in Cybersecurity", "Cut it off from the network", "root cause and scope", "Splunk Enterprise (SPL)", "ITIL 4 Foundation"].every(t => text.includes(t)));
+    check("works without JavaScript", await page.isVisible("#nav") && await page.isVisible("#skill-list") && !await page.isVisible("#views") && !await page.isVisible("#open-term") && ["Point of Contact", "183", "9 certifications", "Digital Forensics in Cybersecurity", "4,032 CloudTrail events", "View Project", "Splunk Enterprise (SPL)", "ITIL 4 Foundation"].every(t => text.includes(t)));
     await page.context().close();
 
     /* The words people search for are in the page itself, and the lighthouse is gone */
@@ -433,31 +627,37 @@ function check(name, ok, info = "") {
     /* What is simulated is written down in README.md. On the page, each project says what kind it is, once. */
     const notes = /simulated scene|illustrat|decorative|not connected to|not a real|stands? for one|one dot per|if nothing happens|bring back earlier|notes and skills|click (here|to)|scroll to|drag to/i;
     check("no captions about the pictures and no notes about the site", !notes.test(text) && !notes.test(all.replace(/\/\*[\s\S]*?\*\//g, "")), (text.match(notes) || all.match(notes) || [""])[0]);
-    check("each project is classified once, and the synthetic data is mentioned once", (text.match(/synthetic/gi) || []).length === 1 && html.split("<article ").slice(1).filter(x => x.includes("data-kind") && x.split("</article>")[0].split('<p class="tag"><b>').length === 2).length === 8);
+    /* The same for the project pages */
+    const works = { "command-center": ["Nine live indicators", "183", "Demo uses synthetic data."], network: ["172.20.10.0/24", "$616,000"], governance: ["Risk assessment matrix", "PCI DSS"], defender: ["Isolate the endpoint", "Telemetry collection failure"], cloudtrail: ["4,032", "Through a new IAM account."], llmnr: ["The rogue host answers", "UDP 5355"], phishing: ["Containment", "Two reports for two readers"], forensics: ["Recovered deleted files", "10 pieces of potential forensic evidence"] };
+    for (const [id] of pages) {
+      const plain = await open({ to: at(id), javaScriptEnabled: false }), words = await plain.innerText("main"), source = fs.readFileSync(path.join(root, at(id), "index.html"), "utf8");
+      check(`${id} can be read without JavaScript, and has no notes about the site`, works[id].every(w => words.includes(w)) && await plain.locator("main button:visible").count() === 0 && !notes.test(words) && !/\u2014/.test(source) && (words.match(/synthetic/gi) || []).length === (id === "command-center" ? 1 : 0), works[id].filter(w => !words.includes(w)).join() + " " + await plain.locator("main button:visible").count());
+      await plain.context().close();
+    }
+    for (const [id] of pages) {
+      const still = await open({ to: at(id), reducedMotion: "reduce" }); await still.waitForTimeout(500);
+      const quiet = await still.evaluate(() => document.getAnimations().length === 0 && document.getElementById("hold").hidden && !document.querySelector(".piece, .reticle, .wait, canvas.on")), stored = await still.evaluate(() => localStorage.length + sessionStorage.length) + (await still.context().cookies()).length;
+      await still.keyboard.press("Tab"); check(`${id}: no motion when asked for less, nothing stored, and a link to skip the menu`, quiet && !stored && (await still.evaluate(() => document.activeElement.textContent)).startsWith("Skip"));
+      await still.context().close();
+    }
+    check("the cards mention no synthetic data twice, and each says its type once", !/synthetic/i.test(text) && html.split('<li class="card"').slice(1).every(x => x.split("</li>")[0].split('<p class="tag"><b>').length === 2));
   }
 
-  /* The governance case study: seven parts, and numbers that have to agree with each other */
+  /* The governance case study: its parts, and numbers that have to agree with each other */
   async function governance() {
-    const page = await open(), tabs = page.locator("#folder > .views button"), names = await tabs.allTextContents();
-    check("the case study has its seven parts", names.join() === "Risks,Governance,Compliance,Incident response,Continuity,Roadmap,Board report", names.join());
-    const alone = [];
-    for (let i = 0; i < names.length; i++) {
-      await tabs.nth(i).focus(); await page.keyboard.press("Enter");
-      alone.push(await page.$$eval("#folder .panel", (p, i) => p.every((x, n) => (x.offsetParent !== null) === (n === i)), i) && await tabs.nth(i).getAttribute("aria-pressed") === "true");
-    }
-    check("the keyboard opens each part, one at a time", alone.every(Boolean), alone.join());
-    check("every part says its figures are hypothetical", await page.$$eval("#folder .panel", p => p.length === 7 && p.every(x => /hypothetical/i.test(x.querySelector(".say").textContent))));
-    const all = await page.$eval("#governance", a => a.textContent);
-    check("it is labeled as a simulated case study of a fictional company", /^Simulated case study/.test(await page.textContent("#governance .tag")) && /fictional/i.test(all));
+    const page = await open({ to: at("governance") });
+    check("every part of the case study is on the page", (await page.$$eval("main > section[id] h2", h => h.map(x => x.textContent))).join() === "Overview,Risk assessment matrix,Security governance structure,Regulatory compliance mapping,Incident response lifecycle,Business continuity workflow,Security improvement roadmap,Report to the board,Policies,Training by role,Skills used,Sources,Contact", (await page.$$eval("main > section[id] h2", h => h.map(x => x.textContent))).join());
+    check("every part with figures says they are hypothetical", (await page.$$eval("#risks, #people, #compliance, #response, #continuity, #roadmap, #board", p => p.map(x => /hypothetical/i.test(x.querySelector(".say").textContent)))).join() === Array(7).fill(true).join());
+    const all = await page.evaluate(() => [...document.querySelectorAll("main > *:not(.related, .turn, #contact)")].map(e => e.textContent).join(" "));
+    check("it is labeled as a simulated case study of a fictional company", /Simulated case study/.test(await page.textContent(".sheet")) && /fictional/i.test(await page.textContent(".lead")));
     check("it names no school, course or employer", !/WGU|Western Governors|course|grade|assessment task|university|Amazon/i.test(all));
     /* Ratings */
-    await tabs.nth(0).click();
     const level = n => n >= 15 ? "Critical" : n >= 10 ? "High" : n >= 5 ? "Moderate" : "Low";
     const read = () => page.evaluate(() => {
-      const box = document.querySelector("#gov-risks .cells-5").getBoundingClientRect(), at = (v, size) => Math.floor(v / size * 5);
-      return [...document.querySelectorAll("#gov-risks .cells-5 b")].map((b, i) => {
+      const box = document.querySelector("#risks .cells-5").getBoundingClientRect(), at = (v, size) => Math.floor(v / size * 5);
+      return [...document.querySelectorAll("#risks .cells-5 b")].map((b, i) => {
         const r = b.getBoundingClientRect(), l = at(r.x + r.width / 2 - box.x, box.width) + 1, n = 5 - at(r.y + r.height / 2 - box.y, box.height);
-        const cell = document.querySelectorAll("#gov-risks .cells-5 i")[(5 - n) * 5 + l - 1].className, rate = [...document.querySelectorAll("#gov-risks .beats li")[i].querySelectorAll(".rate b")].filter(x => x.offsetParent);
+        const cell = document.querySelectorAll("#risks .cells-5 i")[(5 - n) * 5 + l - 1].className, rate = [...document.querySelectorAll("#risks .beats li")[i].querySelectorAll(".rate b")].filter(x => x.offsetParent);
         return { score: l * n, cell, shown: rate.map(x => x.textContent).join() };
       });
     });
@@ -468,46 +668,41 @@ function check(name, ok, info = "") {
     const then = await read(), count = (L, name) => L.filter(x => level(x.score) === name).length;
     check("the risks move to their ratings after the plan", agree(then) && then.every((x, i) => x.score < now[i].score), JSON.stringify(then));
     await page.click("#risk-when button:nth-child(1)");
-    check("the board report counts the same ratings", (await page.$$eval("#gov-board .compare p", p => p.map(x => x.textContent))).join("|") === `${count(now, "Critical")} critical, ${count(now, "High")} high, ${count(now, "Moderate")} moderate|${count(then, "Moderate")} moderate, ${count(then, "Low")} low` && count(now, "Critical") === 4 && /^Four of eight/.test(await page.textContent("#gov-board .claim")));
-    await page.click("#gov-risks .cells-5 b:nth-of-type(5)");
-    check("a click on the matrix opens the risk", await page.$eval("#gov-risks .beats li:nth-child(5)", li => li.classList.contains("on") && li.querySelector("button").getAttribute("aria-expanded") === "true"));
+    check("the board report counts the same ratings", (await page.$$eval("#board .compare p", p => p.map(x => x.textContent))).join("|") === `${count(now, "Critical")} critical, ${count(now, "High")} high, ${count(now, "Moderate")} moderate|${count(then, "Moderate")} moderate, ${count(then, "Low")} low` && count(now, "Critical") === 4 && /^Four of eight/.test(await page.textContent("#board .claim")));
+    await page.click("#risks .cells-5 b:nth-of-type(5)");
+    check("a click on the matrix opens the risk", await page.$eval("#risks .beats li:nth-child(5)", li => li.classList.contains("on") && li.querySelector("button").getAttribute("aria-expanded") === "true"));
     const plan = await page.evaluate(() => {
       const nums = e => (e.textContent.split(",  months")[0].match(/\d+/g) || []).map(Number), q = s => [...document.querySelectorAll(s)];
-      const staff = q("#governance .staff").map(nums), hours = t => { const [n, u] = t.trim().split(" "); return n * { min: 1 / 60, h: 1, days: 24 }[u]; };
+      const staff = q("main .staff").map(nums), hours = t => { const [n, u] = t.trim().split(" "); return n * { min: 1 / 60, h: 1, days: 24 }[u]; };
       return {
-        controls: q("#governance .map tbody tr").map(r => nums(r.children[1])).flat(), road: q("#governance .road p").map(p => (p.firstChild.textContent.match(/\d+/g) || []).map(Number)).flat(), hire: staff.reduce((s, [a, b]) => s + b - a, 0),
-        aims: q("#governance .aims").every(a => { const [, x, y, z] = a.textContent.match(/RPO (.+), RTO (.+), MTD (.+)/); return hours(x) <= hours(y) && hours(y) < hours(z); }),
-        links: q("#governance .refs a").every(a => a.target === "_blank" && a.rel === "noopener" && a.protocol === "https:"), refs: q("#governance .refs a").length
+        controls: q("main .map tbody tr").map(r => nums(r.children[1])).flat(), road: q("main .road p").map(p => (p.firstChild.textContent.match(/\d+/g) || []).map(Number)).flat(), hire: staff.reduce((s, [a, b]) => s + b - a, 0),
+        aims: q("main .aims").every(a => { const [, x, y, z] = a.textContent.match(/RPO (.+), RTO (.+), MTD (.+)/); return hours(x) <= hours(y) && hours(y) < hours(z); }),
+        links: q("main .refs a").every(a => a.target === "_blank" && a.rel === "noopener" && a.protocol === "https:"), refs: q("main .refs a").length
       };
     });
     const every = L => [1, 2, 3, 4, 5, 6, 7, 8].every(n => L.includes(n));
     check("every risk has a control and a place in the roadmap", every(plan.controls) && every(plan.road), JSON.stringify(plan));
-    check("the staffing adds up to the seven positions in the board report", plan.hire === 7 && /seven positions/.test(await page.textContent("#gov-board")), plan.hire);
+    check("the staffing adds up to the seven positions in the board report", plan.hire === 7 && /seven positions/.test(await page.textContent("#board")), plan.hire);
     check("every recovery target is shorter than the longest outage allowed", plan.aims);
     check("eight public standards are linked", plan.refs === 8 && plan.links);
-    /* Fit */
-    for (const width of [320, 390, 600, 768, 1001, 1366]) {
-      await page.setViewportSize({ width, height: 900 });
-      const bad = [];
-      for (let i = 0; i < names.length; i++) {
-        await tabs.nth(i).click();
-        bad.push(...await page.evaluate(name => [...document.querySelectorAll("#folder .panel:not([hidden]) *")].filter(e => !e.closest("svg, .hide, .shot") && e.getBoundingClientRect().width && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1 || e.matches("h4, h5, p, td, th, dd, .rate") && e.scrollWidth > e.clientWidth + 1 && e.clientWidth)).map(e => name + " " + e.tagName + "." + e.className + " " + e.textContent.slice(0, 20)).slice(0, 3), names[i]));
-      }
-      check(`all seven parts fit at ${width}px`, !bad.length, bad.slice(0, 5).join(" | "));
+    /* The response plan and the continuity plan */
+    for (const [id, n] of [["response", 5], ["impact", 5]]) {
+      const bad = []; for (let i = n - 1; i >= 0; i--) { await page.locator(`#${id} .beats button`).nth(i).click(); await page.waitForTimeout(60); if (await page.getAttribute(`#${id} .stage`, "data-on") !== "" + i) bad.push(i); }
+      check(`the ${n} steps of the ${id} plan change its picture`, await page.locator(`#${id} .beats button`).count() === n && !bad.length, bad.join());
     }
     await page.close();
-    const plain = await open({ javaScriptEnabled: false });
-    check("without scripts all seven parts are open", await plain.locator("#folder .panel:visible").count() === 7 && await plain.locator("#folder button:visible").count() === 0);
+    const plain = await open({ to: at("governance"), javaScriptEnabled: false });
+    check("without scripts both ratings of every risk are shown", await plain.locator("#risks .rate b:visible").count() === 16 && await plain.locator("main button:visible").count() === 0, [await plain.locator("#risks .rate b:visible").count(), await plain.locator("main button:visible").count()].join());
     await plain.close();
   }
 
   /* The network case study: the map, the panel beside it, and numbers that have to agree with each other */
   async function network() {
-    const page = await open({ reducedMotion: "reduce" }), level = n => n >= 15 ? "Critical" : n >= 10 ? "High" : n >= 5 ? "Moderate" : "Low";
+    const page = await open({ to: at("network"), reducedMotion: "reduce" }), level = n => n >= 15 ? "Critical" : n >= 10 ? "High" : n >= 5 ? "Moderate" : "Low";
     await jump(page, "#console"); await page.waitForSelector("#console.ready");
-    const net = (sel, n = 0) => page.locator("#network " + sel).nth(n), devices = () => page.$$eval("#net-map .node:not(.gone)", g => g.map(x => x.dataset.id)), old = () => net("#net-when button").click(), fresh = () => net("#net-when button", 1).click();
-    const all = await page.$eval("#network", a => a.textContent);
-    check("the network project is labeled as a simulated case study of a fictional company", /^Simulated case study/.test(await page.textContent("#network .tag")) && /fictional frozen food/.test(all) && all.includes("Conceptual simulation, not real traffic.") && /Hypothetical assessment/.test(await page.textContent("#net-risks")) && /Hypothetical/.test(await page.textContent("#net-road .say")) && /No money was spent/.test(await page.textContent("#net-cost .say")));
+    const net = (sel, n = 0) => page.locator("main " + sel).nth(n), devices = () => page.$$eval("#net-map .node:not(.gone)", g => g.map(x => x.dataset.id)), old = () => net("#net-when button").click(), fresh = () => net("#net-when button", 1).click();
+    const all = await page.evaluate(() => [...document.querySelectorAll("main > *:not(.related, .turn, #contact)")].map(e => e.textContent).join(" "));
+    check("the network project is labeled as a simulated case study of a fictional company", /Simulated case study/.test(await page.textContent(".sheet")) && /fictional frozen food/.test(all) && all.includes("Conceptual simulation, not real traffic.") && /Hypothetical assessment/.test(await page.textContent("#net-risks")) && /Hypothetical/.test(await page.textContent("#roadmap .say")) && /No money was spent/.test(await page.textContent("#budget .say")));
     check("the network project names no school, course or employer", !/WGU|Western Governors|\bcourse|\bgrade|assessment task|university|Amazon/i.test(all));
 
     /* Every device in both networks opens its own details */
@@ -569,7 +764,7 @@ function check(name, ok, info = "") {
     check("the filter shows one rating at a time", filter[0].length === 10 && ["Critical", "High", "Moderate"].every((w, i) => filter[i + 1].length === now.filter(x => level(x.l * x.n) === w).length && filter[i + 1].every(x => x === w)) && await page.locator("#net-levels button").nth(4).isDisabled(), JSON.stringify(filter));
     await page.locator("#net-levels button").nth(0).click();
     const found = [];
-    for (let i = 0; i < 10; i++) { await net("#net-risks .beats h5 button", i).click(); found.push(await agree("#net-risks .beats li", i, "data-old") && await net("#net-risks .finding", i).isVisible()); }
+    for (let i = 0; i < 10; i++) { await net("#net-risks .beats h4 button", i).click(); found.push(await agree("#net-risks .beats li", i, "data-old") && await net("#net-risks .finding", i).isVisible()); }
     check("each risk lights up its devices on the map", found.every(Boolean), found.join());
     await page.locator(".heat b").nth(3).click();
     check("a number on the heatmap opens its risk", await net("#net-risks .beats li", 3).evaluate(li => li.classList.contains("on") && li.querySelector("button").getAttribute("aria-expanded") === "true"));
@@ -587,26 +782,26 @@ function check(name, ok, info = "") {
     /* Keyboard */
     await fresh(); await page.locator(".node[data-id=fw1]").focus(); await page.keyboard.press("ArrowRight"); const right = await page.evaluate(() => document.activeElement.dataset.id);
     await page.keyboard.press("ArrowDown"); const down = await page.evaluate(() => document.activeElement.dataset.id); await page.keyboard.press("Enter");
-    check("the arrow keys move between devices and Enter opens one", right === "fw2" && down === "core2" && /Core switch pair/.test(await net("#net-parts .unit:not([hidden]) h5").textContent()) && await page.locator("#net-map [tabindex='0']").count() === 1, right + " " + down);
+    check("the arrow keys move between devices and Enter opens one", right === "fw2" && down === "core2" && /Core switch pair/.test(await net("#net-parts .unit:not([hidden]) h4").textContent()) && await page.locator("#net-map [tabindex='0']").count() === 1, right + " " + down);
     /* Full screen */
     await tool("expand").click(); const wide = await page.evaluate(() => { const d = document.querySelector(".net-full"), c = document.getElementById("console").getBoundingClientRect(); return d.open && d.contains(document.getElementById("console")) && c.width === innerWidth && Math.round(c.height) === innerHeight; });
     await page.keyboard.press("Control+Backquote"); await page.waitForTimeout(150); const quiet = await page.locator(".drawer:visible, #drawer:visible").count() === 0;
     await page.locator(".node[data-id=siem]").click(); const inside = /TCP 6514/.test(await net("", 0).count() ? await page.textContent("#net-parts .unit:not([hidden])") : "");
     await page.keyboard.press("Escape"); await page.waitForTimeout(80);
-    check("the map opens in full screen, works there, and Escape brings it back", wide && quiet && inside && await page.evaluate(() => !document.querySelector(".net-full").open && document.querySelector("#network > #console") && document.activeElement.dataset.do === "expand"));
+    check("the map opens in full screen, works there, and Escape brings it back", wide && quiet && inside && await page.evaluate(() => !document.querySelector(".net-full").open && document.querySelector("#map > #console") && document.activeElement.dataset.do === "expand"));
 
     /* The numbers behind it */
     const facts = await page.evaluate(() => {
-      const q = s => [...document.querySelectorAll("#network " + s)], num = t => +t.replace(/\D/g, "");
+      const q = s => [...document.querySelectorAll("main " + s)], num = t => +t.replace(/\D/g, "");
       const range = t => { const [ip, bits] = t.split("/"), start = ip.split(".").reduce((n, x) => n * 256 + +x, 0), size = 2 ** (32 - bits); return [start, size]; };
-      const nets = q("#net-plan .map:not(.rules) tbody tr").map(r => ({ vlan: r.cells[0].textContent, at: range(r.cells[2].textContent), hosts: +r.cells[3].textContent }));
+      const nets = q("#addresses .map:not(.rules) tbody tr").map(r => ({ vlan: r.cells[0].textContent, at: range(r.cells[2].textContent), hosts: +r.cells[3].textContent }));
       const cost = q(".costs dd b").map(b => num(b.textContent)), months = q(".road li").map(li => li.textContent.match(/onths (\d+) to (\d+)/).slice(1).map(Number)), covers = q(".road li p:first-of-type").map(p => ((p.firstChild.nodeType === 3 ? p.firstChild.data : "").match(/\d+/g) || []).map(Number));
       return {
         nets: nets.length === 11 && nets.every(n => n.at[0] % n.at[1] === 0 && n.hosts === n.at[1] - 2) && nets.every((a, i) => nets.every((b, j) => i === j || a.at[0] + a.at[1] <= b.at[0] || b.at[0] + b.at[1] <= a.at[0])),
         drawn: [...document.querySelectorAll(".net-fresh .zone-name")].flatMap(t => t.textContent.match(/\d+/g)).sort().join() === nets.map(n => n.vlan).sort().join(),
         rules: q(".rules tbody tr").length === 13 && /Deny/.test(q(".rules tbody tr").at(-1).textContent), cost: cost.slice(0, 4).reduce((a, b) => a + b) + cost[4] === num(q(".sum b")[0].textContent) && cost[4] === cost.slice(0, 4).reduce((a, b) => a + b) / 10, bars: q(".costs i").every((e, i) => Math.abs(e.offsetWidth / q(".costs i")[0].offsetWidth - cost[i] / cost[0]) < .01 || !e.offsetWidth),
         plan: q("#net-risks .finding").every((f, i) => { const mine = months.filter((_, n) => covers[n].includes(i + 1)); return mine.length && f.textContent.includes(`Months ${Math.min(...mine.map(m => m[0]))} to ${Math.max(...mine.map(m => m[1]))}`); }),
-        phases: months.length === 8 && months.at(-1)[1] === 15, decisions: q(".decide tbody tr").length === 12, links: q(".refs a").length === 8 && q(".refs a").every(a => a.target === "_blank" && a.rel === "noopener" && a.protocol === "https:")
+        phases: months.length === 8 && months.at(-1)[1] === 15, decisions: q("#decisions tbody tr").length === 12, links: q(".refs a").length === 8 && q(".refs a").every(a => a.target === "_blank" && a.rel === "noopener" && a.protocol === "https:")
       };
     });
     check("addresses, rules, budget, roadmap and references agree", Object.values(facts).every(Boolean), JSON.stringify(facts));
@@ -619,14 +814,13 @@ function check(name, ok, info = "") {
         const over = [...document.querySelectorAll(".node:not(.gone)")].filter(g => { const r = g.querySelector("rect").getBoundingClientRect(), t = g.lastChild.getBoundingClientRect(); return t.left < r.left || t.right > r.right || t.bottom > r.bottom; }).map(g => "name " + g.dataset.id);
         return [...wide, ...over];
       })); } }
-      for (let i = 0; i < 4; i++) { await page.locator("#net-folder > .views button").nth(i).click(); out.push(...await page.evaluate(() => [...document.querySelectorAll("#net-folder .panel:not([hidden]) *, #network .gist *")].filter(e => !e.closest(".hide, thead") && e.getBoundingClientRect().width > 1 && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1 || e.matches("h4, h5, p, td, th, dd") && e.scrollWidth > e.clientWidth + 1)).map(e => e.tagName + " " + e.textContent.slice(0, 20)))); }
-      check(`the network project fits at ${width}px`, !out.length, [...new Set(out)].slice(0, 6).join(" | "));
+      check(`the network map fits at ${width}px`, !out.length, [...new Set(out)].slice(0, 6).join(" | "));
     }
     await page.close();
   }
   async function network2() {
     /* With motion: the traffic moves, and the first scenario starts by itself */
-    const page = await open(); await jump(page, "#console"); await page.waitForSelector("#console.ready");
+    const page = await open({ to: at("network") }); await jump(page, "#console"); await page.waitForSelector("#console.ready");
     check("the first scenario plays when the map comes into view, next to the changes", await until(page, () => document.querySelector(".pulse.on")) && await page.isVisible("#net-changes") && await page.locator("#net-flows [aria-pressed=true]").textContent() === "Employee access");
     await page.locator("#net-flows button").nth(4).click(); await page.waitForTimeout(700);
     const a = await page.getAttribute(".pulse", "cx") + await page.getAttribute(".pulse", "cy"); await page.waitForTimeout(250);
@@ -636,20 +830,20 @@ function check(name, ok, info = "") {
     check("the pause button stops it", await page.getAttribute("#hold", "aria-pressed") === "true" && b === await page.getAttribute(".pulse", "cx")); await press();
     check("a blocked path ends with a stop mark before the firewall lets it through", await until(page, () => document.querySelectorAll(".trail .stop").length === 1 && document.getElementById("net-say").textContent === "Blocked at the firewall and logged.", null, 12000) && await page.textContent("#console > [role=status]") === "Blocked at the firewall and logged.");
     await page.close();
-    const phone = await open({ ...devices["iPhone 13"], defaultBrowserType: undefined }); await jump(phone, "#console"); await phone.waitForSelector("#console.ready");
+    const phone = await open({ to: at("network"), ...devices["iPhone 13"], defaultBrowserType: undefined }); await jump(phone, "#console"); await phone.waitForSelector("#console.ready");
     await phone.locator(".node[data-id=waf]").tap(); await phone.locator("#net-more").tap(); await phone.waitForTimeout(700);
     check("on a phone a tap on a device leads to its details", await phone.evaluate(() => { const r = document.querySelector("#net-parts .unit:not([hidden])").getBoundingClientRect(); return document.querySelector("#net-parts .unit:not([hidden])").dataset.id === "waf" && r.top > 0 && r.top < innerHeight; }));
-    await phone.locator("#net-side .views button").nth(3).tap(); await phone.locator("#net-risks .beats h5 button").nth(1).tap(); await phone.locator("#net-risks .on .to-map").tap(); await phone.waitForTimeout(800);
+    await phone.locator("#net-side .views button").nth(3).tap(); await phone.locator("#net-risks .beats h4 button").nth(1).tap(); await phone.locator("#net-risks .on .to-map").tap(); await phone.waitForTimeout(800);
     check("and a risk leads back to the map", await phone.evaluate(() => { const r = document.querySelector(".node.lit").getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }));
     await phone.locator("[data-do=expand]").tap(); await phone.waitForTimeout(700);
     check("the full-screen map fills the width of a phone", await phone.evaluate(() => { const r = document.querySelector(".node[data-id=internet] rect").getBoundingClientRect(); return r.width > innerWidth * .85; }));
     await phone.close();
-    const plain = await open({ javaScriptEnabled: false });
-    check("without scripts every word of the network project can be read", await plain.locator("#network .unit:visible").count() === 23 && await plain.locator("#network .flow-case li:visible").count() === 36 && await plain.locator("#network .finding:visible").count() === 10 && await plain.locator("#net-folder .panel:visible").count() === 4 && await plain.locator("#network button:visible").count() === 0, [await plain.locator("#network .flow-case li").count(), await plain.locator("#network button:visible").count()].join());
+    const plain = await open({ to: at("network"), javaScriptEnabled: false });
+    check("without scripts every word of the network project can be read", await plain.locator("main .unit:visible").count() === 23 && await plain.locator("main .flow-case li:visible").count() === 36 && await plain.locator("main .finding:visible").count() === 10 && await plain.locator("#decisions tbody tr:visible").count() === 12 && await plain.locator("main button:visible").count() === 0, [await plain.locator("main .flow-case li").count(), await plain.locator("main button:visible").count()].join());
     await plain.close();
   }
 
-  const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), first, menu, projects, terminal, skills, phone, motion, scenes, sound, facts, governance, network, network2, access };
+  const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, sound, facts, governance, network, network2, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

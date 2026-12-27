@@ -5,8 +5,8 @@ const short = s => s.replace(" (foundational)", "").replace("NIST Cybersecurity 
 /* Where the areas sit, in percent of the left side. Order: the same as the list. */
 const seats = [[46, 10], [76, 21], [87, 50], [76, 79], [46, 90], [16, 79], [7, 50], [16, 21]];
 
-/* icon(name): draws the icon for an area or a skill (js/icons.js). still(): true when nothing should move. */
-export function createMap(list, titles, still, icon) {
+/* places: the text and the address of what a skill was used in. icon(name): draws the icon for an area or a skill (js/icons.js). still(): true when nothing should move. */
+export function createMap(list, places, still, icon) {
   const areas = [...list.children].map(li => ({ id: li.dataset.id, name: li.querySelector("h3").textContent, skills: [...li.querySelectorAll("ul li")].map(s => ({ name: s.textContent, about: s.dataset.about, uses: s.dataset.in.split(" ").filter(Boolean) })) }));
   const el = make("div", "map"), board = make("div", "board"), canvas = make("canvas"), hubs = make("div", "hubs"), rack = make("ul", "rack"), core = make("div", "core");
   const pen = canvas.getContext("2d");
@@ -36,7 +36,7 @@ export function createMap(list, titles, still, icon) {
       const li = make("li"), text = make("div"), to = make("div", "to");
       text.append(make("b", "", short(s.name)));
       if (s.about) text.append(make("p", "", s.about));
-      for (const u of s.uses) { const l = make("a", "", titles[u]); l.href = "#" + u; to.append(l); }
+      for (const u of s.uses) { const l = make("a", "", places[u][0]); l.href = places[u][1]; to.append(l); }
       li.append(icon(s.name), text, to);
       if (!quiet && !still()) li.animate([{ opacity: 0, transform: "translateX(-26px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 90 + n * 45, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
       return li;

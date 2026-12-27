@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Secure Network Architecture &amp; Modernization | Eduardo Cabanillas</title>
+<meta name="description" content="A simulated case study: a flat company network redesigned with eleven VLANs, default-deny firewalls and Zero Trust, on an interactive network map.">
+<meta property="og:image:alt" content="Enterprise Secure Network Architecture and Modernization. Two firewalls and two core switches above four separate network zones.">
+<!-- shared:head -->
+<meta name="author" content="Eduardo Cabanillas">
+<meta name="version" content="8.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070b14">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="canonical" href="https://eduardoacabanillas.github.io/projects/secure-network-architecture/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Eduardo Cabanillas">
+<meta property="og:title" content="Enterprise Secure Network Architecture &amp; Modernization">
+<meta property="og:description" content="A simulated case study: a flat company network redesigned with eleven VLANs, default-deny firewalls and Zero Trust, on an interactive network map.">
+<meta property="og:url" content="https://eduardoacabanillas.github.io/projects/secure-network-architecture/">
+<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/secure-network-architecture/share.jpg?v=8.0">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../brand/icon-16.png?v=8.0" type="image/png" sizes="16x16">
+<link rel="icon" href="../../brand/icon-32.png?v=8.0" type="image/png" sizes="32x32">
+<link rel="icon" href="../../icon.svg?v=8.0" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=8.0">
+<link rel="preload" href="../../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css?v=8.0">
+<link rel="stylesheet" href="../../project.css?v=8.0">
+<link rel="modulepreload" href="../../js/app.js?v=8.0">
+<script type="module" src="../../js/project.js?v=8.0"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"Enterprise Secure Network Architecture & Modernization","description":"A simulated case study: a flat company network redesigned with eleven VLANs, default-deny firewalls and Zero Trust, on an interactive network map.","url":"https://eduardoacabanillas.github.io/projects/secure-network-architecture/","image":"https://eduardoacabanillas.github.io/projects/secure-network-architecture/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"Enterprise Secure Network Architecture & Modernization","item":"https://eduardoacabanillas.github.io/projects/secure-network-architecture/"}]}]}</script>
+<!-- /shared:head -->
+</head>
+<body>
+<!-- shared:top -->
+<a class="skip" href="#main">Skip to content</a>
+<!-- Icons from Lucide (ISC license, see fonts/LICENSES.txt) -->
+<svg class="defs" aria-hidden="true">
+  <symbol id="ec" viewBox="8 14 49 36"><path d="M8 14L33.4 14L27.8 19.6L13.6 19.6L13.6 29.2L23.6 29.2L23.6 34.8L13.6 34.8L13.6 44.4L27.8 44.4L33.4 50L8 50Z" fill="#e2e8f0"/><path d="M38.21 14L57 14L51.4 19.6L40.53 19.6L33.81 26.32L33.81 37.68L40.53 44.4L51.4 44.4L57 50L38.21 50L28.21 40L28.21 24Z" fill="#7dd3fc"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></symbol>
+  <symbol id="i-loud" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.740 2.740L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M14 10l7-7M20 10h-6V4M3 21l7-7M4 14h6v6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+</svg>
+
+<header class="bar">
+  <a class="brand" href="../../"><svg aria-hidden="true"><use href="#ec"/></svg><span>Eduardo Cabanillas</span></a>
+  <nav id="nav" aria-label="Main">
+    <a href="../../">Home</a>
+    <a href="../../#projects" aria-current="true">Projects</a>
+    <a href="../../#skills">Skills</a>
+    <a href="../../#experience">Experience</a>
+    <a href="../../#certifications">Certifications</a>
+    <a href="../../#education">Education</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <div class="tools-bar">
+    <button type="button" class="tool" id="sound" aria-pressed="false" aria-label="Interface sounds" data-tip="Turn sound on"><svg class="i" aria-hidden="true"><use href="#i-mute"/></svg><svg class="i" aria-hidden="true"><use href="#i-loud"/></svg></button>
+    <button type="button" class="tool" id="hold" aria-pressed="false" aria-label="Pause motion" data-tip="Pause motion"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
+    <button type="button" class="btn slim quiet" id="open-term" aria-haspopup="dialog" aria-label="Open terminal" data-tip="Open terminal"><svg class="i" aria-hidden="true"><use href="#i-term"/></svg><span>Terminal</span></button>
+    <a class="btn slim main" href="../../Eduardo-Cabanillas-Resume.pdf" download aria-label="Download résumé" data-tip="Download résumé"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span>Résumé</span></a>
+    <button type="button" class="tool menu" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+</header>
+<!-- /shared:top -->
+
+<main id="main" class="study net scenic" data-project="network" data-related="governance llmnr">
+  <div class="title">
+    <a class="back" href="../../#projects"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to Projects</a>
+    <h1>Enterprise Secure Network Architecture &amp; Modernization</h1>
+    <p class="lead">Vantry Cold Storage is a fictional frozen food warehouse and delivery company. Its offices, freezers, guests and order website share one network. This is the redesign.</p>
+    <dl class="sheet"><div><dt>Type</dt><dd>Simulated case study</dd></div><div><dt>Field</dt><dd>Network security engineering</dd></div><div><dt>Company</dt><dd>Fictional</dd></div><div><dt>Figures</dt><dd>Hypothetical</dd></div></dl>
+  </div>
+  <div class="view" aria-hidden="true"><div class="in"><img src="scene.webp" width="1600" height="880" alt="" fetchpriority="high"><svg viewBox="0 0 1000 550"><path pathLength="100" d="M485.4 146.1L489.8 145.9L493.5 145.3L496.4 144.2L498.4 142.8L499.6 141L500 138.7L500 129.4L500 120.3L500 111.5L500 102.9L500 94.6"/><path pathLength="100" d="M523.2 146.1L500 146.1"/><path pathLength="100" d="M475 178.6L500 178.6L525 178.6"/><path pathLength="100" d="M472.3 249.6L500 249.6L527.7 249.6"/><path pathLength="100" d="M409.4 194.5L407.8 206.2L406.2 218.4"/><path pathLength="100" d="M590.6 194.5L592.2 206.2L593.8 218.4"/><path pathLength="100" d="M448.8 194.5L465.6 200.3L482.6 206.2L500 212.3L517.7 218.4"/><path pathLength="100" d="M551.2 194.5L534.4 200.3L517.4 206.2L500 212.3L482.3 218.4"/><path pathLength="100" d="M364.4 269.1L362.2 281.3L361.4 283.8L359.9 285.9L357.7 287.6L354.9 288.7L351.4 289.4L347.2 289.7L321.2 289.7L295.1 289.7L269.1 289.7L243 289.7"/><path pathLength="100" d="M403.8 269.1L402 283.1L400.1 297.7L398.2 312.9"/><path pathLength="100" d="M596.2 269.1L598 283.1"/><path pathLength="100" d="M635.6 269.1L637.8 281.3L638.6 283.8L640.1 285.9L642.3 287.6L645.1 288.7L648.6 289.4L652.8 289.7L678.8 289.7L704.9 289.7L730.9 289.7L757 289.7L783.1 289.7L787.3 289.9L790.9 290.6L794 291.8L796.5 293.4L798.4 295.6L799.8 298.2L805.4 312.9"/></svg></div></div>
+  <nav class="contents" aria-label="On this page"><div><a href="#overview">Overview</a><a href="#map">Network map</a><a href="#decisions">Decisions</a><a href="#addresses">Addresses and rules</a><a href="#roadmap">Roadmap</a><a href="#budget">Budget</a><a href="#skills">Skills and sources</a></div></nav>
+  <section class="block full" id="overview">
+    <div class="say"><h2>Overview</h2></div>
+    <dl class="gist">
+      <div><dt>The problem</dt><dd>One infected laptop or one failed switch could stop the loading docks at all five sites.</dd></div>
+      <div><dt>The challenge</dt><dd>The freezers run day and night, their controllers are hard to patch, and four smaller sites depend on the main one.</dd></div>
+      <div><dt>My approach</dt><dd>Map which systems need to talk, split the network into eleven VLANs, and allow only that traffic.</dd></div>
+      <div><dt>Expected result</dt><dd>Fewer paths for an attacker, alerts while an attack is happening, and no single device that stops the docks.</dd></div>
+    </dl>
+  </section>
+  <section class="block full" id="map">
+    <div class="say"><h2>The network, before and after</h2><p>Pick a device, a risk or a traffic scenario. The map shows both networks.</p></div>
+    <div class="console" id="console">
+      <div class="net-bar"><div class="which" id="net-when" role="group" aria-label="Network to show"><button type="button" aria-pressed="false">Legacy<span> network</span></button><button type="button" aria-pressed="true">Modernized<span> network</span></button></div><div class="net-tools" id="net-tools" role="group" aria-label="Map controls"><button class="tool" type="button" data-do="out" data-tip="Zoom out" aria-label="Zoom out"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button><button class="tool" type="button" data-do="in" data-tip="Zoom in" aria-label="Zoom in"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button><button class="tool" type="button" data-do="reset" data-tip="Reset the view" aria-label="Reset the view"><svg class="i" aria-hidden="true"><use href="#i-reset"/></svg></button><button class="tool" type="button" data-do="expand" data-tip="Expand the map" aria-label="Expand the map"><svg class="i" aria-hidden="true"><use href="#i-expand"/></svg></button></div></div>
+      <div class="views flows" role="group" aria-label="Traffic scenarios" id="net-flows"><button type="button" aria-pressed="false">Employee access</button><button type="button" aria-pressed="false">Remote access</button><button type="button" aria-pressed="false">Customer order</button><button type="button" aria-pressed="false">Database access</button><button type="button" aria-pressed="false">VLAN crossing</button><button type="button" aria-pressed="false">Suspicious traffic</button><button type="button" aria-pressed="false">Failover</button></div>
+      <div class="net-main">
+        <div class="net-view"><div class="net-map" id="net-map"></div>
+          <div class="net-say"><p id="net-say"></p><button type="button" class="text" id="net-more" hidden>Details</button></div>
+          <p class="net-key"><span class="ok">Allowed</span><span class="look">Inspected or suspicious</span><span class="no">Blocked</span><small>Conceptual simulation, not real traffic.</small></p></div>
+        <div class="net-side" id="net-side">
+          <div class="views" role="group" aria-label="Information next to the map"><button type="button" aria-pressed="true">Changes</button><button type="button" aria-pressed="false">Component</button><button type="button" aria-pressed="false">Traffic</button><button type="button" aria-pressed="false">Risks</button></div>
+          <section class="pane on" id="net-changes"><h3>What changes</h3><ol class="swap">
+            <li data-old="core1 guest freezer" data-new="guest scanners laptops freezer app db id backup"><h4>Segmentation</h4><p class="was"><b>Before</b> One flat network. A guest phone can reach the freezer controls.</p><p class="then"><b>After</b> Eleven VLANs, with a firewall rule for every path between them.</p></li>
+            <li data-old="core1 wifi app" data-new="jump access wifi"><h4>Configuration</h4><p class="was"><b>Before</b> Telnet, plain HTTP and shared passwords.</p><p class="then"><b>After</b> SSH, TLS and one admin host for every change.</p></li>
+            <li data-old="fw1 core1 app" data-new="fw1 fw2 core1 core2 app"><h4>Equipment</h4><p class="was"><b>Before</b> The firewall, the core switch and most servers get no security updates.</p><p class="then"><b>After</b> Supported equipment, patched every month.</p></li>
+            <li data-old="laptops db remote" data-new="id vpn db"><h4>Access rights</h4><p class="was"><b>Before</b> Every office account can open the databases, and remote desktop needs only a password.</p><p class="then"><b>After</b> Access follows the job role, with multifactor sign-in.</p></li>
+            <li data-old="fw1 web app" data-new="ids siem"><h4>Monitoring</h4><p class="was"><b>Before</b> Logs stay on each device, and nobody reads them.</p><p class="then"><b>After</b> A sensor watches the core, and all logs go to one place.</p></li>
+            <li data-old="internet fw1 core1 backup" data-new="internet fw1 fw2 core1 core2 offsite"><h4>Single points of failure</h4><p class="was"><b>Before</b> One provider, one firewall and one core switch.</p><p class="then"><b>After</b> Two of each, automatic failover and an offsite backup.</p></li>
+          </ol></section>
+          <section class="pane" id="net-parts"><h3>Components</h3>
+            <div class="unit" data-id="customer"><h4>Customers</h4><p class="zone">Outside</p><dl><div><dt>Purpose</dt><dd>Order frozen goods and follow deliveries on the website.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>Their orders reach a website that runs beside the office computers.</dd></div><div class="then"><dt>Risk</dt><dd>Anyone on the internet can pose as a customer, so nothing they send is trusted.</dd></div><div class="then"><dt>Security controls</dt><dd>Request filtering, rate limits, and multifactor sign-in for business accounts.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP 443 to the web application firewall. Nothing else.</dd></div></dl></div>
+            <div class="unit" data-id="remote"><h4>Remote staff</h4><p class="zone">Outside</p><dl><div><dt>Purpose</dt><dd>Sales and support staff who work from home.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>They open remote desktop on port 3389, straight from the internet.</dd></div><div class="then"><dt>Risk</dt><dd>Stolen passwords and home networks nobody manages.</dd></div><div class="then"><dt>Security controls</dt><dd>A company laptop with a certificate, the VPN and a security key.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>UDP 500 and 4500 to the VPN gateway.</dd></div></dl></div>
+            <div class="unit" data-id="sites"><h4>Four warehouses</h4><p class="zone">Outside</p><dl><div><dt>Purpose</dt><dd>Smaller cold stores that use the applications at the main site.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>Each warehouse can reach every device at the main site.</dd></div><div class="then"><dt>Risk</dt><dd>A break-in at a small site could spread to the main site.</dd></div><div class="then"><dt>Security controls</dt><dd>Site-to-site VPN, and the same VLAN plan at every site.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>Encrypted tunnels to the VPN gateway.</dd></div></dl></div>
+            <div class="unit" data-id="offsite"><h4>Offsite backup</h4><p class="zone">Outside</p><dl><div><dt>Purpose</dt><dd>Keeps a copy of every backup away from the building.</dd></div><div class="then"><dt>Risk</dt><dd>A stolen backup account could delete the copy.</dd></div><div class="then"><dt>Security controls</dt><dd>A separate account, encryption, and copies that can’t be changed for 30 days.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP 443, from the backup server only.</dd></div></dl></div>
+            <div class="unit" data-id="internet"><h4>Internet</h4><p class="zone">Outside</p><dl><div><dt>Purpose</dt><dd>Connects customers, staff and warehouses through two providers.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>One provider. An outage cuts off all four warehouses.</dd></div><div class="then"><dt>Risk</dt><dd>Constant scanning, and outages at one provider.</dd></div><div class="then"><dt>Security controls</dt><dd>Only two services answer from outside. The second provider takes over when the first one fails.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>Ends at the firewalls.</dd></div></dl></div>
+            <div class="unit" data-id="fw1 fw2"><h4>Firewall pair</h4><p class="zone">Edge</p><dl><div><dt>Purpose</dt><dd>Checks traffic from the internet and between VLANs.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>One firewall without security updates, and rules nobody can explain.</dd></div><div class="then"><dt>Risk</dt><dd>One wrong rule can open the network or stop the business.</dd></div><div class="then"><dt>Security controls</dt><dd>Default deny, an owner for every rule, a second person to approve changes, and intrusion prevention.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>Only the 13 rules listed under Addresses and rules.</dd></div></dl></div>
+            <div class="unit" data-id="waf"><h4>Web app firewall</h4><p class="zone">DMZ, VLAN 30</p><dl><div><dt>Purpose</dt><dd>Receives every website request first and inspects it.</dd></div><div class="then"><dt>Risk</dt><dd>If traffic can go around it, the website is exposed.</dd></div><div class="then"><dt>Security controls</dt><dd>Rules for common web attacks, TLS certificates, and alerts to monitoring.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP 443 from the internet, TCP 8443 to the website.</dd></div></dl></div>
+            <div class="unit" data-id="web"><h4>Order website</h4><p class="zone">DMZ, VLAN 30</p><dl><div><dt>Purpose</dt><dd>Takes customer orders.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>It runs on the office network and opens the databases directly.</dd></div><div class="then"><dt>Risk</dt><dd>A flaw in the site can give an attacker a way in.</dd></div><div class="then"><dt>Security controls</dt><dd>Its own VLAN, no path to the databases, and fast patches for known exploited flaws.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP 8443 to the application servers.</dd></div></dl></div>
+            <div class="unit" data-id="vpn"><h4>VPN gateway</h4><p class="zone">DMZ, VLAN 30</p><dl><div><dt>Purpose</dt><dd>Ends the encrypted tunnels from remote staff and the warehouses.</dd></div><div class="then"><dt>Risk</dt><dd>It faces the internet, which makes it a common target.</dd></div><div class="then"><dt>Security controls</dt><dd>IKEv2, device certificates, multifactor sign-in and urgent patching.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>UDP 500 and 4500 in, then approved applications only.</dd></div></dl></div>
+            <div class="unit" data-id="core1 core2"><h4>Core switch pair</h4><p class="zone">Core</p><dl><div><dt>Purpose</dt><dd>Carries traffic between access switches, servers and firewalls.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>One switch, out of support and managed over Telnet.</dd></div><div class="then"><dt>Risk</dt><dd>A failure here stops everything behind it.</dd></div><div class="then"><dt>Security controls</dt><dd>Two switches on separate power, managed only from the admin host.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>Moves traffic inside a VLAN. The firewalls route between VLANs.</dd></div></dl></div>
+            <div class="unit" data-id="access"><h4>Access switches</h4><p class="zone">Core</p><dl><div><dt>Purpose</dt><dd>Connect wired devices and the wireless access points.</dd></div><div class="then"><dt>Risk</dt><dd>An open wall port lets a stranger plug in.</dd></div><div class="then"><dt>Security controls</dt><dd>802.1X sign-in, unused ports turned off, and a link to both core switches.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>Each port joins the VLAN of the device that signs in.</dd></div></dl></div>
+            <div class="unit" data-id="wifi"><h4>Wireless</h4><p class="zone">Core</p><dl><div><dt>Purpose</dt><dd>Connects scanners and visitors in the docks and offices.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>One password for staff, scanners and guests.</dd></div><div class="then"><dt>Risk</dt><dd>A shared password spreads and rarely changes.</dd></div><div class="then"><dt>Security controls</dt><dd>WPA3-Enterprise for company devices, a separate guest network, and alerts for unknown access points.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>Each wireless network leads to its own VLAN.</dd></div></dl></div>
+            <div class="unit" data-id="guest"><h4>Guests</h4><p class="zone">VLAN 140</p><dl><div><dt>Purpose</dt><dd>Internet access for drivers and visitors.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>Guest phones share a network with the freezer controls.</dd></div><div class="then"><dt>Risk</dt><dd>Unknown devices inside the building.</dd></div><div class="then"><dt>Security controls</dt><dd>Its own VLAN, a web filter, and guests can’t see each other.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>The internet only.</dd></div></dl></div>
+            <div class="unit" data-id="scanners"><h4>Scanners</h4><p class="zone">VLAN 120</p><dl><div><dt>Purpose</dt><dd>Track pallets from the truck to the freezer.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>Every scanner can reach every server.</dd></div><div class="then"><dt>Risk</dt><dd>Lost devices, and software that is hard to update.</dd></div><div class="then"><dt>Security controls</dt><dd>Device certificates, remote wipe and one allowed application.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP 443 to the application servers.</dd></div></dl></div>
+            <div class="unit" data-id="laptops"><h4>Workstations</h4><p class="zone">VLAN 110</p><dl><div><dt>Purpose</dt><dd>Office work, orders and delivery planning.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>People are administrators on their own computers.</dd></div><div class="then"><dt>Risk</dt><dd>Phishing and malware usually start here.</dd></div><div class="then"><dt>Security controls</dt><dd>Standard accounts, disk encryption, endpoint detection and a hardened setup.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP 443 to the application servers, and the web through a filter.</dd></div></dl></div>
+            <div class="unit" data-id="freezer"><h4>Freezer controls</h4><p class="zone">VLAN 130</p><dl><div><dt>Purpose</dt><dd>Keep the cold rooms at the right temperature.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>Any computer in the company can send a command.</dd></div><div class="then"><dt>Risk</dt><dd>A wrong command can spoil food, and the controllers are rarely patched.</dd></div><div class="then"><dt>Security controls</dt><dd>Their own VLAN, supplier access through the admin host, and an alarm that works without the network.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP 8883 to the application servers with readings. Commands come from the admin host only.</dd></div></dl></div>
+            <div class="unit" data-id="app"><h4>Applications</h4><p class="zone">VLAN 210</p><dl><div><dt>Purpose</dt><dd>Run ordering, stock and delivery planning.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>Security updates are missing, and sign-in uses plain HTTP.</dd></div><div class="then"><dt>Risk</dt><dd>They can open the databases, so attackers want them.</dd></div><div class="then"><dt>Security controls</dt><dd>Monthly patches, service accounts with few rights, and no open internet access.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP 443 from workstations and scanners, TCP 5432 to the databases.</dd></div></dl></div>
+            <div class="unit" data-id="db"><h4>Databases</h4><p class="zone">VLAN 220</p><dl><div><dt>Purpose</dt><dd>Store orders, customers and stock.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>Every office account can open them.</dd></div><div class="then"><dt>Risk</dt><dd>Theft or encryption of customer data.</dd></div><div class="then"><dt>Security controls</dt><dd>Encryption, access by role, query logs, and no path from workstations.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP 5432, from the application servers only.</dd></div></dl></div>
+            <div class="unit" data-id="id"><h4>Identity</h4><p class="zone">VLAN 230</p><dl><div><dt>Purpose</dt><dd>Checks who is signing in and from which device.</dd></div><div class="then"><dt>Risk</dt><dd>Whoever controls it controls every account.</dd></div><div class="then"><dt>Security controls</dt><dd>Multifactor sign-in, separate administrator accounts, and alerts when roles change.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP and UDP 88, TCP 636.</dd></div></dl></div>
+            <div class="unit" data-id="backup"><h4>Backups</h4><p class="zone">VLAN 240</p><dl><div><dt>Purpose</dt><dd>Copy the servers and device settings every night.</dd></div><div class="was"><dt>Weakness in the legacy network</dt><dd>A disk on the same network, open to every server.</dd></div><div class="then"><dt>Risk</dt><dd>Ransomware goes after backups first.</dd></div><div class="then"><dt>Security controls</dt><dd>The backup server starts every connection, one copy goes offsite, and a restore is tested every quarter.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP 443 to the servers and the offsite copy.</dd></div></dl></div>
+            <div class="unit" data-id="siem"><h4>Monitoring</h4><p class="zone">Security, VLAN 20</p><dl><div><dt>Purpose</dt><dd>Collects logs from every device and raises alerts.</dd></div><div class="then"><dt>Risk</dt><dd>Alerts that nobody answers.</dd></div><div class="then"><dt>Security controls</dt><dd>An owner for each alert, one year of logs, and read-only access.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP 6514 from every device.</dd></div></dl></div>
+            <div class="unit" data-id="ids"><h4>IDS/IPS sensor</h4><p class="zone">Security, VLAN 20</p><dl><div><dt>Purpose</dt><dd>Reads a copy of the core traffic and looks for attacks.</dd></div><div class="then"><dt>Risk</dt><dd>Encryption hides part of the picture.</dd></div><div class="then"><dt>Security controls</dt><dd>Signature updates, alerts tuned to this network, and blocking through the firewalls.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>A mirror of the core comes in. Only alerts go out.</dd></div></dl></div>
+            <div class="unit" data-id="jump"><h4>Admin host</h4><p class="zone">Management, VLAN 10</p><dl><div><dt>Purpose</dt><dd>The one place to manage switches, firewalls and servers.</dd></div><div class="then"><dt>Risk</dt><dd>An attacker here could change everything.</dd></div><div class="then"><dt>Security controls</dt><dd>Security keys, recorded sessions, and access that expires.</dd></div><div class="then"><dt>Allowed traffic</dt><dd>TCP 22 and 443 to managed devices.</dd></div></dl></div>
+          </section>
+          <section class="pane" id="net-traffic"><h3>Traffic scenarios</h3>
+            <div class="flow-case"><h4>Employee access</h4>
+              <div class="was"><p class="outcome ok">It works, but the password crosses the network unencrypted.</p><ol><li class="ok" data-path="laptops core1"><span class="hide">Allowed. </span>Any device that plugs in can join.</li><li class="ok" data-path="core1 app"><span class="hide">Allowed. </span>The sign-in page uses plain HTTP. TCP 80.</li></ol></div>
+              <div class="then"><p class="outcome ok">Allowed to one application, not to the whole network.</p><ol><li class="ok" data-path="laptops access"><span class="hide">Allowed. </span>The switch checks the workstation’s certificate and puts it in VLAN 110.</li><li class="look" data-path="access core1 fw1"><span class="hide">Inspected or suspicious. </span>The firewall checks the user, the device and rule 4. TCP 443.</li><li class="ok" data-path="fw1 core2 app"><span class="hide">Allowed. </span>The order application answers over TLS.</li></ol></div>
+            </div>
+            <div class="flow-case"><h4>Remote access</h4>
+              <div class="was"><p class="outcome look">Anyone with a stolen password can get in.</p><ol><li class="look" data-path="remote internet fw1"><span class="hide">Inspected or suspicious. </span>Remote desktop is open to the whole internet. TCP 3389.</li><li class="look" data-path="fw1 core1 app"><span class="hide">Inspected or suspicious. </span>A password is the only check, and the session can reach every device.</li></ol></div>
+              <div class="then"><p class="outcome ok">Allowed after a second factor, and only to approved applications.</p><ol><li class="ok" data-path="remote internet fw1 vpn"><span class="hide">Allowed. </span>The laptop opens an encrypted IKEv2 tunnel. UDP 500 and 4500.</li><li class="look" data-path="vpn fw1 core2 id"><span class="hide">Inspected or suspicious. </span>The identity service asks for a password and a security key.</li><li class="ok" data-path="vpn fw1 core2 app"><span class="hide">Allowed. </span>The session reaches the order application and nothing else.</li></ol></div>
+            </div>
+            <div class="flow-case"><h4>Customer order</h4>
+              <div class="was"><p class="outcome look">It works, but a break-in at the website reaches every server.</p><ol><li class="ok" data-path="customer internet fw1"><span class="hide">Allowed. </span>The order arrives. TCP 443.</li><li class="look" data-path="fw1 core1 web"><span class="hide">Inspected or suspicious. </span>The website runs beside the office computers.</li><li class="look" data-path="web core1 db"><span class="hide">Inspected or suspicious. </span>It opens the databases directly.</li></ol></div>
+              <div class="then"><p class="outcome ok">Allowed, and inspected before it reaches the website.</p><ol><li class="look" data-path="customer internet fw1 waf"><span class="hide">Inspected or suspicious. </span>The web app firewall opens the request and inspects it. TCP 443.</li><li class="ok" data-path="waf web"><span class="hide">Allowed. </span>Clean requests continue to the website.</li><li class="ok" data-path="web fw1 core2 app"><span class="hide">Allowed. </span>The website hands the order to the application servers. TCP 8443.</li></ol></div>
+            </div>
+            <div class="flow-case"><h4>Database access</h4>
+              <div class="was"><p class="outcome look">Nothing stops the workstation.</p><ol><li class="ok" data-path="app core1 db"><span class="hide">Allowed. </span>An application server reads an order.</li><li class="look" data-path="laptops core1 db"><span class="hide">Inspected or suspicious. </span>A workstation opens the same database. Every office account can.</li></ol></div>
+              <div class="then"><p class="outcome no">Only the application servers get through. The workstation is blocked.</p><ol><li class="ok" data-path="app core2 fw1"><span class="hide">Allowed. </span>An application server asks for an order with its own account.</li><li class="ok" data-path="fw1 core2 db"><span class="hide">Allowed. </span>Rule 5 lets it through. TCP 5432.</li><li class="no" data-path="laptops access core1 fw1"><span class="hide">Blocked. </span>A workstation tries the same port. No rule allows it, so the firewall drops it.</li></ol></div>
+            </div>
+            <div class="flow-case"><h4>VLAN crossing</h4>
+              <div class="was"><p class="outcome look">The guest reaches the freezer controls.</p><ol><li class="look" data-path="guest wifi core1"><span class="hide">Inspected or suspicious. </span>A guest phone joins the only network there is.</li><li class="look" data-path="core1 freezer"><span class="hide">Inspected or suspicious. </span>It can send commands to the freezer controls.</li></ol></div>
+              <div class="then"><p class="outcome no">Blocked at the firewall and logged.</p><ol><li class="no" data-path="guest wifi access core1 fw1"><span class="hide">Blocked. </span>A guest phone tries to reach the freezer controls. No rule allows VLAN 140 to VLAN 130.</li><li class="look" data-path="fw1 fw2 siem"><span class="hide">Inspected or suspicious. </span>The firewall sends a record of the attempt to monitoring.</li></ol></div>
+            </div>
+            <div class="flow-case"><h4>Suspicious traffic</h4>
+              <div class="was"><p class="outcome look">Nobody notices.</p><ol><li class="look" data-path="laptops core1 app"><span class="hide">Inspected or suspicious. </span>A workstation scans the servers.</li><li class="look" data-path="core1 db"><span class="hide">Inspected or suspicious. </span>It finds the databases. No sensor sees it, and no alert goes out.</li></ol></div>
+              <div class="then"><p class="outcome look">Detected, and the workstation is cut off.</p><ol><li class="look" data-path="laptops access core1"><span class="hide">Inspected or suspicious. </span>A workstation starts trying many addresses in a short time.</li><li class="look" data-path="core1 core2 ids"><span class="hide">Inspected or suspicious. </span>The sensor sees a copy of the traffic and recognizes a scan.</li><li class="look" data-path="ids siem"><span class="hide">Inspected or suspicious. </span>Monitoring matches it to the user and raises an alert.</li><li class="no" data-path="siem fw2 core1 access laptops"><span class="hide">Blocked. </span>An analyst moves the workstation to an isolated VLAN.</li></ol></div>
+            </div>
+            <div class="flow-case"><h4>Failover</h4>
+              <div class="was"><p class="outcome no">Ordering, scanners and the docks all stop.</p><ol><li class="no" data-path="laptops core1"><span class="hide">Blocked. </span>The only core switch fails. Nothing behind it can be reached.</li></ol></div>
+              <div class="then"><p class="outcome ok">Orders continue through the second firewall.</p><ol><li class="ok" data-path="laptops access core1"><span class="hide">Allowed. </span>Orders are on their way to the application servers.</li><li class="no" data-path="core1 fw1"><span class="hide">Blocked. </span>Firewall A loses power.</li><li class="ok" data-path="core1 fw2"><span class="hide">Allowed. </span>Firewall B takes over the same address and the open sessions.</li><li class="ok" data-path="fw2 core2 app"><span class="hide">Allowed. </span>The order arrives.</li></ol></div>
+            </div>
+          </section>
+          <section class="pane" id="net-risks"><h3>Risk assessment</h3><p class="hint">Likelihood times severity, each from 1 to 5. The number is the fix priority. Hypothetical assessment.</p>
+            <figure class="matrix heat" aria-hidden="true"><span class="up">Severity</span><ol class="rows"><li>5</li><li>4</li><li>3</li><li>2</li><li>1</li></ol><div class="cells-5"><i class="mod"></i><i class="high"></i><i class="crit"></i><i class="crit"></i><i class="crit"></i><i class="low"></i><i class="mod"></i><i class="high"></i><i class="crit"></i><i class="crit"></i><i class="low"></i><i class="mod"></i><i class="mod"></i><i class="high"></i><i class="crit"></i><i class="low"></i><i class="low"></i><i class="mod"></i><i class="mod"></i><i class="high"></i><i class="low"></i><i class="low"></i><i class="low"></i><i class="low"></i><i class="mod"></i><b data-l="5" data-i="4" data-l2="1" data-i2="4">1</b><b data-l="4" data-i="5" data-l2="2" data-i2="3">2</b><b data-l="4" data-i="4" data-l2="2" data-i2="4">3</b><b data-l="3" data-i="5" data-l2="1" data-i2="5">4</b><b data-l="3" data-i="4" data-l2="1" data-i2="4">5</b><b data-l="4" data-i="3" data-l2="3" data-i2="2">6</b><b data-l="3" data-i="4" data-l2="1" data-i2="3">7</b><b data-l="2" data-i="5" data-l2="2" data-i2="2">8</b><b data-l="2" data-i="5" data-l2="2" data-i2="2">9</b><b data-l="3" data-i="3" data-l2="2" data-i2="3">10</b></div><ol class="cols"><li>1</li><li>2</li><li>3</li><li>4</li><li>5</li></ol><span class="along">Likelihood</span></figure>
+            <div class="views" id="net-levels" role="group" aria-label="Ratings to show"><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">Critical</button><button type="button" aria-pressed="false">High</button><button type="button" aria-pressed="false">Moderate</button><button type="button" aria-pressed="false">Low</button></div>
+            <ol class="beats">
+              <li data-old="remote fw1 app" data-new="vpn fw1 fw2 id"><h4>Exposed remote desktop</h4><span class="rate"><b class="was crit">Critical 20</b> <b class="then low">Low 4</b></span><div class="finding"><p>Port 3389 answers anyone, and a password is the only check.</p><dl><div><dt>Affected</dt><dd>Remote staff, firewall, applications</dd></div><div><dt>Business impact</dt><dd>A stolen password could give an attacker a server.</dd></div><div><dt>Fix</dt><dd>Close the port. Staff use the VPN with a security key.</dd></div><div><dt>Today</dt><dd>Likelihood 5, severity 4. Critical 20</dd></div><div><dt>After the fix</dt><dd>Likelihood 1, severity 4. Low 4</dd></div><div><dt>Planned</dt><dd>Months 1 to 3</dd></div></dl></div></li>
+              <li data-old="core1 laptops app" data-new="fw1 fw2 laptops app"><h4>One flat network</h4><span class="rate"><b class="was crit">Critical 20</b> <b class="then mod">Moderate 6</b></span><div class="finding"><p>Every device can reach every other device.</p><dl><div><dt>Affected</dt><dd>Core switch, workstations, applications</dd></div><div><dt>Business impact</dt><dd>One infected workstation could stop all five sites.</dd></div><div><dt>Fix</dt><dd>Split the network into VLANs and deny traffic by default.</dd></div><div><dt>Today</dt><dd>Likelihood 4, severity 5. Critical 20</dd></div><div><dt>After the fix</dt><dd>Likelihood 2, severity 3. Moderate 6</dd></div><div><dt>Planned</dt><dd>Months 3 to 7</dd></div></dl></div></li>
+              <li data-old="fw1 app web" data-new="fw1 fw2 app web"><h4>Missing security updates</h4><span class="rate"><b class="was crit">Critical 16</b> <b class="then mod">Moderate 8</b></span><div class="finding"><p>Several systems are past the end of vendor support.</p><dl><div><dt>Affected</dt><dd>Firewall, applications, order website</dd></div><div><dt>Business impact</dt><dd>Known flaws stay open for anyone who scans for them.</dd></div><div><dt>Fix</dt><dd>Replace unsupported systems and patch the rest every month.</dd></div><div><dt>Today</dt><dd>Likelihood 4, severity 4. Critical 16</dd></div><div><dt>After the fix</dt><dd>Likelihood 2, severity 4. Moderate 8</dd></div><div><dt>Planned</dt><dd>Months 1 to 10</dd></div></dl></div></li>
+              <li data-old="freezer core1" data-new="freezer jump"><h4>Open freezer controls</h4><span class="rate"><b class="was crit">Critical 15</b> <b class="then mod">Moderate 5</b></span><div class="finding"><p>The controllers accept commands from the whole network.</p><dl><div><dt>Affected</dt><dd>Freezer controls, core switch</dd></div><div><dt>Business impact</dt><dd>A wrong setting could spoil a full cold room.</dd></div><div><dt>Fix</dt><dd>Give them their own VLAN. Only the admin host can send commands.</dd></div><div><dt>Today</dt><dd>Likelihood 3, severity 5. Critical 15</dd></div><div><dt>After the fix</dt><dd>Likelihood 1, severity 5. Moderate 5</dd></div><div><dt>Planned</dt><dd>Months 3 to 7</dd></div></dl></div></li>
+              <li data-old="db laptops" data-new="db id"><h4>Databases open to everyone</h4><span class="rate"><b class="was high">High 12</b> <b class="then low">Low 4</b></span><div class="finding"><p>Everyone in the office has the same access.</p><dl><div><dt>Affected</dt><dd>Databases, workstations</dd></div><div><dt>Business impact</dt><dd>A single stolen account could expose every customer record.</dd></div><div><dt>Fix</dt><dd>Access by role, and no path from workstations to the databases.</dd></div><div><dt>Today</dt><dd>Likelihood 3, severity 4. High 12</dd></div><div><dt>After the fix</dt><dd>Likelihood 1, severity 4. Low 4</dd></div><div><dt>Planned</dt><dd>Months 5 to 9</dd></div></dl></div></li>
+              <li data-old="web db" data-new="waf web"><h4>Website beside servers</h4><span class="rate"><b class="was high">High 12</b> <b class="then mod">Moderate 6</b></span><div class="finding"><p>The website has no separation from the office network.</p><dl><div><dt>Affected</dt><dd>Order website, databases</dd></div><div><dt>Business impact</dt><dd>A flaw in the site could lead to the databases.</dd></div><div><dt>Fix</dt><dd>Move it to the DMZ behind a web application firewall.</dd></div><div><dt>Today</dt><dd>Likelihood 4, severity 3. High 12</dd></div><div><dt>After the fix</dt><dd>Likelihood 3, severity 2. Moderate 6</dd></div><div><dt>Planned</dt><dd>Months 5 to 9</dd></div></dl></div></li>
+              <li data-old="wifi core1" data-new="wifi access jump"><h4>Shared passwords</h4><span class="rate"><b class="was high">High 12</b> <b class="then low">Low 3</b></span><div class="finding"><p>The same passwords have been used for years, some over Telnet.</p><dl><div><dt>Affected</dt><dd>Wireless, core switch</dd></div><div><dt>Business impact</dt><dd>A former employee could still get in.</dd></div><div><dt>Fix</dt><dd>Certificates for devices, named accounts for administrators, and SSH.</dd></div><div><dt>Today</dt><dd>Likelihood 3, severity 4. High 12</dd></div><div><dt>After the fix</dt><dd>Likelihood 1, severity 3. Low 3</dd></div><div><dt>Planned</dt><dd>Months 7 to 10</dd></div></dl></div></li>
+              <li data-old="backup core1" data-new="backup offsite"><h4>Backups within reach</h4><span class="rate"><b class="was high">High 10</b> <b class="then low">Low 4</b></span><div class="finding"><p>The backup disk is open to every server.</p><dl><div><dt>Affected</dt><dd>Backups, core switch</dd></div><div><dt>Business impact</dt><dd>Ransomware could encrypt the backups with everything else.</dd></div><div><dt>Fix</dt><dd>Keep one copy offsite that can’t be changed.</dd></div><div><dt>Today</dt><dd>Likelihood 2, severity 5. High 10</dd></div><div><dt>After the fix</dt><dd>Likelihood 2, severity 2. Low 4</dd></div><div><dt>Planned</dt><dd>Months 1 to 3</dd></div></dl></div></li>
+              <li data-old="core1 fw1" data-new="core1 core2 fw1 fw2"><h4>Single core switch</h4><span class="rate"><b class="was high">High 10</b> <b class="then low">Low 4</b></span><div class="finding"><p>There is no second firewall or core switch.</p><dl><div><dt>Affected</dt><dd>Core switch, firewall</dd></div><div><dt>Business impact</dt><dd>A power supply failure could stop loading for a day.</dd></div><div><dt>Fix</dt><dd>Run both in pairs, on separate power.</dd></div><div><dt>Today</dt><dd>Likelihood 2, severity 5. High 10</dd></div><div><dt>After the fix</dt><dd>Likelihood 2, severity 2. Low 4</dd></div><div><dt>Planned</dt><dd>Months 11 to 14</dd></div></dl></div></li>
+              <li data-old="fw1 core1 app" data-new="siem ids"><h4>Unread logs</h4><span class="rate"><b class="was mod">Moderate 9</b> <b class="then mod">Moderate 6</b></span><div class="finding"><p>Logs stay on each device until they are overwritten.</p><dl><div><dt>Affected</dt><dd>Firewall, core switch, applications</dd></div><div><dt>Business impact</dt><dd>An attacker could stay unnoticed for months.</dd></div><div><dt>Fix</dt><dd>Send every log to one place, with an owner for each alert.</dd></div><div><dt>Today</dt><dd>Likelihood 3, severity 3. Moderate 9</dd></div><div><dt>After the fix</dt><dd>Likelihood 2, severity 3. Moderate 6</dd></div><div><dt>Planned</dt><dd>Months 9 to 12</dd></div></dl></div></li>
+            </ol></section>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="block full" id="decisions">
+    <div class="say"><h2>Engineering decisions</h2><p>Twelve choices, the problem behind each one, and what should improve.</p></div>
+    <table class="decide"><caption class="hide">Engineering decisions</caption><thead><tr><th scope="col">Decision</th><th scope="col">Problem</th><th scope="col">Solution</th><th scope="col">Expected benefit</th></tr></thead><tbody>
+      <tr><th scope="row">VLAN segmentation</th><td data-as="Problem">Every device can reach every other device.</td><td data-as="Solution">Eleven VLANs, each with its gateway on the firewalls.</td><td data-as="Expected benefit">Malware on one laptop has far fewer places to go.</td></tr>
+      <tr><th scope="row">Firewall access control</th><td data-as="Problem">Rules were added for years and never removed.</td><td data-as="Solution">Default deny. Every rule has an owner and a review date.</td><td data-as="Expected benefit">Rules nobody needs get removed.</td></tr>
+      <tr><th scope="row">DMZ isolation</th><td data-as="Problem">The public website runs beside internal servers.</td><td data-as="Solution">The website gets its own VLAN and one path inward.</td><td data-as="Expected benefit">A break-in at the website has one watched path inward.</td></tr>
+      <tr><th scope="row">Secure protocols</th><td data-as="Problem">Telnet and HTTP send passwords in plain text.</td><td data-as="Solution">SSH, TLS and SNMPv3. The old protocols are turned off.</td><td data-as="Expected benefit">Captured traffic doesn’t reveal a password.</td></tr>
+      <tr><th scope="row">Role-based access control</th><td data-as="Problem">Every office account can read customer records.</td><td data-as="Solution">Access follows the job role and is reviewed every quarter.</td><td data-as="Expected benefit">A stolen account exposes less.</td></tr>
+      <tr><th scope="row">Multifactor authentication</th><td data-as="Problem">A password alone opens remote access.</td><td data-as="Solution">Security keys for administrators and remote staff.</td><td data-as="Expected benefit">A stolen password isn’t enough.</td></tr>
+      <tr><th scope="row">Secure remote connectivity</th><td data-as="Problem">Remote desktop faces the internet.</td><td data-as="Solution">An IKEv2 VPN with device certificates and approved applications only.</td><td data-as="Expected benefit">No internal service faces the internet.</td></tr>
+      <tr><th scope="row">Endpoint hardening</th><td data-as="Problem">People are administrators on their own computers.</td><td data-as="Solution">Standard accounts, disk encryption and a CIS baseline.</td><td data-as="Expected benefit">Malware runs with fewer rights.</td></tr>
+      <tr><th scope="row">Vulnerability management</th><td data-as="Problem">Patches wait until someone has time.</td><td data-as="Solution">Monthly scans. Flaws that are already being exploited come first.</td><td data-as="Expected benefit">The riskiest gaps close first.</td></tr>
+      <tr><th scope="row">Network monitoring</th><td data-as="Problem">Nobody sees traffic inside the network.</td><td data-as="Solution">A sensor on the core and one place for every log.</td><td data-as="Expected benefit">An attack can be noticed while it is happening.</td></tr>
+      <tr><th scope="row">High availability</th><td data-as="Problem">One failed switch stops the docks.</td><td data-as="Solution">Pairs of firewalls and core switches, and two internet providers.</td><td data-as="Expected benefit">One failure doesn’t stop the business.</td></tr>
+      <tr><th scope="row">Zero Trust principles</th><td data-as="Problem">Being inside the building is enough to be trusted.</td><td data-as="Solution">Every request is checked for user, device and destination.</td><td data-as="Expected benefit">Location alone gives no access.</td></tr>
+    </tbody></table>
+  </section>
+  <section class="block full" id="addresses">
+    <div class="say"><h2>Address plan and firewall rules</h2><p>Private addresses for the main site. The firewalls read the rules from the top and stop at the first match.</p></div>
+    <div class="plans"><table class="map"><caption class="hide">Address plan</caption><thead><tr><th scope="col">VLAN</th><th scope="col">Zone</th><th scope="col">Subnet</th><th scope="col">Hosts</th></tr></thead><tbody>
+      <tr><td>10</td><th scope="row">Management</th><td>172.20.10.0/24</td><td>254</td></tr>
+      <tr><td>20</td><th scope="row">Security</th><td>172.20.20.0/24</td><td>254</td></tr>
+      <tr><td>30</td><th scope="row">DMZ</th><td>172.20.30.0/26</td><td>62</td></tr>
+      <tr><td>110</td><th scope="row">Workstations</th><td>172.20.110.0/23</td><td>510</td></tr>
+      <tr><td>120</td><th scope="row">Scanners</th><td>172.20.120.0/23</td><td>510</td></tr>
+      <tr><td>130</td><th scope="row">Freezer controls</th><td>172.20.130.0/24</td><td>254</td></tr>
+      <tr><td>140</td><th scope="row">Guests</th><td>172.20.140.0/23</td><td>510</td></tr>
+      <tr><td>210</td><th scope="row">Applications</th><td>172.20.210.0/25</td><td>126</td></tr>
+      <tr><td>220</td><th scope="row">Databases</th><td>172.20.220.0/27</td><td>30</td></tr>
+      <tr><td>230</td><th scope="row">Identity</th><td>172.20.230.0/27</td><td>30</td></tr>
+      <tr><td>240</td><th scope="row">Backups</th><td>172.20.240.0/28</td><td>14</td></tr>
+    </tbody></table><table class="map rules"><caption class="hide">Firewall rules</caption><thead><tr><th scope="col">Rule</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Service</th><th scope="col">Action</th></tr></thead><tbody>
+      <tr><td>1</td><th scope="row">Internet</th><td>Web app firewall</td><td>TCP 443</td><td class="ok">Allow, inspect</td></tr>
+      <tr><td>2</td><th scope="row">Internet</th><td>VPN gateway</td><td>UDP 500, 4500</td><td class="ok">Allow</td></tr>
+      <tr><td>3</td><th scope="row">Order website</th><td>Applications</td><td>TCP 8443</td><td class="ok">Allow</td></tr>
+      <tr><td>4</td><th scope="row">Workstations, VPN users</th><td>Applications</td><td>TCP 443</td><td class="ok">Allow with MFA</td></tr>
+      <tr><td>5</td><th scope="row">Applications</th><td>Databases</td><td>TCP 5432</td><td class="ok">Allow</td></tr>
+      <tr><td>6</td><th scope="row">Scanners</th><td>Applications</td><td>TCP 443</td><td class="ok">Allow</td></tr>
+      <tr><td>7</td><th scope="row">Freezer controls</th><td>Applications</td><td>TCP 8883</td><td class="ok">Allow</td></tr>
+      <tr><td>8</td><th scope="row">Workstations, servers, VPN gateway</th><td>Identity</td><td>TCP/UDP 88, TCP&nbsp;636</td><td class="ok">Allow</td></tr>
+      <tr><td>9</td><th scope="row">Admin host</th><td>Network devices, servers, freezer controls</td><td>TCP 22, 443</td><td class="ok">Allow, record</td></tr>
+      <tr><td>10</td><th scope="row">All devices except guests</th><td>Monitoring</td><td>TCP 6514</td><td class="ok">Allow</td></tr>
+      <tr><td>11</td><th scope="row">Backup server</th><td>Servers, offsite backup</td><td>TCP 443</td><td class="ok">Allow</td></tr>
+      <tr><td>12</td><th scope="row">Guests, workstations</th><td>Internet</td><td>TCP 443 and DNS</td><td class="ok">Allow, filter</td></tr>
+      <tr><td>13</td><th scope="row">Any</th><td>Any</td><td>Any</td><td class="no">Deny, log</td></tr>
+    </tbody></table></div>
+  </section>
+  <section class="block full" id="roadmap">
+    <div class="say"><h2>Modernization roadmap</h2><p>Each phase ends when its result has been checked. Hypothetical 15-month schedule.</p></div>
+    <div class="months" aria-hidden="true"><span>Month 1</span><span>4</span><span>7</span><span>10</span><span>13</span></div><ol class="road">
+      <li><h3>Infrastructure assessment</h3><p><span class="hide">Months 1 to 2. Done when: </span></p><p class="done">Every device has an owner and a place on the map.</p><i class="m1-2" aria-hidden="true"></i></li>
+      <li><h3>Critical vulnerability fixes</h3><p>Risks 1, 3, 8<span class="hide">, months 1 to 3. Done when: </span></p><p class="done">Remote desktop is closed, and one backup copy is offsite.</p><i class="m1-3" aria-hidden="true"></i></li>
+      <li><h3>Network segmentation</h3><p>Risks 2, 4<span class="hide">, months 3 to 7. Done when: </span></p><p class="done">Each type of device has its own VLAN.</p><i class="m3-7" aria-hidden="true"></i></li>
+      <li><h3>Firewall and access control</h3><p>Risks 5, 6<span class="hide">, months 5 to 9. Done when: </span></p><p class="done">Default deny is on, and every rule has an owner.</p><i class="m5-9" aria-hidden="true"></i></li>
+      <li><h3>Infrastructure hardening</h3><p>Risks 3, 7<span class="hide">, months 7 to 10. Done when: </span></p><p class="done">Telnet is off, and every device matches its baseline.</p><i class="m7-10" aria-hidden="true"></i></li>
+      <li><h3>Monitoring</h3><p>Risk 10<span class="hide">, months 9 to 12. Done when: </span></p><p class="done">All logs arrive in one place, and each alert has an owner.</p><i class="m9-12" aria-hidden="true"></i></li>
+      <li><h3>Resilience</h3><p>Risk 9<span class="hide">, months 11 to 14. Done when: </span></p><p class="done">A firewall and a core switch have each been turned off in a test.</p><i class="m11-14" aria-hidden="true"></i></li>
+      <li><h3>Security validation</h3><p>All risks<span class="hide">, months 13 to 15. Done when: </span></p><p class="done">An outside tester has checked the zones, and the findings are closed.</p><i class="m13-15" aria-hidden="true"></i></li>
+    </ol>
+  </section>
+  <section class="block full" id="budget">
+    <div class="say"><h2>Estimated budget</h2><p>Hypothetical estimates for planning. No money was spent.</p></div>
+    <div class="brief"><div><p class="sum"><b>$616,000</b> estimated total</p><dl class="costs">
+      <div class="c0"><dt>Infrastructure</dt><dd><b>$252,000</b> <span>41%</span><i aria-hidden="true"></i><small>Firewall pair, core pair, access switches and wireless access points</small></dd></div>
+      <div class="c1"><dt>Security tools</dt><dd><b>$96,000</b> <span>16%</span><i aria-hidden="true"></i><small>Web application firewall, sensor, log platform and multifactor sign-in</small></dd></div>
+      <div class="c2"><dt>Licensing and support</dt><dd><b>$74,000</b> <span>12%</span><i aria-hidden="true"></i><small>First year of subscriptions and vendor support</small></dd></div>
+      <div class="c3"><dt>Implementation</dt><dd><b>$138,000</b> <span>22%</span><i aria-hidden="true"></i><small>Engineering hours, weekend changes, testing and training</small></dd></div>
+      <div class="c4"><dt>Contingency</dt><dd><b>$56,000</b> <span>9%</span><i aria-hidden="true"></i><small>10 percent of the four items above</small></dd></div>
+    </dl></div><div class="asks"><h3>What could change the estimate</h3><ol><li><b>The assessment.</b> It may find more switches and older cabling than the plan assumes.</li><li><b>The freezer controllers.</b> Their supplier may need to be on site when they move to the new network.</li><li><b>Support contracts.</b> A longer term costs more at the start and less each year.</li></ol><h3>Actual spending</h3><p>None. This is a design exercise, and nothing was bought or installed.</p></div></div>
+  </section>
+  <section class="block" id="controls">
+    <h2>Security controls</h2>
+    <div class="body">
+      <ul class="used"><li>Segmentation</li><li>Default deny</li><li>DMZ</li><li>Web application firewall</li><li>VPN</li><li>Multifactor sign-in</li><li>Role-based access</li><li>Endpoint hardening</li><li>Intrusion detection</li><li>Central logs</li><li>Offsite backups</li><li>Automatic failover</li></ul>
+    </div>
+  </section>
+  <section class="block" id="skills">
+    <h2>Skills used</h2>
+    <div class="body">
+      <ul class="used"><li>Network engineering</li><li>Network security</li><li>TCP/IP</li><li>VLANs</li><li>Firewall architecture</li><li>Infrastructure security</li><li>Zero Trust</li><li>Vulnerability management</li><li>Network monitoring</li><li>Security architecture</li><li>Risk management</li></ul>
+    </div>
+  </section>
+  <section class="block" id="sources">
+    <h2>Sources</h2>
+    <div class="body">
+      <ul class="refs"><li><a href="https://csrc.nist.gov/pubs/sp/800/207/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-207, Zero Trust Architecture<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/41/r1/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-41 Rev. 1, firewalls<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/77/r1/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-77 Rev. 1, IPsec VPNs<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/82/r3/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-82 Rev. 3, control systems<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/40/r4/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-40 Rev. 4, patching<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/94/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-94, IDS and IPS<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://www.cisecurity.org/controls" target="_blank" rel="noopener" aria-describedby="new-tab">CIS Controls<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://www.rfc-editor.org/rfc/rfc1918" target="_blank" rel="noopener" aria-describedby="new-tab">RFC 1918, private addresses<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li></ul>
+    </div>
+  </section>
+
+<!-- shared:end -->
+  <section class="related">
+    <h2>Related projects</h2>
+    <ul class="gallery">
+    <li class="card">
+      <div class="pic of-governance" aria-hidden="true"><div class="in"><img src="../../projects/cybersecurity-governance/scene.webp" width="1400" height="1080" alt="" loading="lazy"></div></div>
+      <div class="about">
+        <h3>Enterprise Cybersecurity Governance &amp; Risk Management</h3>
+        <p class="tag"><b>Simulated case study</b>, governance, risk and compliance</p>
+        <p class="blurb">The security program of a fictional ferry company: eight rated risks, who decides, and what to fix first.</p>
+        <p class="tech"><span class="hide">Technologies: </span>NIST CSF 2.0, PCI DSS 4.0.1, GDPR, NICE Framework</p>
+        <a class="btn slim" href="../../projects/cybersecurity-governance/">View Project<span class="hide">: Enterprise Cybersecurity Governance &amp; Risk Management</span></a>
+      </div>
+    </li>
+    <li class="card">
+      <div class="pic of-llmnr" aria-hidden="true"><div class="in"><img src="../../case-llmnr.webp" width="1600" height="1067" alt="" loading="lazy"><svg viewBox="0 0 1000 667"><path pathLength="100" d="M301.7 416.4L336.6 410.6L370.9 404.8L404.7 399.2L416.1 396.7L425.4 393.3L432.8 389.1L438.1 384L441.6 378.1L443.1 371.5L444.3 356.2"/><path pathLength="100" d="M647.1 398.7L602.7 395.5L591.2 394.1L581.6 391.5L574.1 388L568.5 383.4L564.9 377.8L563.2 371.3L561.7 356"/><path class="red" pathLength="100" d="M955.7 448.4L955.4 440.7L953.6 432.9L950.3 425L945.5 417.1L939.4 409.3L932.1 401.7L923.6 394.3M712.1 341.4L701.3 343.6L691.3 346.3L682.1 349.6L673.8 353.5L666.5 357.9L660.3 362.9L655.2 368.4L651.3 374.3L648.6 380.7L647.3 387.4L647.3 394.5L648.8 401.9L651.7 409.5L656 417.3L661.8 425.2L669.1 433.1L677.8 440.9L687.9 448.6L699.3 456L712 463.1L725.7 469.8L740.4 475.9L755.9 481.4L772 486.2L788.6 490.3L805.4 493.5L822.2 495.9L838.7 497.3L854.9 497.7L870.4 497.2L885.1 495.8L898.8 493.4L911.2 490.2L922.3 486.1L931.9 481.3L940 475.7L946.4 469.6L951.2 462.9L954.2 455.8L955.7 448.4"/></svg></div></div>
+      <div class="about">
+        <h3>Network Traffic Analysis with Wireshark</h3>
+        <p class="tag"><b>Hands-on lab</b>, CyberDefenders, December 2026</p>
+        <p class="blurb">One machine was answering name requests meant for others. I found it in a packet capture, and the two endpoints it affected.</p>
+        <p class="tech"><span class="hide">Technologies: </span>Wireshark, LLMNR, NetBIOS, NTLM, SMB</p>
+        <a class="btn slim" href="../../projects/wireshark-analysis/">View Project<span class="hide">: Network Traffic Analysis with Wireshark</span></a>
+      </div>
+    </li>
+    </ul>
+  </section>
+  <nav class="turn" aria-label="Previous and next project">
+    <a href="../../projects/sortation-command-center/" rel="prev"><span>Previous project</span> Sortation Operations Command Center</a>
+    <a href="../../projects/cybersecurity-governance/" rel="next"><span>Next project</span> Enterprise Cybersecurity Governance &amp; Risk Management</a>
+  </nav>
+  <section id="contact" class="last">
+    <div class="contact">
+      <h2>Contact</h2>
+      <p>Open to entry-level IT support, help desk and SOC analyst roles. Bilingual in English and Spanish.</p>
+      <a class="mail" href="mailto:eduardocabanillas0@icloud.com">eduardocabanillas0@<wbr>icloud.com</a>
+      <div class="actions">
+        <a class="btn main" href="../../Eduardo-Cabanillas-Resume.pdf" download><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Download Résumé</a>
+        <a class="btn" href="https://www.linkedin.com/in/eduardo-cabanillas-825236292/" target="_blank" rel="noopener" aria-describedby="new-tab">LinkedIn<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a>
+        <a class="btn" href="https://github.com/eduardoacabanillas" target="_blank" rel="noopener" aria-describedby="new-tab">GitHub<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p class="sign"><svg aria-hidden="true"><use href="#ec"/></svg>Eduardo Cabanillas</p>
+  <p><a href="#main">Back to top</a></p>
+</footer>
+<p id="new-tab" hidden>Opens in a new tab</p>
+<!-- /shared:end -->
+</body>
+</html>
