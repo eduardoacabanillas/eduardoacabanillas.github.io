@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>AWS CloudTrail Investigation in Splunk | Eduardo Cabanillas</title>
-<meta name="description" content="A hands-on lab: tracing an attacker through 4,032 AWS CloudTrail events in Splunk Enterprise, from a compromised IAM account to S3 access and persistence.">
+<meta name="description" content="Hands-on lab: analysis of 4,032 AWS CloudTrail events in Splunk Enterprise, covering IAM account compromise, unauthorized S3 access, and persistence.">
 <meta property="og:image:alt" content="AWS CloudTrail Investigation in Splunk. A field of 4,032 dots, one for each event, with a few raised in red.">
 <!-- shared:head -->
 <meta name="author" content="Eduardo Cabanillas">
-<meta name="version" content="8.1">
+<meta name="version" content="8.2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070b14">
@@ -17,22 +17,22 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Eduardo Cabanillas">
 <meta property="og:title" content="AWS CloudTrail Investigation in Splunk">
-<meta property="og:description" content="A hands-on lab: tracing an attacker through 4,032 AWS CloudTrail events in Splunk Enterprise, from a compromised IAM account to S3 access and persistence.">
+<meta property="og:description" content="Hands-on lab: analysis of 4,032 AWS CloudTrail events in Splunk Enterprise, covering IAM account compromise, unauthorized S3 access, and persistence.">
 <meta property="og:url" content="https://eduardoacabanillas.github.io/projects/aws-cloudtrail/">
-<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/aws-cloudtrail/share.jpg?v=8.1">
+<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/aws-cloudtrail/share.jpg?v=8.2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../../brand/icon-16.png?v=8.1" type="image/png" sizes="16x16">
-<link rel="icon" href="../../brand/icon-32.png?v=8.1" type="image/png" sizes="32x32">
-<link rel="icon" href="../../icon.svg?v=8.1" type="image/svg+xml" sizes="any">
-<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=8.1">
+<link rel="icon" href="../../brand/icon-16.png?v=8.2" type="image/png" sizes="16x16">
+<link rel="icon" href="../../brand/icon-32.png?v=8.2" type="image/png" sizes="32x32">
+<link rel="icon" href="../../icon.svg?v=8.2" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=8.2">
 <link rel="preload" href="../../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../style.css?v=8.1">
-<link rel="stylesheet" href="../../project.css?v=8.1">
-<link rel="modulepreload" href="../../js/app.js?v=8.1">
-<script type="module" src="../../js/project.js?v=8.1"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"AWS CloudTrail Investigation in Splunk","description":"A hands-on lab: tracing an attacker through 4,032 AWS CloudTrail events in Splunk Enterprise, from a compromised IAM account to S3 access and persistence.","url":"https://eduardoacabanillas.github.io/projects/aws-cloudtrail/","image":"https://eduardoacabanillas.github.io/projects/aws-cloudtrail/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"AWS CloudTrail Investigation in Splunk","item":"https://eduardoacabanillas.github.io/projects/aws-cloudtrail/"}]}]}</script>
+<link rel="stylesheet" href="../../style.css?v=8.2">
+<link rel="stylesheet" href="../../project.css?v=8.2">
+<link rel="modulepreload" href="../../js/app.js?v=8.2">
+<script type="module" src="../../js/project.js?v=8.2"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"AWS CloudTrail Investigation in Splunk","description":"Hands-on lab: analysis of 4,032 AWS CloudTrail events in Splunk Enterprise, covering IAM account compromise, unauthorized S3 access, and persistence.","url":"https://eduardoacabanillas.github.io/projects/aws-cloudtrail/","image":"https://eduardoacabanillas.github.io/projects/aws-cloudtrail/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"AWS CloudTrail Investigation in Splunk","item":"https://eduardoacabanillas.github.io/projects/aws-cloudtrail/"}]}]}</script>
 <!-- /shared:head -->
 </head>
 <body>
@@ -78,8 +78,8 @@
   <div class="title">
     <a class="back" href="../../#projects"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to Projects</a>
     <h1>AWS CloudTrail Investigation in Splunk</h1>
-    <p class="lead">An AWS account had been compromised. I traced the attacker through 4,032 CloudTrail events.</p>
-    <dl class="sheet"><div><dt>Type</dt><dd>Hands-on lab</dd></div><div><dt>Platform</dt><dd>CyberDefenders</dd></div><div><dt>Date</dt><dd>December 2026</dd></div><div><dt>Tools</dt><dd>Splunk Enterprise, SPL, AWS CloudTrail, AWS IAM, Amazon S3</dd></div></dl>
+    <p class="lead">SIEM investigation of a compromised AWS account across 4,032 CloudTrail events, covering unauthorized S3 access and attacker persistence.</p>
+    <dl class="sheet"><div><dt>Type</dt><dd>Hands-on lab, CyberDefenders</dd></div><div><dt>Domain</dt><dd>Cloud security</dd></div><div><dt>Technologies</dt><dd>Splunk Enterprise, SPL, AWS CloudTrail, AWS IAM, Amazon S3</dd></div><div><dt>Date</dt><dd>December 2026</dd></div></dl>
   </div>
   <figure class="evidence">
     <canvas id="events" role="img" aria-label="4,032 CloudTrail events"></canvas>
@@ -90,56 +90,55 @@
         <button type="button" aria-pressed="false">S3 access</button>
         <button type="button" aria-pressed="false">Persistence</button>
       </div>
-      <p class="answer" id="answer" role="status">I searched the full dataset in Splunk Enterprise with SPL.</p>
+      <p class="answer" id="answer" role="status">Full dataset queried in Splunk Enterprise with SPL.</p>
     </figcaption>
   </figure>
   <section class="block" id="objective">
-    <h2>Objective and challenges</h2>
+    <h2>Objective</h2>
     <div class="body">
-      <p>Find the account the attacker was using, what it reached, and how the attacker could get back in.</p>
-      <p>CloudTrail records what every account does, so the attacker’s actions sat among thousands of other events. I searched the full dataset in Splunk Enterprise with SPL.</p>
+      <p>Identify the compromised IAM account, the affected S3 resources, and the persistence mechanisms.</p>
     </div>
   </section>
   <section class="block" id="findings">
     <h2>Findings</h2>
     <div class="body">
-      <table class="decide"><caption class="hide">Findings</caption><thead><tr><th scope="col">Question</th><th scope="col">What I found</th><th scope="col">MITRE ATT&amp;CK</th></tr></thead><tbody>
-        <tr><th scope="row">Which account was compromised?</th><td data-as="What I found">An IAM account the attacker was using.</td><td data-as="ATT&amp;CK"><a href="https://attack.mitre.org/techniques/T1078/004/" target="_blank" rel="noopener" aria-describedby="new-tab">T1078.004 Cloud Accounts<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></td></tr>
-        <tr><th scope="row">What did it reach?</th><td data-as="What I found">S3 objects it was not authorized to access.</td><td data-as="ATT&amp;CK"><a href="https://attack.mitre.org/techniques/T1530/" target="_blank" rel="noopener" aria-describedby="new-tab">T1530 Data from Cloud Storage<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></td></tr>
-        <tr><th scope="row">How could the attacker return?</th><td data-as="What I found">Through a new IAM account.</td><td data-as="ATT&amp;CK"><a href="https://attack.mitre.org/techniques/T1136/003/" target="_blank" rel="noopener" aria-describedby="new-tab">T1136.003 Cloud Account<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></td></tr>
-        <tr><th scope="row">What else had changed?</th><td data-as="What I found">Group memberships, which gave the attacker lasting access.</td><td data-as="ATT&amp;CK"><a href="https://attack.mitre.org/techniques/T1098/" target="_blank" rel="noopener" aria-describedby="new-tab">T1098 Account Manipulation<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></td></tr>
+      <table class="decide"><caption class="hide">Findings</caption><thead><tr><th scope="col">Activity</th><th scope="col">Finding</th><th scope="col">MITRE ATT&amp;CK</th></tr></thead><tbody>
+        <tr><th scope="row">Account compromise</th><td data-as="Finding">Attacker activity under a compromised IAM account.</td><td data-as="ATT&amp;CK"><a href="https://attack.mitre.org/techniques/T1078/004/" target="_blank" rel="noopener" aria-describedby="new-tab">T1078.004 Cloud Accounts<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></td></tr>
+        <tr><th scope="row">Data access</th><td data-as="Finding">Unauthorized access to S3 objects.</td><td data-as="ATT&amp;CK"><a href="https://attack.mitre.org/techniques/T1530/" target="_blank" rel="noopener" aria-describedby="new-tab">T1530 Data from Cloud Storage<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></td></tr>
+        <tr><th scope="row">Persistence</th><td data-as="Finding">Unauthorized IAM account creation.</td><td data-as="ATT&amp;CK"><a href="https://attack.mitre.org/techniques/T1136/003/" target="_blank" rel="noopener" aria-describedby="new-tab">T1136.003 Cloud Account<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></td></tr>
+        <tr><th scope="row">Account manipulation</th><td data-as="Finding">Group membership changes supporting continued access.</td><td data-as="ATT&amp;CK"><a href="https://attack.mitre.org/techniques/T1098/" target="_blank" rel="noopener" aria-describedby="new-tab">T1098 Account Manipulation<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></td></tr>
       </tbody></table>
     </div>
   </section>
   <section class="block" id="timeline">
-    <h2>Rebuilding the timeline</h2>
+    <h2>Timeline Reconstruction</h2>
     <div class="body">
-      <p>I put the events in order by timestamp, then used source IP addresses and related events to follow the attacker from one step to the next.</p>
+      <p>Attack sequence reconstructed from event timestamps, source IP addresses, and correlated events.</p>
     </div>
   </section>
   <section class="block" id="prevention">
-    <h2>What would limit this attack</h2>
+    <h2>Recommended Mitigations</h2>
     <div class="body">
-      <dl class="points"><div><dt>Multifactor sign-in and short-lived keys</dt><dd>A stolen password is not enough, and a stolen key stops working.</dd></div><div><dt>Least privilege in S3</dt><dd>Each account opens only the objects its job needs.</dd></div><div><dt>Alerts on IAM changes</dt><dd>A new user or a group change is reported right away.</dd></div><div><dt>S3 data events in CloudTrail</dt><dd>They are off by default. Without them, opening an object leaves no CloudTrail record.</dd></div></dl>
+      <dl class="points"><div><dt>MFA and short-lived credentials</dt><dd>Limits the reuse of stolen passwords and access keys.</dd></div><div><dt>Least-privilege S3 policies</dt><dd>Restricts object access to required principals.</dd></div><div><dt>IAM change alerting</dt><dd>Detects new users and group membership changes.</dd></div><div><dt>S3 data event logging</dt><dd>Records object-level access, which CloudTrail excludes by default.</dd></div></dl>
     </div>
   </section>
   <section class="block" id="skills">
-    <h2>Skills used</h2>
+    <h2>Skills</h2>
     <div class="body">
-      <ul class="used"><li>SIEM searches</li><li>Log analysis</li><li>Cloud investigation</li><li>Timeline reconstruction</li></ul>
+      <ul class="used"><li>SIEM analysis</li><li>SPL</li><li>Log analysis</li><li>Cloud investigation</li><li>Timeline reconstruction</li></ul>
     </div>
   </section>
 
 <!-- shared:end -->
   <section class="related">
-    <h2>Related projects</h2>
+    <h2>Related Projects</h2>
     <ul class="gallery">
     <li class="card">
       <div class="pic of-llmnr" aria-hidden="true"><div class="in"><img src="../../case-llmnr.webp" width="1600" height="1067" alt="" loading="lazy"><svg viewBox="0 0 1000 667"><path pathLength="100" d="M301.7 416.4L336.6 410.6L370.9 404.8L404.7 399.2L416.1 396.7L425.4 393.3L432.8 389.1L438.1 384L441.6 378.1L443.1 371.5L444.3 356.2"/><path pathLength="100" d="M647.1 398.7L602.7 395.5L591.2 394.1L581.6 391.5L574.1 388L568.5 383.4L564.9 377.8L563.2 371.3L561.7 356"/><path class="red" pathLength="100" d="M955.7 448.4L955.4 440.7L953.6 432.9L950.3 425L945.5 417.1L939.4 409.3L932.1 401.7L923.6 394.3M712.1 341.4L701.3 343.6L691.3 346.3L682.1 349.6L673.8 353.5L666.5 357.9L660.3 362.9L655.2 368.4L651.3 374.3L648.6 380.7L647.3 387.4L647.3 394.5L648.8 401.9L651.7 409.5L656 417.3L661.8 425.2L669.1 433.1L677.8 440.9L687.9 448.6L699.3 456L712 463.1L725.7 469.8L740.4 475.9L755.9 481.4L772 486.2L788.6 490.3L805.4 493.5L822.2 495.9L838.7 497.3L854.9 497.7L870.4 497.2L885.1 495.8L898.8 493.4L911.2 490.2L922.3 486.1L931.9 481.3L940 475.7L946.4 469.6L951.2 462.9L954.2 455.8L955.7 448.4"/></svg></div></div>
       <div class="about">
         <h3>Network Traffic Analysis with Wireshark</h3>
         <p class="tag"><b>Hands-on lab</b>, CyberDefenders, December 2026</p>
-        <p class="blurb">One machine was answering name requests meant for others. I found it in a packet capture, and the two endpoints it affected.</p>
+        <p class="blurb">Packet capture analysis of LLMNR and NetBIOS name poisoning, identifying one rogue host and two affected endpoints.</p>
         <p class="tech"><span class="hide">Technologies: </span>Wireshark, LLMNR, NetBIOS, NTLM, SMB</p>
         <a class="btn slim" href="../../projects/wireshark-analysis/">View Project<span class="hide">: Network Traffic Analysis with Wireshark</span></a>
       </div>
@@ -149,7 +148,7 @@
       <div class="about">
         <h3>Microsoft Defender Endpoint Incident Response</h3>
         <p class="tag"><b>Guided simulations</b>, SysDesks, December 2026 to present</p>
-        <p class="blurb">Six response exercises covering an affected endpoint and a compromised account.</p>
+        <p class="blurb">Six response exercises covering endpoint isolation, malware quarantine, and session revocation for a compromised account.</p>
         <p class="tech"><span class="hide">Technologies: </span>Microsoft Defender, Microsoft Entra ID, wevtutil</p>
         <a class="btn slim" href="../../projects/defender-incident-response/">View Project<span class="hide">: Microsoft Defender Endpoint Incident Response</span></a>
       </div>
@@ -163,7 +162,7 @@
   <section id="contact" class="last">
     <div class="contact">
       <h2>Contact</h2>
-      <p>Open to entry-level IT support, help desk and SOC analyst roles. Bilingual in English and Spanish.</p>
+      <p>Seeking entry-level IT support, help desk, and SOC analyst roles. Bilingual in English and Spanish.</p>
       <a class="mail" href="mailto:eduardocabanillas0@icloud.com">eduardocabanillas0@<wbr>icloud.com</a>
       <div class="actions">
         <a class="btn main" href="../../Eduardo-Cabanillas-Resume.pdf" download><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Download Résumé</a>

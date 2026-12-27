@@ -42,7 +42,7 @@ function project(t, arg, found) {
 const commands = {
   help: { run: t => Object.entries(commands).filter(([, c]) => c.about).map(([n, c]) => { const r = row(t.button(n), c.about); r.classList.add("slim"); return r; }) },
   whoami: { about: "Name and field", run: () => [head(say(".brand")), make("p", "", say("h1 span"))] },
-  about: { about: "Introduction", go: "#home", run: () => [make("p", "", say(".summary")), make("p", "", say("#contact .contact > p").split(". ").pop())] },
+  about: { about: "Professional summary", go: "#home", run: () => [make("p", "", say(".summary")), make("p", "", say("#contact .contact > p").split(". ").pop())] },
   skills: { about: "Skills by area", go: "#skills", run: (t, arg) => {
     const all = areas(), hit = arg && all.find(a => same(a.name, arg));
     if (hit) return [head(hit.name), ...hit.list.map(s => make("p", "item", s))];
@@ -54,10 +54,10 @@ const commands = {
     if (!arg) return files().map((f, i) => row(t.button("projects " + (i + 1), String(i + 1)), link(f.url, f.name), make("em", "", f.kind)));
     return project(t, arg, f => [head(f.name), note(f.tag), make("p", "", f.about), row("Technologies", f.tech), make("p", "", link(f.url, "View Project"))]);
   } },
-  open: { about: "Open a project page, such as open 2", run: (t, arg) => {
+  open: { about: "Open a project page (open 2)", run: (t, arg) => {
     const other = { github: "github", linkedin: "linkedin", resume: "resume", "résumé": "resume" }[arg.toLowerCase()];
     if (other) return commands[other].run(t);
-    if (!arg) return [note("Which project?"), ...commands.projects.run(t)];
+    if (!arg) return [note("Usage: open <number or name>"), ...commands.projects.run(t)];
     return project(t, arg, f => { setTimeout(() => location.assign(f.url), 350); return [make("p", "", "Opening ", link(f.url, f.name))]; });
   } },
   experience: { about: "Work history", go: "#experience", run: () => [note(say(".firm")), ...jobs().flatMap(j => [row(j.when, make("b", "", j.role)), ...j.did.map(d => make("p", "item", d))])] },
@@ -116,7 +116,7 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
         if (["exit", "quit", "close"].includes(key) && close) return close();
         term.go = commands[name]?.go || "";
         const answer = make("div", "answer");
-        if (lost && name && !["help", "resume", "github", "linkedin", "clear"].includes(name)) { term.go = ""; answer.append(note("The answer could not be loaded. Check the connection, then reload the page.")); }
+        if (lost && name && !["help", "resume", "github", "linkedin", "clear"].includes(name)) { term.go = ""; answer.append(note("Unable to load data. Check the connection and reload the page.")); }
         else if (name) answer.append(...commands[name].run(term, rest.join(" ")));
         else {
           const guess = Object.keys(commands).map(c => [apart(key, c), c]).sort((a, b) => a[0] - b[0])[0];

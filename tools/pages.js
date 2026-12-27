@@ -82,7 +82,7 @@ function page(p, i) {
   const near = find(html, /data-related="([^"]+)"/, "related projects of " + file).split(" ").map(id => projects.find(q => q.id === id));
   const before = projects.at(i - 1), after = projects[(i + 1) % projects.length], turn = (q, rel, label) => `<a href="${up + q.url}" rel="${rel}"><span>${label}</span> ${q.title}</a>`;
   html = marked(html, "end", `  <section class="related">
-    <h2>Related projects</h2>
+    <h2>Related Projects</h2>
     <ul class="gallery">
     ${near.map(card).join("\n    ")}
     </ul>
@@ -106,9 +106,8 @@ ${newTab}`);
 /* A wrong address on this site. GitHub Pages shows this file for any address, so its links start at the top of the site. */
 function lost() {
   const flat = html => html.replaceAll(`="${up}`, '="/').replaceAll(`, ${up}`, ", /"), body = `<main id="main" class="lost">
-  <h1>This page does not exist</h1>
-  <p class="lead">The address may have changed or may be missing a letter.</p>
-  <div class="actions"><a class="btn main" href="/#projects">See all projects</a><a class="btn" href="/">Go to the homepage</a></div>
+  <h1>Page Not Found</h1>
+  <div class="actions"><a class="btn main" href="/#projects">View projects</a><a class="btn" href="/">Homepage</a></div>
 </main>`;
   return `<!DOCTYPE html>
 <html lang="en">

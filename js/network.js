@@ -10,27 +10,27 @@ const wall = "<path d='M12 9v1.260M16 3v5.460M21 9.120V5a2 2 0 0 0-2-2H5a2 2 0 0
 const box = "<rect x='1.500' y='6' width='21' height='12' rx='2'/><path d='M6 10.300h9M13 8.300l2 2-2 2M18 14h-9M11 12l-2 2 2 2'/>";
 const gear = {
   customer: ["<path d='m2.050 2.050 1.100-.03a1 1 0 0 1 1 .82l2.700 14.340A1 1 0 0 0 7.830 18H18M4.560 5h16.440a1 1 0 0 1 .98 1.200l-1.030 6.230A2 2 0 0 1 18.960 14H6.250'/><circle cx='18' cy='20' r='2'/><circle cx='8' cy='20' r='2'/>", "Customers"],
-  remote: ["<path d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/><path d='M3 10a2 2 0 0 1 .71-1.530l7-6a2 2 0 0 1 2.580 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/>", "Remote staff"],
-  sites: ["<path d='M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11'/><path d='M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.130-1.800l7.950-3.970a2 2 0 0 1 1.840 0l7.950 3.970A2 2 0 0 1 22 8zM6 13h12M6 17h12'/>", "Four warehouses"],
+  remote: ["<path d='M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8'/><path d='M3 10a2 2 0 0 1 .71-1.530l7-6a2 2 0 0 1 2.580 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/>", "Remote users"],
+  sites: ["<path d='M18 21V10a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1v11'/><path d='M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 1.130-1.800l7.950-3.970a2 2 0 0 1 1.840 0l7.950 3.970A2 2 0 0 1 22 8zM6 13h12M6 17h12'/>", "Warehouse sites"],
   offsite: ["<path d='M12 13v8M5 16.750A7 7 0 1 1 15.710 9h1.790a4.500 4.500 0 0 1 1.500 8.740M9 16l3-3 3 3'/>", "Offsite backup"],
   internet: ["<circle cx='12' cy='12' r='10'/><path d='M12 2a14.500 14.500 0 0 0 0 20 14.500 14.500 0 0 0 0-20M2 12h20'/>", "Internet"],
-  fw1: [wall, "Firewall A", "Old firewall"], fw2: [wall, "Firewall B"],
-  waf: ["<path d='M20 13c0 5-3.500 7.500-7.660 8.950a1 1 0 0 1-.67 0C7.500 20.500 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.500-1.200 6.240-2.720a1.170 1.170 0 0 1 1.520 0C14.510 3.810 17 5 19 5a1 1 0 0 1 1 1zM9 12l2 2 4-4'/>", "Web app firewall"],
-  web: ["<rect x='2' y='4' width='20' height='16' rx='2'/><path d='M14 4v4M18 4v4M2 8h20'/>", "Order website"],
+  fw1: [wall, "Firewall A", "Firewall"], fw2: [wall, "Firewall B"],
+  waf: ["<path d='M20 13c0 5-3.500 7.500-7.660 8.950a1 1 0 0 1-.67 0C7.500 20.500 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.500-1.200 6.240-2.720a1.170 1.170 0 0 1 1.520 0C14.510 3.810 17 5 19 5a1 1 0 0 1 1 1zM9 12l2 2 4-4'/>", "WAF"],
+  web: ["<rect x='2' y='4' width='20' height='16' rx='2'/><path d='M14 4v4M18 4v4M2 8h20'/>", "Web server"],
   vpn: ["<path d='M15.690 15A14.500 14.500 0 0 1 12 22a14.500 14.500 0 0 1 0-20 10 10 0 1 0 9.540 13M2 12h8.500M20 6V4a2 2 0 1 0-4 0v2'/><rect width='8' height='5' x='14' y='6' rx='1'/>", "VPN gateway"],
-  core1: [box, "Core switch A", "Old core switch"], core2: [box, "Core switch B"], access: [box, "Access switches"],
+  core1: [box, "Core switch A", "Core switch"], core2: [box, "Core switch B"], access: [box, "Access switches"],
   wifi: ["<path d='M12 20h.01M2 8.820a15 15 0 0 1 20 0M5 12.860a10 10 0 0 1 14 0M8.500 16.430a5 5 0 0 1 7 0'/>", "Wireless"],
-  guest: ["<rect x='6' y='2' width='12' height='20' rx='2'/><path d='M12 18h.01'/>", "Guests"],
+  guest: ["<rect x='6' y='2' width='12' height='20' rx='2'/><path d='M12 18h.01'/>", "Guest devices"],
   scanners: ["<path d='M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 7v10M12 7v10M17 7v10'/>", "Scanners"],
   laptops: ["<path d='M18 5a2 2 0 0 1 2 2v8.530a2 2 0 0 0 .21.900l1.070 2.120a1 1 0 0 1-.9 1.450H3.620a1 1 0 0 1-.9-1.450l1.070-2.120A2 2 0 0 0 4 15.530V7a2 2 0 0 1 2-2zM20 16H4'/>", "Workstations"],
   freezer: ["<path d='m10 20-1.250-2.500L6 18M10 4 8.750 6.500 6 6M10.590 15H10M2 12h6.500L10 9M20 14.540a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0zM4 10l1.500 2L4 14M7 21l3-6-1.500-3M7 3l3 6h2'/>", "Freezer controls"],
-  app: ["<rect width='20' height='8' x='2' y='2' rx='2'/><rect width='20' height='8' x='2' y='14' rx='2'/><path d='M6 6h.01M6 18h.01M10 6h.01M10 18h.01'/>", "Applications"],
+  app: ["<rect width='20' height='8' x='2' y='2' rx='2'/><rect width='20' height='8' x='2' y='14' rx='2'/><path d='M6 6h.01M6 18h.01M10 6h.01M10 18h.01'/>", "App servers"],
   db: ["<ellipse cx='12' cy='5' rx='9' ry='3'/><path d='M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0'/>", "Databases"],
   id: ["<path d='M12 10a2 2 0 0 0-2 2c0 1.020-.1 2.510-.26 4M14 13.120c0 2.380 0 6.380-1 8.880M17.290 21.020c.12-.6.43-2.300.5-3.020M2 12a10 10 0 0 1 18-6M2 16h.01M21.800 16c.2-2 .13-5.350 0-6M5 19.500C5.500 18 6 15 6 12a6 6 0 0 1 .34-2M8.650 22c.21-.66.45-1.320.57-2M9 6.800a6 6 0 0 1 9 5.200v2'/>", "Identity"],
-  backup: ["<path d='M12 13v8M20 8v11a2 2 0 0 1-2 2h-2M4 8v11a2 2 0 0 0 2 2h2M9 16l3-3 3 3'/><rect x='2' y='3' width='20' height='5' rx='1'/>", "Backups"],
-  siem: ["<path d='M22 12h-2.480a2 2 0 0 0-1.930 1.460l-2.350 8.360a.25.25 0 0 1-.48 0L9.240 2.180a.25.25 0 0 0-.48 0l-2.350 8.360A2 2 0 0 1 4.490 12H2'/>", "Monitoring"],
+  backup: ["<path d='M12 13v8M20 8v11a2 2 0 0 1-2 2h-2M4 8v11a2 2 0 0 0 2 2h2M9 16l3-3 3 3'/><rect x='2' y='3' width='20' height='5' rx='1'/>", "Backup server"],
+  siem: ["<path d='M22 12h-2.480a2 2 0 0 0-1.930 1.460l-2.350 8.360a.25.25 0 0 1-.48 0L9.240 2.180a.25.25 0 0 0-.48 0l-2.350 8.360A2 2 0 0 1 4.490 12H2'/>", "SIEM"],
   ids: ["<path d='M19.070 4.930A10 10 0 0 0 6.990 3.340M4 6h.01M2.290 9.620a10 10 0 1 0 19.020-1.270M16.240 7.760a6 6 0 1 0-8.010 8.910M12 18h.01M17.990 11.660a6 6 0 0 1-2.220 5.010M13.410 10.590l5.660-5.660'/><circle cx='12' cy='12' r='2'/>", "IDS/IPS sensor"],
-  jump: ["<path d='m7 11 2-2-2-2M11 13h4'/><rect width='18' height='18' x='3' y='3' rx='2'/>", "Admin host"]
+  jump: ["<path d='m7 11 2-2-2-2M11 13h4'/><rect width='18' height='18' x='3' y='3' rx='2'/>", "Jump host"]
 };
 const vlans = { guest: 140, scanners: 120, laptops: 110, freezer: 130, app: 210, db: 220, id: 230, backup: 240 };
 const rows = [["guest", "scanners", "laptops", "freezer"], ["app", "db", "id", "backup"]], oldRow = [["guest", "scanners", "laptops", "freezer"], ["app", "db", "web", "backup"]];
@@ -53,7 +53,7 @@ function wide(tall) {
     },
     past: {
       at: { ...outside, fw1: [470, F], core1: [470, C], wifi: [c(.5), C], ...line(oldRow[0]), ...line(oldRow[1], 4) },
-      zones: [["flat", 12, C - h - zone - 4, 916, S + 2 * h - C + zone + 14, "One network, 10.50.0.0/16"]],
+      zones: [["flat", 12, C - h - zone - 4, 916, S + 2 * h - C + zone + 14, "Flat network, 10.50.0.0/16"]],
       links: [...outer, "internet fw1", "fw1 core1", "core1 wifi", `wifi guest y${bus} x${c(0)}`, `wifi scanners y${bus} x${c(1)}`, ...[...oldRow[0].slice(2), ...oldRow[1]].map((id, i) => `core1 ${id} y${bus} x${c(i + 2)}`)]
     }
   };
@@ -73,7 +73,7 @@ function narrow() {
     },
     past: {
       at: { ...outside, fw1: [x, 190], core1: [x, 320], wifi: [89, 446], ...grid(oldRow) },
-      zones: [["flat", 3, 256, 346, 480, "One network, 10.50.0.0/16"]],
+      zones: [["flat", 3, 256, 346, 480, "Flat network, 10.50.0.0/16"]],
       links: [...outer, "internet fw1", "fw1 core1", "core1 wifi y392 x89", `wifi guest y498 x${p(0)}`, `wifi scanners y498 x${p(1)}`, ...oldRow[0].slice(2).map((id, i) => `core1 ${id} y498 x${p(i + 2)}`), ...oldRow[1].map((id, i) => `core1 ${id} y618 x${p(i)}`)]
     }
   };
@@ -112,7 +112,7 @@ export function createNetwork(root, { animate, still, near }) {
   /* ---------- The drawing ---------- */
   const world = s("g", { class: "world" }), back = s("g"), trail = s("g", { class: "trail" }), idle = s("g", { class: "idle" }), front = s("g"), flags = s("g", { class: "flags" }), pulse = s("circle", { class: "pulse", r: 5 });
   world.append(back, idle, trail, pulse, front, flags);
-  const svg = s("svg", { role: "group", "aria-label": "Network map. Use the arrow keys to move between devices." }, world);
+  const svg = s("svg", { role: "group", "aria-label": "Network topology. Arrow keys move between devices." }, world);
   map.append(svg);
   const nodes = {};
   for (const id in gear) {
@@ -238,7 +238,7 @@ export function createNetwork(root, { animate, still, near }) {
     tab = n; press(tabs, n); panes.forEach((p, i) => p.classList.toggle("on", i === n));
     for (const g of Object.values(nodes)) g.classList.remove("on");
     if (n !== 2) stop();
-    if (n === 0) { mark(); caption(change < 0 ? "Pick a device, a change or a traffic scenario." : swaps[change].querySelector(old ? ".was" : ".then").lastChild.textContent); }
+    if (n === 0) { mark(); caption(change < 0 ? (old ? "Single ISP, firewall, and core switch with no segmentation." : "Eleven VLANs with redundant ISPs, firewalls, and core switches.") : swaps[change].querySelector(old ? ".was" : ".then").lastChild.textContent); }
     if (n === 1) { flag([]); select(picked || "fw1", true); }
     if (n === 2) { light([]); flag([]); if (flow < 0) flow = 0; run(flow); }
     if (n === 3) rate();
@@ -250,7 +250,7 @@ export function createNetwork(root, { animate, still, near }) {
   /* Changes */
   swaps.forEach((li, i) => { const h = li.firstElementChild, b = document.createElement("button"); b.type = "button"; b.textContent = h.textContent; h.replaceChildren(b); b.onclick = () => { change = change === i ? -1 : i; show(0); if (change >= 0) reach(ids(li)[0]); }; });
   function mark() {
-    panes[0].querySelector("h3").textContent = old ? "What is wrong" : "What changes";
+    panes[0].querySelector("h3").textContent = old ? "Legacy weaknesses" : "Architecture changes";
     flag(swaps.flatMap((li, i) => change >= 0 && change !== i ? [] : ids(li).map(id => [id, i + 1, old ? "bad" : "good"])));
     swaps.forEach((li, i) => { li.classList.toggle("on", i === change); li.querySelector("button").setAttribute("aria-pressed", i === change); });
     light(change < 0 ? [] : ids(swaps[change]));
@@ -281,7 +281,7 @@ export function createNetwork(root, { animate, still, near }) {
   risks.forEach((li, i) => {
     const h = li.querySelector("h4"), b = document.createElement("button"), facts = li.querySelector(".finding"), go = document.createElement("button");
     b.type = go.type = "button"; b.textContent = h.textContent; h.replaceChildren(b); facts.id = "net-risk-" + (i + 1); b.setAttribute("aria-controls", facts.id);
-    go.className = "text to-map"; go.textContent = "Show on the map"; go.onclick = () => { map.scrollIntoView({ block: "center" }); nodes[ids(li)[0]].focus({ preventScroll: true }); }; facts.append(go);
+    go.className = "text to-map"; go.textContent = "Show on map"; go.onclick = () => { map.scrollIntoView({ block: "center" }); nodes[ids(li)[0]].focus({ preventScroll: true }); }; facts.append(go);
     b.onclick = () => { risk = risk === i ? -1 : i; rate(); if (risk >= 0) reach(ids(li)[0]); };
     dots[i].onclick = () => { risk = i; rate(); reach(ids(li)[0]); };
   });
@@ -301,11 +301,11 @@ export function createNetwork(root, { animate, still, near }) {
     risks.forEach((li, i) => { li.hidden = !shown[i]; li.classList.toggle("on", i === risk); li.querySelector("button").setAttribute("aria-expanded", i === risk); });
     flag(risks.flatMap((li, i) => shown[i] && (risk < 0 || risk === i) ? ids(li).slice(0, risk < 0 ? 1 : 9).map(id => [id, i + 1, band(li)]) : []));
     light(risk < 0 ? [] : ids(risks[risk]));
-    caption(risk < 0 ? (old ? "Ratings today. Pick a risk to see where it is." : "Expected ratings after the plan. Pick a risk to see what answers it.") : `${risks[risk].querySelector("button").textContent}: ${risks[risk].querySelector(".finding p").textContent}`, "", risk >= 0);
+    caption(risk < 0 ? (old ? "Current risk ratings" : "Projected residual risk") : `${risks[risk].querySelector("button").textContent}: ${risks[risk].querySelector(".finding p").textContent}`, "", risk >= 0);
   }
 
   /* ---------- Traffic ---------- */
-  const again = document.createElement("button"); again.type = "button"; again.className = "btn slim"; again.textContent = "Play again"; again.onclick = () => run(flow); panes[2].append(again);
+  const again = document.createElement("button"); again.type = "button"; again.className = "btn slim"; again.textContent = "Replay"; again.onclick = () => run(flow); panes[2].append(again);
   let film = null;
   function path(list) {
     const { at, links } = net(), all = [];
@@ -373,9 +373,9 @@ export function createNetwork(root, { animate, still, near }) {
   const titled = (text, icon) => { big.dataset.tip = text; big.setAttribute("aria-label", text); use.setAttribute("href", "#i-" + icon); };
   big.onclick = () => {
     if (full.open) return full.close();
-    gap.style.height = root.offsetHeight + "px"; root.before(gap); full.append(root); full.showModal(); titled("Close the expanded map", "shrink"); reset(); fit(); big.focus({ preventScroll: true });
+    gap.style.height = root.offsetHeight + "px"; root.before(gap); full.append(root); full.showModal(); titled("Close expanded map", "shrink"); reset(); fit(); big.focus({ preventScroll: true });
   };
-  full.addEventListener("close", () => { gap.replaceWith(root); titled("Expand the map", "expand"); reset(); fit(); big.focus({ preventScroll: true }); });
+  full.addEventListener("close", () => { gap.replaceWith(root); titled("Expand map", "expand"); reset(); fit(); big.focus({ preventScroll: true }); });
 
   /* ---------- Size ---------- */
   function fit() {

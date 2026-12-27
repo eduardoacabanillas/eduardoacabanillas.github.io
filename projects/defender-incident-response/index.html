@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Microsoft Defender Endpoint Incident Response | Eduardo Cabanillas</title>
-<meta name="description" content="Six guided simulations in Microsoft Defender and Entra ID: isolating an endpoint, quarantining malware, revoking sessions and preserving evidence.">
+<meta name="description" content="Six guided simulations in Microsoft Defender and Entra ID: endpoint isolation, malware quarantine, session revocation, and evidence preservation.">
 <meta property="og:image:alt" content="Microsoft Defender Endpoint Incident Response. A laptop on a dark desk with a network switch, a monitor and signed-in devices around it.">
 <!-- shared:head -->
 <meta name="author" content="Eduardo Cabanillas">
-<meta name="version" content="8.1">
+<meta name="version" content="8.2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070b14">
@@ -17,22 +17,22 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Eduardo Cabanillas">
 <meta property="og:title" content="Microsoft Defender Endpoint Incident Response">
-<meta property="og:description" content="Six guided simulations in Microsoft Defender and Entra ID: isolating an endpoint, quarantining malware, revoking sessions and preserving evidence.">
+<meta property="og:description" content="Six guided simulations in Microsoft Defender and Entra ID: endpoint isolation, malware quarantine, session revocation, and evidence preservation.">
 <meta property="og:url" content="https://eduardoacabanillas.github.io/projects/defender-incident-response/">
-<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/defender-incident-response/share.jpg?v=8.1">
+<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/defender-incident-response/share.jpg?v=8.2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../../brand/icon-16.png?v=8.1" type="image/png" sizes="16x16">
-<link rel="icon" href="../../brand/icon-32.png?v=8.1" type="image/png" sizes="32x32">
-<link rel="icon" href="../../icon.svg?v=8.1" type="image/svg+xml" sizes="any">
-<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=8.1">
+<link rel="icon" href="../../brand/icon-16.png?v=8.2" type="image/png" sizes="16x16">
+<link rel="icon" href="../../brand/icon-32.png?v=8.2" type="image/png" sizes="32x32">
+<link rel="icon" href="../../icon.svg?v=8.2" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=8.2">
 <link rel="preload" href="../../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../style.css?v=8.1">
-<link rel="stylesheet" href="../../project.css?v=8.1">
-<link rel="modulepreload" href="../../js/app.js?v=8.1">
-<script type="module" src="../../js/project.js?v=8.1"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"Microsoft Defender Endpoint Incident Response","description":"Six guided simulations in Microsoft Defender and Entra ID: isolating an endpoint, quarantining malware, revoking sessions and preserving evidence.","url":"https://eduardoacabanillas.github.io/projects/defender-incident-response/","image":"https://eduardoacabanillas.github.io/projects/defender-incident-response/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"Microsoft Defender Endpoint Incident Response","item":"https://eduardoacabanillas.github.io/projects/defender-incident-response/"}]}]}</script>
+<link rel="stylesheet" href="../../style.css?v=8.2">
+<link rel="stylesheet" href="../../project.css?v=8.2">
+<link rel="modulepreload" href="../../js/app.js?v=8.2">
+<script type="module" src="../../js/project.js?v=8.2"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"Microsoft Defender Endpoint Incident Response","description":"Six guided simulations in Microsoft Defender and Entra ID: endpoint isolation, malware quarantine, session revocation, and evidence preservation.","url":"https://eduardoacabanillas.github.io/projects/defender-incident-response/","image":"https://eduardoacabanillas.github.io/projects/defender-incident-response/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"Microsoft Defender Endpoint Incident Response","item":"https://eduardoacabanillas.github.io/projects/defender-incident-response/"}]}]}</script>
 <!-- /shared:head -->
 </head>
 <body>
@@ -79,40 +79,40 @@
     <div class="title">
       <a class="back" href="../../#projects"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to Projects</a>
       <h1>Microsoft Defender Endpoint Incident Response</h1>
-      <p class="lead">Six response exercises covering an affected endpoint and a compromised account.</p>
-      <dl class="sheet"><div><dt>Type</dt><dd>Guided simulations</dd></div><div><dt>Platform</dt><dd>SysDesks</dd></div><div><dt>Date</dt><dd>December 2026 to present</dd></div><div><dt>Tools</dt><dd>Microsoft Defender, Microsoft Entra ID, wevtutil</dd></div></dl>
+      <p class="lead">Endpoint and identity incident response across six exercises, including malware remediation, account containment, and log preservation.</p>
+      <dl class="sheet"><div><dt>Type</dt><dd>Guided simulations, SysDesks</dd></div><div><dt>Domain</dt><dd>Endpoint and identity security</dd></div><div><dt>Technologies</dt><dd>Microsoft Defender, Microsoft Entra ID, wevtutil</dd></div><div><dt>Date</dt><dd>December 2026 to present</dd></div></dl>
     </div>
     <figure class="stage">
-      <div class="shot"><img src="../../case-defender.webp" width="1600" height="1067" alt="" fetchpriority="high"><svg viewBox="0 0 1000 667" aria-hidden="true"><path class="cut" d="M531.9 397.6L572 393.3L611.7 389L624.4 386.9L634.4 383.6L641.7 379.1L646.3 373.6L648.1 367L647.3 359.5L642.3 339.8L637.5 321.1L632.9 303.5L628.6 286.8L624.5 271"/><path d="M827.6 360.3L794.7 358.6L762 356.9L729.4 355.2L719.9 354.2L711.5 352.4L704.2 349.8L698.1 346.4L693.2 342.3L689.3 337.3L678 319L667.3 301.6L657.2 285.1L647.6 269.4"/><path d="M677.2 287.9L655.2 268.8"/><path d="M545.4 214.9L540.7 203.4L536.2 192.4L531.9 181.8L527.7 171.6L523.7 161.8"/><path class="off" d="M272.3 417.3L235.7 416.5L199.2 415.8L162.8 415"/><path class="off" d="M293 386.1L275.6 370.1L259 354.8L243.2 340.1L228 326.1"/><path class="ring iso" d="M587.2 421.5L586.4 412.8L583.9 404.2L579.8 396L574.3 388.1L567.3 380.6L559 373.5L549.5 366.9L539 360.9M295.9 355.9L283.9 361.5L272.7 367.5L262.6 374.2L253.7 381.3L246 388.8L239.7 396.8L234.9 405L231.6 413.6L230 422.3L230.1 431.2L232 440.1L235.7 448.9L241.3 457.6L248.7 466L258 474L269 481.5L281.7 488.5L296 494.7L311.7 500.2L328.7 504.8L346.7 508.5L365.5 511.1L384.9 512.7L404.6 513.2L424.3 512.6L443.8 510.9L462.9 508.2L481.2 504.4L498.5 499.7L514.7 494.2L529.6 487.9L542.9 480.8L554.6 473.3L564.6 465.2L572.8 456.8L579.1 448.1L583.6 439.2L586.3 430.4L587.2 421.5"/><path class="go cut-go" pathLength="100" d="M531.9 397.6L572 393.3L611.7 389L624.4 386.9L634.4 383.6L641.7 379.1L646.3 373.6L648.1 367L647.3 359.5L642.3 339.8L637.5 321.1L632.9 303.5L628.6 286.8L624.5 271"/><path class="go" pathLength="100" d="M647.6 269.4L657.2 285.1L667.3 301.6L678 319L689.3 337.3L693.2 342.3L698.1 346.4L704.2 349.8L711.5 352.4L719.9 354.2L729.4 355.2L762 356.9L794.7 358.6L827.6 360.3"/><path class="go" pathLength="100" d="M523.7 161.8L527.7 171.6L531.9 181.8L536.2 192.4L540.7 203.4L545.4 214.9"/><path class="go off-go" pathLength="100" d="M272.3 417.3L235.7 416.5L199.2 415.8L162.8 415"/><path class="go off-go" pathLength="100" d="M293 386.1L275.6 370.1L259 354.8L243.2 340.1L228 326.1"/></svg><span class="at-laptop">Affected endpoint</span><span class="at-devices">Account sessions</span><span class="at-net">Rest of the network</span></div>
+      <div class="shot"><img src="../../case-defender.webp" width="1600" height="1067" alt="" fetchpriority="high"><svg viewBox="0 0 1000 667" aria-hidden="true"><path class="cut" d="M531.9 397.6L572 393.3L611.7 389L624.4 386.9L634.4 383.6L641.7 379.1L646.3 373.6L648.1 367L647.3 359.5L642.3 339.8L637.5 321.1L632.9 303.5L628.6 286.8L624.5 271"/><path d="M827.6 360.3L794.7 358.6L762 356.9L729.4 355.2L719.9 354.2L711.5 352.4L704.2 349.8L698.1 346.4L693.2 342.3L689.3 337.3L678 319L667.3 301.6L657.2 285.1L647.6 269.4"/><path d="M677.2 287.9L655.2 268.8"/><path d="M545.4 214.9L540.7 203.4L536.2 192.4L531.9 181.8L527.7 171.6L523.7 161.8"/><path class="off" d="M272.3 417.3L235.7 416.5L199.2 415.8L162.8 415"/><path class="off" d="M293 386.1L275.6 370.1L259 354.8L243.2 340.1L228 326.1"/><path class="ring iso" d="M587.2 421.5L586.4 412.8L583.9 404.2L579.8 396L574.3 388.1L567.3 380.6L559 373.5L549.5 366.9L539 360.9M295.9 355.9L283.9 361.5L272.7 367.5L262.6 374.2L253.7 381.3L246 388.8L239.7 396.8L234.9 405L231.6 413.6L230 422.3L230.1 431.2L232 440.1L235.7 448.9L241.3 457.6L248.7 466L258 474L269 481.5L281.7 488.5L296 494.7L311.7 500.2L328.7 504.8L346.7 508.5L365.5 511.1L384.9 512.7L404.6 513.2L424.3 512.6L443.8 510.9L462.9 508.2L481.2 504.4L498.5 499.7L514.7 494.2L529.6 487.9L542.9 480.8L554.6 473.3L564.6 465.2L572.8 456.8L579.1 448.1L583.6 439.2L586.3 430.4L587.2 421.5"/><path class="go cut-go" pathLength="100" d="M531.9 397.6L572 393.3L611.7 389L624.4 386.9L634.4 383.6L641.7 379.1L646.3 373.6L648.1 367L647.3 359.5L642.3 339.8L637.5 321.1L632.9 303.5L628.6 286.8L624.5 271"/><path class="go" pathLength="100" d="M647.6 269.4L657.2 285.1L667.3 301.6L678 319L689.3 337.3L693.2 342.3L698.1 346.4L704.2 349.8L711.5 352.4L719.9 354.2L729.4 355.2L762 356.9L794.7 358.6L827.6 360.3"/><path class="go" pathLength="100" d="M523.7 161.8L527.7 171.6L531.9 181.8L536.2 192.4L540.7 203.4L545.4 214.9"/><path class="go off-go" pathLength="100" d="M272.3 417.3L235.7 416.5L199.2 415.8L162.8 415"/><path class="go off-go" pathLength="100" d="M293 386.1L275.6 370.1L259 354.8L243.2 340.1L228 326.1"/></svg><span class="at-laptop">Affected endpoint</span><span class="at-devices">Account sessions</span><span class="at-net">Network</span></div>
     </figure>
     <section class="walk" id="steps">
-      <h2>The response, step by step</h2>
-      <ol class="beats"><li><h3>Review the incident</h3><p>I worked through the incident in Defender and ran a remote antivirus scan on the endpoint.</p></li><li><h3>Isolate the endpoint</h3><p>I cut it off from the rest of the network and quarantined the malware. One exercise was an Emotet remediation.</p></li><li><h3>Shut out the account</h3><p>I correlated endpoint and identity evidence across Defender and Entra ID, then revoked the compromised account’s sessions.</p></li><li><h3>Preserve the evidence</h3><p>I queried the Windows Defender Operational logs with wevtutil, matched timestamps to scan IDs and saved the results as CSV and XML.</p></li></ol>
+      <h2>Response Workflow</h2>
+      <ol class="beats"><li><h3>Incident review</h3><p>Reviewed the incident in Microsoft Defender and initiated a remote antivirus scan of the endpoint.</p></li><li><h3>Endpoint isolation</h3><p>Isolated the affected endpoint and quarantined the malware, with Emotet remediation in one exercise.</p></li><li><h3>Account containment</h3><p>Correlated endpoint and identity evidence across Defender and Entra ID, then revoked the compromised account’s sessions.</p></li><li><h3>Evidence preservation</h3><p>Queried Windows Defender Operational logs with wevtutil, correlated timestamps with scan IDs, and exported the results to CSV and XML.</p></li></ol>
     </section>
   </div>
   <section class="block" id="objective">
-    <h2>Objective and challenges</h2>
+    <h2>Objective</h2>
     <div class="body">
-      <p>Work out what happened on the endpoint and to the account, then contain both.</p>
-      <p>The evidence was split between tools. Defender covered the endpoint, Entra ID covered the account, and the Windows logs recorded each scan. In one exercise, telemetry collection had failed, so I investigated that too.</p>
+      <p>Determine the scope of the endpoint and account compromise and verify containment.</p>
+      <p>Evidence was distributed across Defender, Entra ID, and Windows event logs. One exercise required investigation of a telemetry collection failure.</p>
     </div>
   </section>
   <section class="block full" id="evidence">
-    <div class="say"><h2>Where the evidence and the controls were</h2></div>
+    <div class="say"><h2>Evidence Sources and Response Actions</h2></div>
     <div class="trio">
       <div><h3>Endpoint</h3><p>Microsoft Defender</p><ul class="ticks-list"><li>Incident review</li><li>Remote antivirus scans</li><li>Endpoint isolation</li><li>Malware quarantine</li><li>Emotet remediation</li></ul></div>
-      <div><h3>Identity</h3><p>Microsoft Entra ID</p><ul class="ticks-list"><li>Correlated account evidence</li><li>Revoked the account’s sessions</li></ul></div>
-      <div><h3>Logs</h3><p>Windows Defender Operational logs</p><ul class="ticks-list"><li>Queries with wevtutil</li><li>Timestamps matched to scan IDs</li><li>Evidence saved as CSV and XML</li><li>Telemetry collection failure investigated</li></ul></div>
+      <div><h3>Identity</h3><p>Microsoft Entra ID</p><ul class="ticks-list"><li>Account evidence correlation</li><li>Session revocation</li></ul></div>
+      <div><h3>Logs</h3><p>Windows Defender Operational logs</p><ul class="ticks-list"><li>wevtutil queries</li><li>Timestamp and scan ID correlation</li><li>CSV and XML evidence export</li><li>Telemetry collection failure analysis</li></ul></div>
     </div>
   </section>
   <section class="block" id="result">
     <h2>Result</h2>
     <div class="body">
-      <p class="result">Endpoint isolated, account sessions revoked and containment verified.</p>
+      <p class="result">Endpoint isolated, account sessions revoked, and containment verified.</p>
     </div>
   </section>
   <section class="block" id="skills">
-    <h2>Skills used</h2>
+    <h2>Skills</h2>
     <div class="body">
       <ul class="used"><li>Endpoint isolation</li><li>Malware quarantine</li><li>Session revocation</li><li>Log analysis</li><li>Evidence preservation</li></ul>
     </div>
@@ -120,14 +120,14 @@
 
 <!-- shared:end -->
   <section class="related">
-    <h2>Related projects</h2>
+    <h2>Related Projects</h2>
     <ul class="gallery">
     <li class="card">
       <div class="pic of-forensics" aria-hidden="true"><div class="in"><img src="../../case-forensics.webp" width="1400" height="1120" alt="" loading="lazy"><svg viewBox="0 0 1000 800"><path pathLength="100" d="M518.4 325.8L516.7 322.7L514.8 319.8L512.6 316.9L510.2 314.1L507.6 311.4L504.8 308.8L501.7 306.3L498.6 303.9L495.2 301.7L491.7 299.5L488 297.5L484.2 295.7L480.2 293.9L476.1 292.4L471.9 290.9L467.6 289.6L463.2 288.5L458.7 287.5L454.1 286.6L449.5 286L444.8 285.4L440.1 285.1L435.3 284.9L430.6 284.8L425.8 284.9L421 285.2L416.3 285.6L411.5 286.2L406.9 287L402.2 287.9L397.7 288.9L393.2 290.1L388.7 291.5L384.4 293L380.2 294.6L376.1 296.4L372.1 298.3L368.3 300.4L364.6 302.6L361.1 304.9L357.7 307.3L354.5 309.8L351.5 312.5L348.7 315.2L346.1 318L343.7 321L341.5 324L339.5 327L337.8 330.2L336.3 333.4L335 336.6L334 339.9L333.3 343.2L332.8 346.6L332.6 349.9L332.6 353.3L332.9 356.7L333.5 360L334.3 363.3L335.4 366.6L336.7 369.9L338.4 373.1L340.2 376.2L342.4 379.3L344.8 382.2L347.4 385.1L350.3 387.9L353.4 390.6L356.7 393.2L360.3 395.6L364 398L367.9 400.1L372.1 402.1L376.4 404L380.8 405.7L385.4 407.3L390.2 408.6L395 409.8L400 410.8L405.1 411.6L410.2 412.3L415.4 412.7L420.6 413L425.8 413L431.1 412.9L436.3 412.6L441.5 412L446.7 411.3L451.8 410.4L456.8 409.3L461.8 408.1L466.6 406.6L471.3 405L475.9 403.3L480.3 401.3L484.6 399.3L488.7 397L492.6 394.7L496.4 392.2L499.9 389.5L503.2 386.8L506.3 384L509.1 381L511.7 378L514.1 374.9L516.2 371.8L518 368.5L519.6 365.3L521 362L522 358.6L522.9 355.3L523.4 351.9L523.7 348.5L523.7 345.2L523.5 341.9L523 338.6L522.2 335.3L521.2 332.1L519.9 328.9L518.4 325.8"/><path pathLength="100" d="M575 313.1L572 308.2L568.6 303.5L564.9 298.9L560.8 294.4L556.4 290.1L551.7 286L546.7 282L541.5 278.3L535.9 274.7L530.2 271.4L524.2 268.2L517.9 265.3L511.5 262.6L504.9 260.1L498.1 257.9L491.1 255.9L484.1 254.1L476.9 252.5L469.5 251.2L462.1 250.2L454.6 249.4L447.1 248.8L439.5 248.5L431.9 248.4L424.3 248.6L416.7 249L409.1 249.7L401.5 250.6L394 251.7L386.6 253.1L379.3 254.8L372.1 256.7L364.9 258.8L358 261.1L351.2 263.7L344.5 266.5L338.1 269.5L331.8 272.7L325.8 276.2L319.9 279.8L314.4 283.6L309.1 287.7L304.1 291.9L299.4 296.2L295 300.7L290.9 305.4L287.1 310.2L283.7 315.2L280.7 320.3L278 325.5L275.8 330.7L273.9 336.1L272.4 341.5L271.4 347L270.7 352.5L270.5 358.1L270.8 363.7L271.4 369.2L272.6 374.8L274.1 380.3L276.2 385.7L278.6 391.1L281.5 396.4L284.9 401.6L288.7 406.7L292.9 411.6L297.5 416.4L302.5 421L308 425.4L313.8 429.6L320 433.6L326.5 437.4L333.4 440.9L340.6 444.1L348 447.1L355.8 449.8L363.8 452.1L372 454.2L380.3 456L388.9 457.4L397.6 458.5L406.3 459.3L415.2 459.7L424.1 459.8L433 459.6L441.9 459L450.7 458.1L459.5 456.9L468.1 455.3L476.6 453.4L485 451.2L493.1 448.7L501 445.9L508.7 442.8L516.1 439.5L523.2 435.8L530.1 432L536.5 427.9L542.6 423.6L548.4 419.1L553.8 414.4L558.7 409.6L563.3 404.6L567.5 399.5L571.2 394.3L574.5 388.9L577.3 383.5L579.7 378M585 355.8L585.2 350.3L585 344.8L584.3 339.3L583.3 333.9L581.8 328.6L579.9 323.3L577.6 318.2L575 313.1"/></svg></div></div>
       <div class="about">
         <h3>Windows Digital Forensics Investigation</h3>
         <p class="tag"><b>Academic project</b>, 2026</p>
-        <p class="blurb">A suspected internal security breach on a Windows 11 system, with 10 pieces of potential evidence documented.</p>
+        <p class="blurb">Forensic examination of a Windows 11 system following a suspected internal breach, with 10 pieces of potential evidence documented.</p>
         <p class="tech"><span class="hide">Technologies: </span>Autopsy, Windows 11</p>
         <a class="btn slim" href="../../projects/digital-forensics/">View Project<span class="hide">: Windows Digital Forensics Investigation</span></a>
       </div>
@@ -137,7 +137,7 @@
       <div class="about">
         <h3>Phishing Incident Response</h3>
         <p class="tag"><b>Academic project</b>, WGU capstone, 2026</p>
-        <p class="blurb">A simulated phishing incident, taken from the first alerts to the final report.</p>
+        <p class="blurb">Simulated phishing investigation, from alert correlation and scoping through containment, remediation, and reporting.</p>
         <p class="tech"><span class="hide">Technologies: </span>Elastic SIEM</p>
         <a class="btn slim" href="../../projects/phishing-incident-response/">View Project<span class="hide">: Phishing Incident Response</span></a>
       </div>
@@ -151,7 +151,7 @@
   <section id="contact" class="last">
     <div class="contact">
       <h2>Contact</h2>
-      <p>Open to entry-level IT support, help desk and SOC analyst roles. Bilingual in English and Spanish.</p>
+      <p>Seeking entry-level IT support, help desk, and SOC analyst roles. Bilingual in English and Spanish.</p>
       <a class="mail" href="mailto:eduardocabanillas0@icloud.com">eduardocabanillas0@<wbr>icloud.com</a>
       <div class="actions">
         <a class="btn main" href="../../Eduardo-Cabanillas-Resume.pdf" download><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Download Résumé</a>

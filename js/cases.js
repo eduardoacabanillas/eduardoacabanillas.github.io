@@ -51,7 +51,7 @@ export function steps(box) {
 export function fingerprint(box) {
   if (!globalThis.crypto?.subtle) return;
   const first = "7:39 PM, chute 514 cleared, took 0.8 min";
-  const label = make("label", "", "Sample event"), input = make("input"), bits = make("div", "bits"), verdict = make("div", "verdict"), text = make("span"), undo = make("button", "", "Restore");
+  const label = make("label", "", "Edit sample event"), input = make("input"), bits = make("div", "bits"), verdict = make("div", "verdict"), text = make("span"), undo = make("button", "", "Restore");
   input.type = "text"; input.value = first; input.maxLength = 80; input.spellcheck = false; input.autocomplete = "off"; label.append(input);
   bits.setAttribute("aria-hidden", "true"); text.setAttribute("role", "status"); undo.type = "button"; undo.hidden = true;
   const cells = Array.from({ length: 256 }, () => make("i")); bits.append(...cells); verdict.append(text, undo); box.append(label, bits, verdict);
@@ -63,7 +63,7 @@ export function fingerprint(box) {
     kept ??= now;
     let changed = 0;
     now.forEach((b, i) => { const odd = b !== kept[i]; if (odd) changed++; cells[i].className = odd ? "new" : b ? "one" : ""; });
-    text.textContent = changed ? `Record changed. ${changed} of 256 bits no longer match.` : "Fingerprint matches.";
+    text.textContent = changed ? `Integrity check failed: ${changed} of 256 bits changed.` : "SHA-256 hash verified.";
     undo.hidden = !changed;
   };
   input.oninput = check; undo.onclick = () => { input.value = first; check(); input.focus(); };

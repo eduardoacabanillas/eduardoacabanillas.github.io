@@ -131,7 +131,7 @@ a.back:hover .i{translate:-4px 0}
 .piece{position:absolute;pointer-events:none;border:1px solid #33507a;border-top-color:#7dd3fc80;border-radius:4px;box-shadow:0 40px 50px -20px #000000b3;background-color:var(--raised)}
 .flat .piece{visibility:hidden}
 .explorer .views{position:relative;margin-top:20px}
-.explorer figcaption{display:flex;justify-content:space-between;gap:8px 32px;margin-top:16px;font-size:17px;line-height:1.5;color:var(--ink)}
+.explorer figcaption{display:flex;margin-top:16px;font-size:17px;line-height:1.5;color:var(--ink)}
 .explorer figcaption a{flex:none;display:inline-flex;align-items:center;align-self:flex-start;gap:4px;min-height:28px}
 .explorer figcaption .i{width:16px;height:16px}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(14px,1fr));gap:5px;margin-bottom:18px}
@@ -278,7 +278,6 @@ a.back:hover .i{translate:-4px 0}
 .road h3{grid-area:1/1;padding-right:86px;font-size:17px}
 .road p{grid-area:1/1;justify-self:end;padding-right:22px;font-size:15.500px;color:var(--muted)}
 .road i{position:relative;grid-row:1;grid-column:calc(var(--from) + 1)/calc(var(--to) + 1);height:18px;border-radius:2px;background:linear-gradient(90deg,#2a5cab,var(--blue))}
-.note{margin-top:16px;font-size:16.500px;color:var(--muted)}
 /* Board report */
 .brief{display:grid;grid-template-columns:minmax(0,1.100fr) minmax(0,1fr);gap:40px clamp(40px,6vw,104px);margin-top:30px}
 .compare{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:36px}
@@ -365,7 +364,6 @@ html:not(.js) :is(.net-bar,.net-main>.net-view,.net-side>.views,.flows,.heat,#ne
 .net-side h3{margin-top:20px;font-size:20px;font-weight:500}
 .net-side h4{margin:0;font:500 17px/1.35 var(--title);font-stretch:110%;letter-spacing:-.01em;color:var(--ink)}
 .js .pane:not(.on){display:none}
-.hint{margin-top:5px;font-size:15.500px;line-height:1.45;color:var(--muted)}
 /* The map */
 .net-map{position:relative;aspect-ratio:940/554;overflow:clip;background:radial-gradient(#16233a 1px,#0000 1.500px) 0 0/22px 22px}
 .net-map svg{display:block;width:100%;height:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none}
@@ -424,7 +422,6 @@ html:not(.js) :is(.net-bar,.net-main>.net-view,.net-side>.views,.flows,.heat,#ne
 .net-say p[class]:not([class=""])::before,.net-key span::before,.pane li[data-path]::before,.outcome::before{content:"";display:inline-block;width:10px;height:10px;margin-right:10px;border-radius:50%;background:var(--tone)}
 .net-key{display:flex;flex-wrap:wrap;align-items:center;gap:2px 22px;max-width:none;padding:9px 18px 11px;border-top:1px solid var(--rule);font-size:15px;line-height:1.5;color:#b4c2d6}
 .net-key span::before{width:16px;height:4px;margin-right:8px;border-radius:2px;translate:0 -3px}
-.net-key small{margin-left:auto;font-size:15px}
 /* Changes */
 .swap{margin-top:10px}
 .swap li{position:relative;padding:11px 0 12px 32px;border-top:1px solid var(--rule);counter-increment:swap}
@@ -567,7 +564,6 @@ html:has(.net-full[open]){overflow:hidden}
   .js .net-map:not([data-shape]){aspect-ratio:352/742}
   .net-say{min-height:78px;padding:8px 14px}
   .net-key{padding:9px 14px 11px;gap:2px 16px}
-  .net-key small{margin:0}
   .net-side{padding:2px 14px 18px}
   .net-side>.views{margin:0 -14px;padding:0 14px}
   .decide thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -671,7 +667,6 @@ html:has(.net-full[open]){overflow:hidden}
 .seal{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:0 clamp(28px,4vw,64px);margin-top:clamp(40px,4.400vw,68px);padding-top:28px;border-top:1px solid var(--rule)}
 .seal>*{grid-column:2}
 .seal>div:first-child{grid-column:1;grid-row:1/4}
-.seal>div:first-child p{margin-top:6px;font-size:16.500px;color:var(--muted)}
 .seal label{margin-top:0}
 .tests .result{margin-top:26px}
 .access ul{margin-top:22px}
@@ -721,7 +716,6 @@ html:has(.net-full[open]){overflow:hidden}
   .nine li{font-size:16.500px}
   .net>.view{margin-inline:-14%;width:128%}
   .turn a{padding-inline:20px;font-size:17.500px}
-  .explorer figcaption{flex-direction:column;min-height:6em}
   .seal input{padding:0 12px;font-size:16px;letter-spacing:-.03em}
   .bits{grid-template-columns:repeat(32,minmax(0,1fr))}
   .dots{grid-template-rows:repeat(4,10px);grid-auto-columns:10px;gap:4px}

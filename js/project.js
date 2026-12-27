@@ -33,12 +33,12 @@ if ($("console")) near($("console"), async () => (await load("network")).createN
 function explorer() {
   const screen = $("screen"), dash = $("view-dash"), report = $("view-report"), deck = $("deck");
   const views = [
-    { img: dash, at: [0, 0, 1918], note: "Floor health, problem chutes and the forecast on one screen." },
-    { img: dash, at: [624, 36, 452], near: [640, 44, 330], note: "Ranked worst first." },
-    { img: dash, at: [467, 262, 941], near: [474, 270, 402], note: "Age, priority and packages waiting to drop." },
-    { img: dash, at: [1024, 408, 894], near: [1358, 455, 560], note: "Warns which chute is likely to back up next." },
-    { img: report, at: [0, 0, 1917], note: "Trends, clear times and problems by hour." },
-    { img: report, at: [1181, 340, 736], near: [1184, 366, 600], note: "Sample shift: 22 of 42 chutes cleared within 5 minutes." }
+    { img: dash, at: [0, 0, 1918] },
+    { img: dash, at: [624, 36, 452], near: [640, 44, 330] },
+    { img: dash, at: [467, 262, 941], near: [474, 270, 402] },
+    { img: dash, at: [1024, 408, 894], near: [1358, 455, 560] },
+    { img: report, at: [0, 0, 1917] },
+    { img: report, at: [1181, 340, 736], near: [1184, 366, 600] }
   ];
   const tabs = [...$("views").children];
   let view = 0;
@@ -54,7 +54,6 @@ function explorer() {
   }
   tabs.forEach((t, i) => t.onclick = () => {
     look(i);
-    $("view-note").textContent = views[i].note;
     $("view-full").href = views[i].img.getAttribute("src");
   });
   new ResizeObserver(() => look(view)).observe(screen);
@@ -102,10 +101,10 @@ if ($("cells")) tests();
 /* ---------- CloudTrail events ---------- */
 function events() {
   const asks = [
-    "I searched the full dataset in Splunk Enterprise with SPL.",
-    "I followed the activity of the IAM account the attacker was using.",
-    "The account opened S3 objects it was not authorized to access.",
-    "A new IAM account and group changes let the attacker get back in."
+    "Full dataset queried in Splunk Enterprise with SPL.",
+    "Attacker activity traced to a compromised IAM account.",
+    "Unauthorized access to S3 objects.",
+    "Persistence through a new IAM account and group membership changes."
   ];
   const canvas = $("events"), steps = [...$("steps").children];
   let field = null, step = 0, redraw = () => {};

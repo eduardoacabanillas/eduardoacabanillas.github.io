@@ -6,7 +6,17 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 8.1 (December 27, 2026)
+## 8.2 (December 27, 2026)
+
+- Rewrote the text on the homepage and all eight project pages in concise technical language. The hero, the four overview numbers, and every fact from the résumé are the same.
+- Removed the lines under section headings, the captions under pictures, the instructions, and the repeated notes about simulated work.
+- Each project says what kind of work it is once, in its introduction and its details. "Company" and "Figures" are gone. The details are now type, domain, technologies, and date.
+- Network page: new names for devices, traffic flows, risks, and tables. The roadmap and the controls are labeled as proposed, and the costs as estimated.
+- Governance page: policies, controls, and roadmap items use the terms of the frameworks they come from.
+- Phishing page: removed the list of questions, because it repeated the five steps.
+- Shorter page descriptions, so search results show them in full.
+
+## 8.1 (December 27, 2026, `9ee3fcb`)
 
 - New Overview: four cards with the tests, certifications, CloudTrail events and aircraft departures. Each opens its project page or its section. They replace the grid of squares and the table.
 - The ten pieces of potential evidence are now only in the digital forensics project.

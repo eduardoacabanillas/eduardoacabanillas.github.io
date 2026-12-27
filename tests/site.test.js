@@ -152,21 +152,19 @@ function check(name, ok, info = "") {
   }
 
   async function projects() {
-    const page = await open({ to: at("command-center") }), buttons = page.locator("#views button"), seen = new Set();
+    const page = await open({ to: at("command-center") }), buttons = page.locator("#views button");
     await page.locator("#screen").scrollIntoViewIfNeeded();
     for (let i = 0; i < 6; i++) {
       await buttons.nth(i).click();
       await page.waitForTimeout(950);
       const v = await page.evaluate(() => {
         const s = document.getElementById("screen").getBoundingClientRect(), img = document.querySelector("#screen img:not([hidden])"), r = img.getBoundingClientRect();
-        return { full: r.left <= s.left + 2 && r.right >= s.right - 2 && r.top <= s.top + 2 && r.bottom >= s.bottom - 2, loaded: img.naturalWidth > 1900, link: document.getElementById("view-full").getAttribute("href") === img.getAttribute("src"), note: document.getElementById("view-note").textContent, on: document.querySelectorAll("#views [aria-pressed=true]").length };
+        return { full: r.left <= s.left + 2 && r.right >= s.right - 2 && r.top <= s.top + 2 && r.bottom >= s.bottom - 2, loaded: img.naturalWidth > 1900, link: document.getElementById("view-full").getAttribute("href") === img.getAttribute("src"), on: document.querySelectorAll("#views [aria-pressed=true]").length };
       });
-      seen.add(v.note);
       check(`screenshot view ${i + 1} fills its frame`, v.full && v.loaded && v.link && v.on === 1, JSON.stringify(v));
     }
-    check("each view has its own note", seen.size === 6);
     const trail = await open({ to: at("cloudtrail") });
-    for (const [i, text] of [[1, "IAM account the attacker"], [2, "S3 objects"], [3, "get back in"], [0, "full dataset"]]) {
+    for (const [i, text] of [[1, "compromised IAM account"], [2, "S3 objects"], [3, "new IAM account"], [0, "Full dataset"]]) {
       await trail.click(`#steps button:nth-child(${i + 1})`);
       check(`CloudTrail step ${i + 1}`, (await trail.textContent("#answer")).includes(text) && await trail.getAttribute(`#steps button:nth-child(${i + 1})`, "aria-pressed") === "true");
     }
@@ -199,7 +197,7 @@ function check(name, ok, info = "") {
     const a = real(text), b = real(text + "!"), changed = a.filter((x, i) => x !== b[i]).length;
     check("changing the event is caught, with the right number of changed bits", (await page.textContent("#seal .verdict")).includes(`${changed} of 256`) && await page.$$eval(".bits .new", x => x.length) === changed, changed + " bits");
     await page.click("#seal button"); await page.waitForTimeout(150);
-    check("the sample event can be restored", await input.inputValue() === text && (await page.textContent("#seal [role=status]")).includes("matches") && await page.isHidden("#seal button"));
+    check("the sample event can be restored", await input.inputValue() === text && (await page.textContent("#seal [role=status]")).includes("verified") && await page.isHidden("#seal button"));
     await page.context().close();
   }
 
@@ -276,7 +274,7 @@ function check(name, ok, info = "") {
     /* An address that doesn't exist, two folders down. The 404 is expected, so this page is not watched for errors. */
     const lost = await (await browser.newContext()).newPage(), answer = await lost.goto(url + "projects/no-such-project/");
     await lost.waitForSelector("#open-term:not([hidden])").catch(() => {});
-    check("an unknown address says so and links to the projects", answer.status() === 404 && await lost.textContent("h1") === "This page does not exist" && await lost.getAttribute("main .btn.main", "href") === "/#projects" && await lost.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(7, 11, 20)"));
+    check("an unknown address says so and links to the projects", answer.status() === 404 && await lost.textContent("h1") === "Page Not Found" && await lost.getAttribute("main .btn.main", "href") === "/#projects" && await lost.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(7, 11, 20)"));
     await lost.context().close();
   }
 
@@ -401,10 +399,10 @@ function check(name, ok, info = "") {
   async function overview() {
     const page = await open();
     const cards = await page.$$eval(".feats a", all => all.map(a => [a.querySelector("b").textContent, a.querySelector("span").textContent, a.querySelector("small").textContent, a.getAttribute("href"), !!a.querySelector("svg path")].join(" | ")));
-    const wanted = ["183 | passing automated tests | Sortation Operations Command Center | projects/sortation-command-center/ | true", "9 | professional certifications | CompTIA, LPI and PeopleCert | #certifications | true", "4,032 | CloudTrail events analyzed | AWS security investigation | projects/aws-cloudtrail/ | true", "100+ | aircraft departures supported | Amazon Air operations | #experience | true"];
+    const wanted = ["183 | passing automated tests | Sortation Operations Command Center | projects/sortation-command-center/ | true", "9 | professional certifications | CompTIA, LPI, and PeopleCert | #certifications | true", "4,032 | CloudTrail events analyzed | AWS security investigation | projects/aws-cloudtrail/ | true", "100+ | aircraft departures supported | Amazon Air operations | #experience | true"];
     check("the overview has the four cards", cards.join() === wanted.join(), cards.join(" / "));
     check("the grid of squares and the forensics count are gone from the overview", await page.evaluate(() => !document.querySelector("#overview canvas, .tally") && !/evidence|forensic/i.test(document.querySelector(".feats").textContent)) && !fs.existsSync(path.join(root, "js/marks.js")));
-    check("the forensics page still has its ten pieces of evidence", fs.readFileSync(path.join(root, at("forensics"), "index.html"), "utf8").includes("Documented 10 pieces of potential forensic evidence"));
+    check("the forensics page still has its ten pieces of evidence", fs.readFileSync(path.join(root, at("forensics"), "index.html"), "utf8").includes("10 pieces of potential forensic evidence documented"));
     /* Pointing at a card */
     await page.waitForSelector("#term-here .answer"); await jump(page, ".split");
     const look = () => page.$eval(".feats li:nth-child(3) a", a => [getComputedStyle(a).borderTopColor, getComputedStyle(a.querySelector(".scan")).transform, getComputedStyle(a.querySelector("small"), "::before").transform].join());
@@ -682,13 +680,13 @@ function check(name, ok, info = "") {
     check("the version number is the same everywhere", v.size === 1 && html.includes(`<meta name="version" content="${[...v][0]}">`), [...v].join());
     check("no version number or date is shown on the page", !/version|updated/i.test(text));
     /* What is simulated is written down in README.md. On the page, each project says what kind it is, once. */
-    const notes = /simulated scene|illustrat|decorative|not connected to|not a real|stands? for one|one dot per|if nothing happens|bring back earlier|notes and skills|click (here|to)|scroll to|drag to/i;
+    const notes = /simulated scene|illustration|decorative|not connected to|not a real|stands? for one|one dot per|if nothing happens|bring back earlier|notes and skills|click (here|to)|scroll to|drag to|pick an? |step by step|not real traffic|conceptual simulation|hypothetical (schedule|estimates|ratings|status|times|staffing|assessment)|no money was spent|here is|let's/i, first = /\b(I|my|me|we|our|you|your)\b/i;
     check("no captions about the pictures and no notes about the site", !notes.test(text) && !notes.test(all.replace(/\/\*[\s\S]*?\*\//g, "")), (text.match(notes) || all.match(notes) || [""])[0]);
     /* The same for the project pages */
-    const works = { "command-center": ["Nine live indicators", "183", "Demo uses synthetic data."], network: ["172.20.10.0/24", "$616,000"], governance: ["Risk assessment matrix", "PCI DSS"], defender: ["Isolate the endpoint", "Telemetry collection failure"], cloudtrail: ["4,032", "Through a new IAM account."], llmnr: ["The rogue host answers", "UDP 5355"], phishing: ["Containment", "Two reports for two readers"], forensics: ["Recovered deleted files", "10 pieces of potential forensic evidence"] };
+    const works = { "command-center": ["Nine floor-wide performance indicators.", "183", "Synthetic"], network: ["172.20.10.0/24", "$616,000"], governance: ["Risk Assessment Matrix", "PCI DSS"], defender: ["Endpoint isolation", "Telemetry collection failure"], cloudtrail: ["4,032", "Unauthorized IAM account creation."], llmnr: ["Poisoned response", "UDP 5355"], phishing: ["Containment", "Reporting Deliverables"], forensics: ["Recovered deleted files", "10 pieces of potential forensic evidence"] };
     for (const [id] of pages) {
       const plain = await open({ to: at(id), javaScriptEnabled: false }), words = await plain.innerText("main"), source = fs.readFileSync(path.join(root, at(id), "index.html"), "utf8");
-      check(`${id} can be read without JavaScript, and has no notes about the site`, works[id].every(w => words.includes(w)) && await plain.locator("main button:visible").count() === 0 && !notes.test(words) && !/\u2014/.test(source) && (words.match(/synthetic/gi) || []).length === (id === "command-center" ? 1 : 0), works[id].filter(w => !words.includes(w)).join() + " " + await plain.locator("main button:visible").count());
+      check(`${id} can be read without JavaScript, and has no notes about the site`, works[id].every(w => words.includes(w)) && await plain.locator("main button:visible").count() === 0 && !notes.test(words) && !first.test(words) && !/\u2014/.test(source) && (words.match(/synthetic/gi) || []).length === (id === "command-center" ? 1 : 0), works[id].filter(w => !words.includes(w)).join() + " " + (words.match(notes) || words.match(first) || [""])[0] + " " + await plain.locator("main button:visible").count());
       await plain.context().close();
     }
     for (const [id] of pages) {
@@ -703,10 +701,9 @@ function check(name, ok, info = "") {
   /* The governance case study: its parts, and numbers that have to agree with each other */
   async function governance() {
     const page = await open({ to: at("governance") });
-    check("every part of the case study is on the page", (await page.$$eval("main > section[id] h2", h => h.map(x => x.textContent))).join() === "Overview,Risk assessment matrix,Security governance structure,Regulatory compliance mapping,Incident response lifecycle,Business continuity workflow,Security improvement roadmap,Report to the board,Policies,Training by role,Skills used,Sources,Contact", (await page.$$eval("main > section[id] h2", h => h.map(x => x.textContent))).join());
-    check("every part with figures says they are hypothetical", (await page.$$eval("#risks, #people, #compliance, #response, #continuity, #roadmap, #board", p => p.map(x => /hypothetical/i.test(x.querySelector(".say").textContent)))).join() === Array(7).fill(true).join());
+    check("every part of the case study is on the page", (await page.$$eval("main > section[id] h2", h => h.map(x => x.textContent))).join() === "Overview,Risk Assessment Matrix,Security Governance Structure,Regulatory Compliance Mapping,Incident Response Lifecycle,Business Continuity Workflow,Proposed Security Roadmap,Board Report,Security Policies,Role-Based Training,Skills,References,Contact", (await page.$$eval("main > section[id] h2", h => h.map(x => x.textContent))).join());
     const all = await page.evaluate(() => [...document.querySelectorAll("main > *:not(.related, .turn, #contact)")].map(e => e.textContent).join(" "));
-    check("it is labeled as a simulated case study of a fictional company", /Simulated case study/.test(await page.textContent(".sheet")) && /fictional/i.test(await page.textContent(".lead")));
+    check("it is labeled once as a simulated case study of a fictional company with hypothetical figures", /Simulated case study/.test(await page.textContent(".sheet")) && /fictional.*All ratings, staffing, and recovery objectives are hypothetical\./.test(await page.textContent(".lead")) && all.match(/fictional|hypothetical|simulated case/gi).length === 3);
     check("it names no school, course or employer", !/WGU|Western Governors|course|grade|assessment task|university|Amazon/i.test(all));
     /* Ratings */
     const level = n => n >= 15 ? "Critical" : n >= 10 ? "High" : n >= 5 ? "Moderate" : "Low";
@@ -739,7 +736,7 @@ function check(name, ok, info = "") {
     });
     const every = L => [1, 2, 3, 4, 5, 6, 7, 8].every(n => L.includes(n));
     check("every risk has a control and a place in the roadmap", every(plan.controls) && every(plan.road), JSON.stringify(plan));
-    check("the staffing adds up to the seven positions in the board report", plan.hire === 7 && /seven positions/.test(await page.textContent("#board")), plan.hire);
+    check("the staffing adds up to the seven positions in the board report", plan.hire === 7 && /seven positions/i.test(await page.textContent("#board")), plan.hire);
     check("every recovery target is shorter than the longest outage allowed", plan.aims);
     check("eight public standards are linked", plan.refs === 8 && plan.links);
     /* The response plan and the continuity plan */
@@ -759,7 +756,7 @@ function check(name, ok, info = "") {
     await jump(page, "#console"); await page.waitForSelector("#console.ready");
     const net = (sel, n = 0) => page.locator("main " + sel).nth(n), devices = () => page.$$eval("#net-map .node:not(.gone)", g => g.map(x => x.dataset.id)), old = () => net("#net-when button").click(), fresh = () => net("#net-when button", 1).click();
     const all = await page.evaluate(() => [...document.querySelectorAll("main > *:not(.related, .turn, #contact)")].map(e => e.textContent).join(" "));
-    check("the network project is labeled as a simulated case study of a fictional company", /Simulated case study/.test(await page.textContent(".sheet")) && /fictional frozen food/.test(all) && all.includes("Conceptual simulation, not real traffic.") && /Hypothetical assessment/.test(await page.textContent("#net-risks")) && /Hypothetical/.test(await page.textContent("#roadmap .say")) && /No money was spent/.test(await page.textContent("#budget .say")));
+    check("the network project is labeled as a simulated case study of a fictional company", /Simulated case study/.test(await page.textContent(".sheet")) && /fictional.*All risk ratings, traffic flows, schedules, and costs are illustrative\./.test(await page.textContent(".lead")) && all.match(/fictional|illustrative|simulated case/gi).length === 3 && /Simulated traffic flows/.test(await page.textContent("#net-side")) && /Estimated Budget/.test(await page.textContent("#budget")) && /Proposed/.test(await page.textContent("#roadmap .say")));
     check("the network project names no school, course or employer", !/WGU|Western Governors|\bcourse|\bgrade|assessment task|university|Amazon/i.test(all));
 
     /* Every device in both networks opens its own details */
@@ -789,7 +786,7 @@ function check(name, ok, info = "") {
         if (!Object.values(got).every(Boolean)) bad.push(names[n] + (i ? " legacy " : " ") + JSON.stringify(got));
       }
     }
-    check("seven traffic scenarios play in both networks", names.join() === "Employee access,Remote access,Customer order,Database access,VLAN crossing,Suspicious traffic,Failover" && !bad.length, bad.join(" | "));
+    check("seven traffic scenarios play in both networks", names.join() === "Employee access,Remote access,Customer order,Database access,VLAN isolation,Threat detection,Failover" && !bad.length, bad.join(" | "));
     await fresh(); await flows.nth(3).click(); await page.waitForTimeout(120);
     check("allowed traffic is green, inspected traffic amber and blocked traffic red", await page.evaluate(() => { const c = s => getComputedStyle(document.querySelector(s)).stroke; return c(".trail path.ok") === "rgb(74, 222, 128)" && c(".trail path.no") === "rgb(248, 113, 113)" && getComputedStyle(document.querySelector(".net-key .look"), "::before").backgroundColor === "rgb(251, 191, 36)"; }));
 
@@ -811,10 +808,10 @@ function check(name, ok, info = "") {
         return { l, n, cell: cells[(5 - n) * 5 + l - 1].className, shown: [...document.querySelectorAll("#net-risks .beats li")[i].querySelectorAll(".rate b")].filter(x => x.offsetParent).map(x => x.textContent).join(), facts: document.querySelectorAll("#net-risks .finding")[i].textContent };
       });
     });
-    const fine = (L, word) => L.length === 10 && L.every(x => x.shown === `${level(x.l * x.n)} ${x.l * x.n}` && x.cell === { Critical: "crit", High: "high", Moderate: "mod", Low: "low" }[level(x.l * x.n)] && x.facts.includes(`${word}Likelihood ${x.l}, severity ${x.n}. ${x.shown}`));
+    const fine = (L, word) => L.length === 10 && L.every(x => x.shown === `${level(x.l * x.n)} ${x.l * x.n}` && x.cell === { Critical: "crit", High: "high", Moderate: "mod", Low: "low" }[level(x.l * x.n)] && x.facts.includes(`${word}Likelihood ${x.l}, severity ${x.n} (${x.shown})`));
     const now = await read(); await fresh(); await page.waitForTimeout(80); const then = await read();
-    check("each network risk stands in the square of its rating", fine(now, "Today"), JSON.stringify(now.map(x => [x.l, x.n, x.shown])));
-    check("the plan lowers every rating, and none stays high", fine(then, "After the fix") && then.every((x, i) => x.l * x.n < now[i].l * now[i].n && x.l * x.n < 10), JSON.stringify(then.map(x => [x.l, x.n, x.shown])));
+    check("each network risk stands in the square of its rating", fine(now, "Current risk"), JSON.stringify(now.map(x => [x.l, x.n, x.shown])));
+    check("the plan lowers every rating, and none stays high", fine(then, "Residual risk") && then.every((x, i) => x.l * x.n < now[i].l * now[i].n && x.l * x.n < 10), JSON.stringify(then.map(x => [x.l, x.n, x.shown])));
     check("the risks are in order of their rating", now.every((x, i) => !i || x.l * x.n <= now[i - 1].l * now[i - 1].n));
     await old(); const filter = [];
     for (let i = 0; i < 4; i++) { await page.locator("#net-levels button").nth(i).click(); filter.push((await page.locator("#net-risks .beats li:visible .rate b:visible").allTextContents()).map(t => t.split(" ")[0])); }
@@ -885,7 +882,7 @@ function check(name, ok, info = "") {
     const pause = await page.locator("#hold").boundingBox(), press = () => page.mouse.click(pause.x + pause.width / 2, pause.y + pause.height / 2);
     await press(); await page.waitForTimeout(100); const b = await page.getAttribute(".pulse", "cx"); await page.waitForTimeout(300);
     check("the pause button stops it", await page.getAttribute("#hold", "aria-pressed") === "true" && b === await page.getAttribute(".pulse", "cx")); await press();
-    check("a blocked path ends with a stop mark before the firewall lets it through", await until(page, () => document.querySelectorAll(".trail .stop").length === 1 && document.getElementById("net-say").textContent === "Blocked at the firewall and logged.", null, 12000) && await page.textContent("#console > [role=status]") === "Blocked at the firewall and logged.");
+    check("a blocked path ends with a stop mark before the firewall lets it through", await until(page, () => document.querySelectorAll(".trail .stop").length === 1 && document.getElementById("net-say").textContent === "Connection blocked at the firewall and logged.", null, 12000) && await page.textContent("#console > [role=status]") === "Connection blocked at the firewall and logged.");
     await page.close();
     const phone = await open({ to: at("network"), ...devices["iPhone 13"], defaultBrowserType: undefined }); await jump(phone, "#console"); await phone.waitForSelector("#console.ready");
     await phone.locator(".node[data-id=waf]").tap(); await phone.locator("#net-more").tap(); await phone.waitForTimeout(700);

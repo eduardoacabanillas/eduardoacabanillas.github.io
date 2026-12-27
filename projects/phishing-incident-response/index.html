@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Phishing Incident Response | Eduardo Cabanillas</title>
-<meta name="description" content="WGU capstone project: investigating a simulated phishing incident in Elastic SIEM, from the first alerts to containment, verification and two reports.">
+<meta name="description" content="WGU capstone project: simulated phishing investigation in Elastic SIEM, covering alert correlation, scoping, containment, remediation, and reporting.">
 <meta property="og:image:alt" content="Phishing Incident Response. An envelope, a monitor with alerts, a locked laptop, a clean monitor and two reports in a row.">
 <!-- shared:head -->
 <meta name="author" content="Eduardo Cabanillas">
-<meta name="version" content="8.1">
+<meta name="version" content="8.2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070b14">
@@ -17,22 +17,22 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Eduardo Cabanillas">
 <meta property="og:title" content="Phishing Incident Response">
-<meta property="og:description" content="WGU capstone project: investigating a simulated phishing incident in Elastic SIEM, from the first alerts to containment, verification and two reports.">
+<meta property="og:description" content="WGU capstone project: simulated phishing investigation in Elastic SIEM, covering alert correlation, scoping, containment, remediation, and reporting.">
 <meta property="og:url" content="https://eduardoacabanillas.github.io/projects/phishing-incident-response/">
-<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/phishing-incident-response/share.jpg?v=8.1">
+<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/phishing-incident-response/share.jpg?v=8.2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../../brand/icon-16.png?v=8.1" type="image/png" sizes="16x16">
-<link rel="icon" href="../../brand/icon-32.png?v=8.1" type="image/png" sizes="32x32">
-<link rel="icon" href="../../icon.svg?v=8.1" type="image/svg+xml" sizes="any">
-<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=8.1">
+<link rel="icon" href="../../brand/icon-16.png?v=8.2" type="image/png" sizes="16x16">
+<link rel="icon" href="../../brand/icon-32.png?v=8.2" type="image/png" sizes="32x32">
+<link rel="icon" href="../../icon.svg?v=8.2" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=8.2">
 <link rel="preload" href="../../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../style.css?v=8.1">
-<link rel="stylesheet" href="../../project.css?v=8.1">
-<link rel="modulepreload" href="../../js/app.js?v=8.1">
-<script type="module" src="../../js/project.js?v=8.1"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"Phishing Incident Response","description":"WGU capstone project: investigating a simulated phishing incident in Elastic SIEM, from the first alerts to containment, verification and two reports.","url":"https://eduardoacabanillas.github.io/projects/phishing-incident-response/","image":"https://eduardoacabanillas.github.io/projects/phishing-incident-response/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"Phishing Incident Response","item":"https://eduardoacabanillas.github.io/projects/phishing-incident-response/"}]}]}</script>
+<link rel="stylesheet" href="../../style.css?v=8.2">
+<link rel="stylesheet" href="../../project.css?v=8.2">
+<link rel="modulepreload" href="../../js/app.js?v=8.2">
+<script type="module" src="../../js/project.js?v=8.2"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"Phishing Incident Response","description":"WGU capstone project: simulated phishing investigation in Elastic SIEM, covering alert correlation, scoping, containment, remediation, and reporting.","url":"https://eduardoacabanillas.github.io/projects/phishing-incident-response/","image":"https://eduardoacabanillas.github.io/projects/phishing-incident-response/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"Phishing Incident Response","item":"https://eduardoacabanillas.github.io/projects/phishing-incident-response/"}]}]}</script>
 <!-- /shared:head -->
 </head>
 <body>
@@ -78,37 +78,31 @@
   <div class="title">
     <a class="back" href="../../#projects"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to Projects</a>
     <h1>Phishing Incident Response</h1>
-    <p class="lead">A simulated phishing incident, taken from the first alerts to the final report.</p>
-    <dl class="sheet"><div><dt>Type</dt><dd>Academic project</dd></div><div><dt>Course</dt><dd>WGU capstone</dd></div><div><dt>Year</dt><dd>2026</dd></div><div><dt>Tools</dt><dd>Elastic SIEM</dd></div></dl>
+    <p class="lead">Response to a simulated phishing incident, from SIEM alert correlation to verified remediation and executive reporting.</p>
+    <dl class="sheet"><div><dt>Type</dt><dd>Academic project, WGU capstone</dd></div><div><dt>Domain</dt><dd>Security operations</dd></div><div><dt>Technologies</dt><dd>Elastic SIEM</dd></div><div><dt>Date</dt><dd>2026</dd></div></dl>
   </div>
   <div class="desk" id="steps">
-    <h2 class="hide">The response, stage by stage</h2>
+    <h2 class="hide">Response Workflow</h2>
     <figure class="stage" data-on="0">
       <div class="shot"><img src="../../case-phishing.webp" width="2200" height="800" alt="" fetchpriority="high"><svg viewBox="0 0 1000 363.6" aria-hidden="true"><path class="floor" d="M-6.3 235L16.8 235L39.9 235L63 235L86.1 235L109.3 235L132.4 235L155.5 235L178.6 235L201.7 235L224.9 235L248 235L271.1 235L294.2 235L317.3 235L340.4 235L363.6 235L386.7 235L409.8 235L432.9 235L456 235L479.2 235L502.3 235L525.4 235L548.5 235L571.6 235L594.7 235L617.9 235L641 235L664.1 235L687.2 235L710.3 235L733.5 235L756.6 235L779.7 235L802.8 235L825.9 235L849 235L872.2 235L895.3 235L918.4 235L941.5 235L964.6 235L987.8 235L1010.9 235"/><path class="way" pathLength="100" d="M-6.3 235L16.8 235L39.9 235L63 235L86.1 235L109.3 235L132.4 235L155.5 235L178.6 235L201.7 235L224.9 235L248 235L271.1 235L294.2 235L317.3 235L340.4 235L363.6 235L386.7 235L409.8 235L432.9 235L456 235L479.2 235L502.3 235L525.4 235L548.5 235L571.6 235L594.7 235L617.9 235L641 235L664.1 235L687.2 235L710.3 235L733.5 235L756.6 235L779.7 235L802.8 235L825.9 235L849 235L872.2 235L895.3 235L918.4 235L941.5 235L964.6 235L987.8 235L1010.9 235"/><path class="ring iso" d="M598 193.3L596.9 190.8L594.9 188.3L592.1 185.9L588.4 183.7L584 181.5L578.8 179.5L573.1 177.6L566.7 175.9M437.2 175.9L430.9 177.6L425.1 179.5L420 181.5L415.6 183.7L411.9 185.9L409.1 188.3L407.1 190.8L406 193.3L405.9 195.8L406.6 198.4L408.3 200.9L411 203.4L414.6 205.8L419.1 208.2L424.5 210.4L430.8 212.4L437.8 214.3L445.6 216L454 217.5L462.9 218.7L472.4 219.7L482.1 220.4L492.1 220.8L502.2 221L512.3 220.8L522.3 220.4L532 219.7L541.4 218.7L550.4 217.5L558.7 216L566.5 214.3L573.5 212.4L579.7 210.4L585.1 208.2L589.6 205.8L593.2 203.4L595.8 200.9L597.5 198.4L598.2 195.8L598 193.3"/></svg></div>
     </figure>
-    <ol class="beats"><li><h3>Alerts</h3><p>I investigated the first security alerts in Elastic SIEM.</p></li><li><h3>Correlation</h3><p>I matched alerts with supporting evidence to find the root cause and scope.</p></li><li><h3>Containment</h3><p>I contained the incident and carried out remediation.</p></li><li><h3>Verification</h3><p>I confirmed the fix worked and recorded the remaining risks.</p></li><li><h3>Reports</h3><p>I wrote a technical report and an executive summary.</p></li></ol>
+    <ol class="beats"><li><h3>Alert triage</h3><p>Investigated security alerts in Elastic SIEM.</p></li><li><h3>Correlation</h3><p>Correlated alerts and supporting evidence to determine root cause and scope.</p></li><li><h3>Containment</h3><p>Implemented containment and remediation actions.</p></li><li><h3>Verification</h3><p>Verified remediation effectiveness and assessed residual risk.</p></li><li><h3>Reporting</h3><p>Produced a technical incident report and executive summary.</p></li></ol>
   </div>
   <section class="block" id="objective">
     <h2>Objective</h2>
     <div class="body">
-      <p>Find the root cause and scope of the incident, contain it and confirm the fix worked.</p>
-    </div>
-  </section>
-  <section class="block" id="findings">
-    <h2>What the investigation had to answer</h2>
-    <div class="body">
-      <dl class="points"><div><dt>Where did it start?</dt><dd>I correlated the security alerts with supporting evidence to find the root cause.</dd></div><div><dt>How far did it reach?</dt><dd>The same evidence gave the scope of the incident.</dd></div><div><dt>Did the fix work?</dt><dd>I checked containment and remediation again after they were done.</dd></div><div><dt>What risk is left?</dt><dd>The remaining risks are recorded in the report.</dd></div></dl>
+      <p>Determine incident root cause and scope, contain the threat, and verify remediation effectiveness.</p>
     </div>
   </section>
   <section class="block full" id="reports">
-    <div class="say"><h2>Two reports for two readers</h2></div>
+    <div class="say"><h2>Reporting Deliverables</h2></div>
     <div class="pair">
-      <div><h3>Technical incident report</h3><p>For the people who fix the systems.</p><ul class="ticks-list"><li>Investigation findings</li><li>Remediation results</li><li>Remaining risks</li></ul></div>
-      <div><h3>Executive summary</h3><p>For the people who make the decisions.</p><ul class="ticks-list"><li>What happened</li><li>What was done</li><li>What risk remains</li></ul></div>
+      <div><h3>Technical incident report</h3><ul class="ticks-list"><li>Investigation findings</li><li>Remediation results</li><li>Residual risk</li></ul></div>
+      <div><h3>Executive summary</h3><ul class="ticks-list"><li>Incident overview</li><li>Response actions</li><li>Residual risk</li></ul></div>
     </div>
   </section>
   <section class="block" id="skills">
-    <h2>Skills used</h2>
+    <h2>Skills</h2>
     <div class="body">
       <ul class="used"><li>Alert correlation</li><li>Incident scoping</li><li>Containment</li><li>Remediation verification</li><li>Technical writing</li></ul>
     </div>
@@ -116,14 +110,14 @@
 
 <!-- shared:end -->
   <section class="related">
-    <h2>Related projects</h2>
+    <h2>Related Projects</h2>
     <ul class="gallery">
     <li class="card">
       <div class="pic of-defender" aria-hidden="true"><div class="in"><img src="../../case-defender.webp" width="1600" height="1067" alt="" loading="lazy"><svg viewBox="0 0 1000 667"><path pathLength="100" d="M587.2 421.5L586.4 412.8L583.9 404.2L579.8 396L574.3 388.1L567.3 380.6L559 373.5L549.5 366.9L539 360.9M295.9 355.9L283.9 361.5L272.7 367.5L262.6 374.2L253.7 381.3L246 388.8L239.7 396.8L234.9 405L231.6 413.6L230 422.3L230.1 431.2L232 440.1L235.7 448.9L241.3 457.6L248.7 466L258 474L269 481.5L281.7 488.5L296 494.7L311.7 500.2L328.7 504.8L346.7 508.5L365.5 511.1L384.9 512.7L404.6 513.2L424.3 512.6L443.8 510.9L462.9 508.2L481.2 504.4L498.5 499.7L514.7 494.2L529.6 487.9L542.9 480.8L554.6 473.3L564.6 465.2L572.8 456.8L579.1 448.1L583.6 439.2L586.3 430.4L587.2 421.5"/></svg></div></div>
       <div class="about">
         <h3>Microsoft Defender Endpoint Incident Response</h3>
         <p class="tag"><b>Guided simulations</b>, SysDesks, December 2026 to present</p>
-        <p class="blurb">Six response exercises covering an affected endpoint and a compromised account.</p>
+        <p class="blurb">Six response exercises covering endpoint isolation, malware quarantine, and session revocation for a compromised account.</p>
         <p class="tech"><span class="hide">Technologies: </span>Microsoft Defender, Microsoft Entra ID, wevtutil</p>
         <a class="btn slim" href="../../projects/defender-incident-response/">View Project<span class="hide">: Microsoft Defender Endpoint Incident Response</span></a>
       </div>
@@ -133,7 +127,7 @@
       <div class="about">
         <h3>Windows Digital Forensics Investigation</h3>
         <p class="tag"><b>Academic project</b>, 2026</p>
-        <p class="blurb">A suspected internal security breach on a Windows 11 system, with 10 pieces of potential evidence documented.</p>
+        <p class="blurb">Forensic examination of a Windows 11 system following a suspected internal breach, with 10 pieces of potential evidence documented.</p>
         <p class="tech"><span class="hide">Technologies: </span>Autopsy, Windows 11</p>
         <a class="btn slim" href="../../projects/digital-forensics/">View Project<span class="hide">: Windows Digital Forensics Investigation</span></a>
       </div>
@@ -147,7 +141,7 @@
   <section id="contact" class="last">
     <div class="contact">
       <h2>Contact</h2>
-      <p>Open to entry-level IT support, help desk and SOC analyst roles. Bilingual in English and Spanish.</p>
+      <p>Seeking entry-level IT support, help desk, and SOC analyst roles. Bilingual in English and Spanish.</p>
       <a class="mail" href="mailto:eduardocabanillas0@icloud.com">eduardocabanillas0@<wbr>icloud.com</a>
       <div class="actions">
         <a class="btn main" href="../../Eduardo-Cabanillas-Resume.pdf" download><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Download Résumé</a>

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Windows Digital Forensics Investigation | Eduardo Cabanillas</title>
-<meta name="description" content="An academic project: examining a Windows 11 system with Autopsy, recovering deleted files and documenting 10 pieces of potential evidence.">
+<meta name="description" content="Academic project: forensic examination of a Windows 11 system with Autopsy, covering deleted file recovery, artifact analysis, and hash verification.">
 <meta property="og:image:alt" content="Windows Digital Forensics Investigation. An open hard drive with its platter and read arm.">
 <!-- shared:head -->
 <meta name="author" content="Eduardo Cabanillas">
-<meta name="version" content="8.1">
+<meta name="version" content="8.2">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070b14">
@@ -17,22 +17,22 @@
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Eduardo Cabanillas">
 <meta property="og:title" content="Windows Digital Forensics Investigation">
-<meta property="og:description" content="An academic project: examining a Windows 11 system with Autopsy, recovering deleted files and documenting 10 pieces of potential evidence.">
+<meta property="og:description" content="Academic project: forensic examination of a Windows 11 system with Autopsy, covering deleted file recovery, artifact analysis, and hash verification.">
 <meta property="og:url" content="https://eduardoacabanillas.github.io/projects/digital-forensics/">
-<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/digital-forensics/share.jpg?v=8.1">
+<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/digital-forensics/share.jpg?v=8.2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../../brand/icon-16.png?v=8.1" type="image/png" sizes="16x16">
-<link rel="icon" href="../../brand/icon-32.png?v=8.1" type="image/png" sizes="32x32">
-<link rel="icon" href="../../icon.svg?v=8.1" type="image/svg+xml" sizes="any">
-<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=8.1">
+<link rel="icon" href="../../brand/icon-16.png?v=8.2" type="image/png" sizes="16x16">
+<link rel="icon" href="../../brand/icon-32.png?v=8.2" type="image/png" sizes="32x32">
+<link rel="icon" href="../../icon.svg?v=8.2" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=8.2">
 <link rel="preload" href="../../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../style.css?v=8.1">
-<link rel="stylesheet" href="../../project.css?v=8.1">
-<link rel="modulepreload" href="../../js/app.js?v=8.1">
-<script type="module" src="../../js/project.js?v=8.1"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"Windows Digital Forensics Investigation","description":"An academic project: examining a Windows 11 system with Autopsy, recovering deleted files and documenting 10 pieces of potential evidence.","url":"https://eduardoacabanillas.github.io/projects/digital-forensics/","image":"https://eduardoacabanillas.github.io/projects/digital-forensics/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"Windows Digital Forensics Investigation","item":"https://eduardoacabanillas.github.io/projects/digital-forensics/"}]}]}</script>
+<link rel="stylesheet" href="../../style.css?v=8.2">
+<link rel="stylesheet" href="../../project.css?v=8.2">
+<link rel="modulepreload" href="../../js/app.js?v=8.2">
+<script type="module" src="../../js/project.js?v=8.2"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"Windows Digital Forensics Investigation","description":"Academic project: forensic examination of a Windows 11 system with Autopsy, covering deleted file recovery, artifact analysis, and hash verification.","url":"https://eduardoacabanillas.github.io/projects/digital-forensics/","image":"https://eduardoacabanillas.github.io/projects/digital-forensics/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"Windows Digital Forensics Investigation","item":"https://eduardoacabanillas.github.io/projects/digital-forensics/"}]}]}</script>
 <!-- /shared:head -->
 </head>
 <body>
@@ -79,32 +79,31 @@
     <div class="title">
       <a class="back" href="../../#projects"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to Projects</a>
       <h1>Windows Digital Forensics Investigation</h1>
-      <p class="lead">A suspected internal security breach on a Windows 11 system.</p>
-      <dl class="sheet"><div><dt>Type</dt><dd>Academic project</dd></div><div><dt>Year</dt><dd>2026</dd></div><div><dt>System</dt><dd>Windows 11</dd></div><div><dt>Tools</dt><dd>Autopsy</dd></div></dl>
+      <p class="lead">Forensic examination of a Windows 11 system following a suspected internal security breach.</p>
+      <dl class="sheet"><div><dt>Type</dt><dd>Academic project</dd></div><div><dt>Domain</dt><dd>Digital forensics</dd></div><div><dt>Technologies</dt><dd>Autopsy, Windows 11</dd></div><div><dt>Date</dt><dd>2026</dd></div></dl>
     </div>
     <figure class="stage">
       <div class="shot"><img src="../../case-forensics.webp" width="1400" height="1120" alt="" fetchpriority="high"><svg viewBox="0 0 1000 800" aria-hidden="true"><path class="ring t0" d="M518.4 325.8L516.7 322.7L514.8 319.8L512.6 316.9L510.2 314.1L507.6 311.4L504.8 308.8L501.7 306.3L498.6 303.9L495.2 301.7L491.7 299.5L488 297.5L484.2 295.7L480.2 293.9L476.1 292.4L471.9 290.9L467.6 289.6L463.2 288.5L458.7 287.5L454.1 286.6L449.5 286L444.8 285.4L440.1 285.1L435.3 284.9L430.6 284.8L425.8 284.9L421 285.2L416.3 285.6L411.5 286.2L406.9 287L402.2 287.9L397.7 288.9L393.2 290.1L388.7 291.5L384.4 293L380.2 294.6L376.1 296.4L372.1 298.3L368.3 300.4L364.6 302.6L361.1 304.9L357.7 307.3L354.5 309.8L351.5 312.5L348.7 315.2L346.1 318L343.7 321L341.5 324L339.5 327L337.8 330.2L336.3 333.4L335 336.6L334 339.9L333.3 343.2L332.8 346.6L332.6 349.9L332.6 353.3L332.9 356.7L333.5 360L334.3 363.3L335.4 366.6L336.7 369.9L338.4 373.1L340.2 376.2L342.4 379.3L344.8 382.2L347.4 385.1L350.3 387.9L353.4 390.6L356.7 393.2L360.3 395.6L364 398L367.9 400.1L372.1 402.1L376.4 404L380.8 405.7L385.4 407.3L390.2 408.6L395 409.8L400 410.8L405.1 411.6L410.2 412.3L415.4 412.7L420.6 413L425.8 413L431.1 412.9L436.3 412.6L441.5 412L446.7 411.3L451.8 410.4L456.8 409.3L461.8 408.1L466.6 406.6L471.3 405L475.9 403.3L480.3 401.3L484.6 399.3L488.7 397L492.6 394.7L496.4 392.2L499.9 389.5L503.2 386.8L506.3 384L509.1 381L511.7 378L514.1 374.9L516.2 371.8L518 368.5L519.6 365.3L521 362L522 358.6L522.9 355.3L523.4 351.9L523.7 348.5L523.7 345.2L523.5 341.9L523 338.6L522.2 335.3L521.2 332.1L519.9 328.9L518.4 325.8"/><path class="ring t1" d="M546.9 319.4L544.5 315.4L541.8 311.6L538.9 307.8L535.7 304.2L532.2 300.7L528.4 297.3L524.5 294.1L520.2 291L515.8 288.1L511.1 285.3L506.3 282.7L501.2 280.3L496 278.1L490.7 276L485.2 274.2L479.5 272.5L473.8 271L467.9 269.8L461.9 268.7L455.9 267.8L449.8 267.1L443.6 266.7L437.5 266.4L431.2 266.3L425 266.5L418.8 266.8L412.6 267.4L406.5 268.1L400.4 269.1L394.3 270.3L388.3 271.6L382.5 273.2L376.7 274.9L371 276.9L365.5 279L360.1 281.3L354.9 283.8L349.8 286.4L345 289.2L340.3 292.2L335.8 295.4L331.6 298.6L327.6 302.1L323.8 305.6L320.3 309.3L317.1 313.1L314.2 317.1L311.5 321.1L309.1 325.2L307.1 329.4L305.3 333.7L303.9 338L302.8 342.4L302.1 346.8L301.7 351.2L301.6 355.7L301.9 360.1L302.6 364.6L303.6 369L304.9 373.4L306.6 377.8L308.7 382L311.1 386.2L313.9 390.3L317 394.4L320.4 398.2L324.2 402L328.2 405.6L332.6 409.1L337.3 412.4L342.3 415.6L347.5 418.5L353 421.2L358.7 423.8L364.7 426.1L370.8 428.2L377.2 430L383.7 431.7L390.3 433L397.1 434.2L404 435L410.9 435.6L417.9 436L425 436L432 435.9L439 435.4L446 434.7L453 433.7L459.8 432.5L466.6 431L473.2 429.3L479.7 427.4L486 425.2L492.1 422.8L498 420.1L503.7 417.3L509.1 414.3L514.3 411.1L519.2 407.7L523.9 404.2L528.2 400.5L532.3 396.7L536 392.7L539.4 388.7L542.4 384.5L545.1 380.3L547.5 376M553.5 358.3L554.1 353.9L554.4 349.4L554.3 345L553.9 340.6L553.2 336.2L552.1 331.9L550.6 327.7L548.9 323.5L546.9 319.4"/><path class="ring t2" d="M575 313.1L572 308.2L568.6 303.5L564.9 298.9L560.8 294.4L556.4 290.1L551.7 286L546.7 282L541.5 278.3L535.9 274.7L530.2 271.4L524.2 268.2L517.9 265.3L511.5 262.6L504.9 260.1L498.1 257.9L491.1 255.9L484.1 254.1L476.9 252.5L469.5 251.2L462.1 250.2L454.6 249.4L447.1 248.8L439.5 248.5L431.9 248.4L424.3 248.6L416.7 249L409.1 249.7L401.5 250.6L394 251.7L386.6 253.1L379.3 254.8L372.1 256.7L364.9 258.8L358 261.1L351.2 263.7L344.5 266.5L338.1 269.5L331.8 272.7L325.8 276.2L319.9 279.8L314.4 283.6L309.1 287.7L304.1 291.9L299.4 296.2L295 300.7L290.9 305.4L287.1 310.2L283.7 315.2L280.7 320.3L278 325.5L275.8 330.7L273.9 336.1L272.4 341.5L271.4 347L270.7 352.5L270.5 358.1L270.8 363.7L271.4 369.2L272.6 374.8L274.1 380.3L276.2 385.7L278.6 391.1L281.5 396.4L284.9 401.6L288.7 406.7L292.9 411.6L297.5 416.4L302.5 421L308 425.4L313.8 429.6L320 433.6L326.5 437.4L333.4 440.9L340.6 444.1L348 447.1L355.8 449.8L363.8 452.1L372 454.2L380.3 456L388.9 457.4L397.6 458.5L406.3 459.3L415.2 459.7L424.1 459.8L433 459.6L441.9 459L450.7 458.1L459.5 456.9L468.1 455.3L476.6 453.4L485 451.2L493.1 448.7L501 445.9L508.7 442.8L516.1 439.5L523.2 435.8L530.1 432L536.5 427.9L542.6 423.6L548.4 419.1L553.8 414.4L558.7 409.6L563.3 404.6L567.5 399.5L571.2 394.3L574.5 388.9L577.3 383.5L579.7 378M585 355.8L585.2 350.3L585 344.8L584.3 339.3L583.3 333.9L581.8 328.6L579.9 323.3L577.6 318.2L575 313.1"/><path class="ring t3" d="M602.9 306.9L599.1 301.1L595 295.5L590.5 290L585.5 284.8L580.2 279.7L574.6 274.9L568.6 270.3L562.3 265.9L555.7 261.7L548.8 257.8L541.6 254.1L534.2 250.7L526.6 247.5L518.7 244.6L510.7 242L502.5 239.6L494.1 237.6L485.6 235.8L476.9 234.2L468.2 233L459.4 232.1L450.5 231.4L441.5 231L432.6 230.9L423.6 231.1L414.6 231.6L405.6 232.4L396.7 233.5L387.9 234.8L379.1 236.5L370.5 238.4L361.9 240.6L353.5 243L345.2 245.8L337.2 248.8L329.3 252L321.6 255.6L314.1 259.3L306.9 263.4L300 267.6L293.3 272.1L287 276.8L280.9 281.8L275.2 286.9L269.9 292.3L264.9 297.8L260.4 303.5L256.2 309.4L252.5 315.4L249.2 321.5L246.3 327.8L243.9 334.2L242 340.7L240.6 347.2L239.7 353.9L239.3 360.5L239.5 367.2L240.1 373.9L241.3 380.6L243 387.2L245.3 393.8L248.1 400.3L251.5 406.7L255.4 413.1L259.8 419.2L264.8 425.2L270.3 431L276.3 436.7L282.8 442.1L289.7 447.2L297.1 452.1L305 456.7L313.2 461L321.9 465L330.9 468.7L340.3 472L349.9 474.9L359.9 477.5L370 479.6L380.4 481.4L390.9 482.8L401.6 483.7L412.4 484.3L423.2 484.4L434 484.1L444.8 483.4L455.5 482.3L466.2 480.7L476.7 478.8L487 476.5L497.1 473.7L507 470.7L516.5 467.2L525.8 463.4L534.8 459.3L543.3 454.9L551.5 450.1L559.3 445.1L566.6 439.9L573.4 434.4L579.8 428.7L585.7 422.8L591.1 416.7L596 410.5L600.3 404.1L604.2 397.7L607.5 391.1L610.2 384.5M615.9 357.8L616 351.1L615.6 344.5L614.7 338L613.3 331.6L611.4 325.2L609 319L606.1 312.9L602.9 306.9"/><circle cx="406.7" cy="287" r="5.500"/><circle cx="337.5" cy="371.5" r="5.500"/><circle cx="476" cy="271.6" r="5.500"/><circle cx="316.4" cy="314" r="5.500"/><circle cx="388.2" cy="432.6" r="5.500"/><circle cx="401" cy="250.6" r="5.500"/><circle cx="270.8" cy="351.5" r="5.500"/><circle cx="316.9" cy="257.9" r="5.500"/><circle cx="283.7" cy="442.8" r="5.500"/><circle cx="528.2" cy="248.1" r="5.500"/></svg></div>
     </figure>
     <section class="walk" id="steps">
-      <h2>The examination, step by step</h2>
-      <ol class="beats"><li><h3>Recovered deleted files</h3><p>Deleting a file often leaves its contents on the disk. I used Autopsy to recover them.</p></li><li><h3>Analyzed browser artifacts</h3><p>Browser history and downloads can show what someone looked for, and when.</p></li><li><h3>Analyzed system logs</h3><p>Windows logs put a time on events such as sign-ins and changes to the system.</p></li><li><h3>Analyzed user activity</h3><p>Files and programs that were opened help connect an account to what was done.</p></li><li><h3>Verified evidence with hashes</h3><p>A file that changes gets a different hash, so a matching hash supports the integrity of the evidence.</p></li></ol>
+      <h2>Examination Workflow</h2>
+      <ol class="beats"><li><h3>Deleted file recovery</h3><p>Recovered deleted files with Autopsy.</p></li><li><h3>Browser artifact analysis</h3><p>Examined browser artifacts for potential evidence.</p></li><li><h3>System log analysis</h3><p>Reviewed Windows system logs for relevant events.</p></li><li><h3>User activity analysis</h3><p>Analyzed user activity associated with the suspected breach.</p></li><li><h3>Hash verification</h3><p>Applied hash verification to support evidence integrity.</p></li></ol>
     </section>
   </div>
   <section class="block" id="objective">
-    <h2>Objective and challenges</h2>
+    <h2>Objective</h2>
     <div class="body">
-      <p>Recover evidence of what happened, document it and support its integrity.</p>
-      <p>The breach was suspected, not proven. Each item had to be recorded as potential evidence, with a hash to show that it had not changed.</p>
+      <p>Recover and document potential evidence of the suspected breach while preserving its integrity.</p>
     </div>
   </section>
   <section class="block" id="result">
     <h2>Result</h2>
     <div class="body">
-      <p class="result">Documented 10 pieces of potential forensic evidence in a technical investigation report.</p>
+      <p class="result">10 pieces of potential forensic evidence documented in a technical investigation report.</p>
     </div>
   </section>
   <section class="block" id="skills">
-    <h2>Skills used</h2>
+    <h2>Skills</h2>
     <div class="body">
       <ul class="used"><li>File recovery</li><li>Artifact analysis</li><li>Evidence preservation</li><li>Hash verification</li><li>Technical reporting</li></ul>
     </div>
@@ -112,14 +111,14 @@
 
 <!-- shared:end -->
   <section class="related">
-    <h2>Related projects</h2>
+    <h2>Related Projects</h2>
     <ul class="gallery">
     <li class="card">
       <div class="pic of-defender" aria-hidden="true"><div class="in"><img src="../../case-defender.webp" width="1600" height="1067" alt="" loading="lazy"><svg viewBox="0 0 1000 667"><path pathLength="100" d="M587.2 421.5L586.4 412.8L583.9 404.2L579.8 396L574.3 388.1L567.3 380.6L559 373.5L549.5 366.9L539 360.9M295.9 355.9L283.9 361.5L272.7 367.5L262.6 374.2L253.7 381.3L246 388.8L239.7 396.8L234.9 405L231.6 413.6L230 422.3L230.1 431.2L232 440.1L235.7 448.9L241.3 457.6L248.7 466L258 474L269 481.5L281.7 488.5L296 494.7L311.7 500.2L328.7 504.8L346.7 508.5L365.5 511.1L384.9 512.7L404.6 513.2L424.3 512.6L443.8 510.9L462.9 508.2L481.2 504.4L498.5 499.7L514.7 494.2L529.6 487.9L542.9 480.8L554.6 473.3L564.6 465.2L572.8 456.8L579.1 448.1L583.6 439.2L586.3 430.4L587.2 421.5"/></svg></div></div>
       <div class="about">
         <h3>Microsoft Defender Endpoint Incident Response</h3>
         <p class="tag"><b>Guided simulations</b>, SysDesks, December 2026 to present</p>
-        <p class="blurb">Six response exercises covering an affected endpoint and a compromised account.</p>
+        <p class="blurb">Six response exercises covering endpoint isolation, malware quarantine, and session revocation for a compromised account.</p>
         <p class="tech"><span class="hide">Technologies: </span>Microsoft Defender, Microsoft Entra ID, wevtutil</p>
         <a class="btn slim" href="../../projects/defender-incident-response/">View Project<span class="hide">: Microsoft Defender Endpoint Incident Response</span></a>
       </div>
@@ -129,7 +128,7 @@
       <div class="about">
         <h3>Phishing Incident Response</h3>
         <p class="tag"><b>Academic project</b>, WGU capstone, 2026</p>
-        <p class="blurb">A simulated phishing incident, taken from the first alerts to the final report.</p>
+        <p class="blurb">Simulated phishing investigation, from alert correlation and scoping through containment, remediation, and reporting.</p>
         <p class="tech"><span class="hide">Technologies: </span>Elastic SIEM</p>
         <a class="btn slim" href="../../projects/phishing-incident-response/">View Project<span class="hide">: Phishing Incident Response</span></a>
       </div>
@@ -143,7 +142,7 @@
   <section id="contact" class="last">
     <div class="contact">
       <h2>Contact</h2>
-      <p>Open to entry-level IT support, help desk and SOC analyst roles. Bilingual in English and Spanish.</p>
+      <p>Seeking entry-level IT support, help desk, and SOC analyst roles. Bilingual in English and Spanish.</p>
       <a class="mail" href="mailto:eduardocabanillas0@icloud.com">eduardocabanillas0@<wbr>icloud.com</a>
       <div class="actions">
         <a class="btn main" href="../../Eduardo-Cabanillas-Resume.pdf" download><svg class="i" aria-hidden="true"><use href="#i-down"/></svg>Download Résumé</a>

@@ -92,11 +92,11 @@ To add a project:
 
 ### The governance case study
 
-Calder Strait Ferries is an invented company, and every rating, target, date and staff number in the case study is made up. Each part with figures says so, and that has to stay. The page is `projects/cybersecurity-governance/index.html`. `js/governance.js` switches the ratings between today and after the plan.
+Calder Strait Ferries is an invented company, and every rating, target, date and staff number in the case study is made up. The introduction says so once, and that has to stay. The page is `projects/cybersecurity-governance/index.html`. `js/governance.js` switches the ratings between current and projected.
 
 Some numbers appear in more than one place, and the tests check that they agree:
 
-- A risk's likelihood and impact are the `.matrix .g0` to `.g7` lines in `project.css` (`--l` and `--i` today, `--l2` and `--i2` after the plan). The rating next to its name is the two multiplied: 15 and up is critical, 10 and up is high, 5 and up is moderate.
+- A risk's likelihood and impact are the `.matrix .g0` to `.g7` lines in `project.css` (`--l` and `--i` current, `--l2` and `--i2` projected). The rating next to its name is the two multiplied: 15 and up is critical, 10 and up is high, 5 and up is moderate.
 - The board report repeats how many risks have each rating and how many people the governance chart adds.
 - Every risk needs at least one control in the compliance table and one line in the roadmap.
 
@@ -104,7 +104,7 @@ The requirement numbers come from NIST CSF 2.0, PCI DSS v4.0.1 and the GDPR. The
 
 ### The network case study
 
-Vantry Cold Storage is an invented company too. Every rating, date, price and address in it is made up, no equipment was bought or installed, and no traffic was recorded. The labels that say so have to stay.
+Vantry Cold Storage is an invented company too. Every rating, date, price and address in it is made up, no equipment was bought or installed, and no traffic was recorded. The introduction and the project type say so once. They have to stay, and so do the words "Simulated traffic flows", "Estimated Budget" and "Proposed" in the headings.
 
 All words are in `projects/secure-network-architecture/index.html`, so the page is complete without scripts. `js/network.js` draws the map and only knows where each device stands and which devices are connected:
 
@@ -154,7 +154,7 @@ Linux Essentials and ITIL 4 Foundation have no Verify link because I haven't add
 
 ## What is simulated
 
-These notes stay here. On the page, each project only says what kind it is, and the Command Center says that its demo uses synthetic data.
+These notes stay here. On the page, each project only says what kind it is, and the Command Center lists its demo data as synthetic.
 
 - The operations center at the top is a 3D scene, not a real workplace. Its screens show the Command Center screenshots, a world map, a network diagram and charts. The charts and the traffic are made up by a formula. They show no live or measured data.
 - The airfield behind Experience. It is not a real airport or an Amazon building, and the planes and network connections are made up.
@@ -163,7 +163,7 @@ These notes stay here. On the page, each project only says what kind it is, and 
 - The Command Center screenshots use synthetic data.
 - The CloudTrail dots: there is one for each of the 4,032 events, but the positions that light up are illustrative.
 - The LLMNR picture shows the usual steps of the attack, not the capture from the lab.
-- The MITRE ATT&CK techniques, "What would limit this attack" and the list of protocols with their ports are general knowledge about these attacks, not findings from the labs.
+- The MITRE ATT&CK techniques, "Recommended Mitigations" and the list of protocols with their ports are general knowledge about these attacks, not findings from the labs.
 
 ## Privacy and security
 
