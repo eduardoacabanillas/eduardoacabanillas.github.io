@@ -21,7 +21,7 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `js/reticle.js`: the corner marks around the button under the pointer
 - `earth.webp` and `earth-small.webp` (phones): the maps for the globe in one picture: relief, city lights, coastlines and the tone of the land. Made from NASA images (public domain).
 - `room.webp` and `room-small.webp` (phones): the operations center. `room-depth.webp` holds two gray pictures: how near everything is, and the lights on the racks. `room-mask.webp` marks the screens (red), the floor (green) and the desks (blue). All of them come from the same 3D model as the numbers at the top of `js/opscenter.js`, so replace them together.
-- `brand/` and `icon.svg`: the EC monogram. See "Monogram" below.
+- `brand/` and `icon.svg`: the symbol for the browser tab, phones and the skills map. See "Name and symbol" below.
 - `case-*.webp`: the pictures for the investigations. The lines, rings and labels on them are SVG in the page of the project and in its card, in the same coordinates as the pictures.
 - `airfield.webp` and `dawn.webp`, with smaller copies: still pictures of the airfield and the sunrise. They show first, and stay if the live version can't run.
 - `Eduardo-Cabanillas-Resume.pdf`: the résumé behind the download buttons. Replace it with a new file of the same name to update it.
@@ -128,16 +128,16 @@ The tests check that every path uses existing links, that each risk stands in th
 
 Red only marks a problem: an affected or rogue machine, the CloudTrail events a search finds, and a record that was changed. Text on the blue buttons is dark, because white on that blue is too hard to read (3.7 to 1, and the guideline is 4.5 to 1).
 
-## Monogram
+## Name and symbol
 
-The mark is the letters E and C. The C leans into the E, and both share the same 45 degree cut. The main button on the first screen has that cut too.
+The header shows the name in the same typeface as the first screen. The symbol is one shape that reads as an E and a C. It appears where there is no room for the name.
 
-- `brand/ec.svg`: the mark alone. The page uses the same shapes, from the `ec` symbol at the top of `index.html`. It shows in the header, in the middle of the skills map and in the footer.
-- `icon.svg`, `brand/icon-16.png` and `brand/icon-32.png`: the browser tab. The letters are heavier here, so they stay readable at 16 pixels.
+- `brand/ec.svg`: the symbol alone. The page uses the same shape, from the `ec` symbol at the top of `index.html`. It shows in the header on phones and narrow windows, and in the middle of the skills map.
+- `icon.svg`, `brand/icon-16.png` and `brand/icon-32.png`: the browser tab, white on blue
 - `brand/icon-180.png`: the home screen icon on phones
 - `brand/icon-512.png`: for profiles and other places that ask for a large square picture
 
-Colors: `#E2E8F0` for the E, `#7DD3FC` for the C, on midnight navy.
+Colors: `#E2E8F0` on the page, white on `#3B82F6` for the icons.
 
 ## Badges and logos
 

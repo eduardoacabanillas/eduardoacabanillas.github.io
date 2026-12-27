@@ -616,7 +616,15 @@ function check(name, ok, info = "") {
     const icons = await page.$$eval('link[rel="icon"], link[rel="apple-touch-icon"]', l => Promise.all(l.map(async x => { const i = new Image(); i.src = x.href; await i.decode(); return [i.naturalWidth, x.sizes.value]; })));
     check("tab icons load in the sizes they claim", icons.length === 4 && icons[0][0] === 16 && icons[1][0] === 32 && icons[3][0] === 180, JSON.stringify(icons));
     await jump(page, "#skills"); await page.waitForSelector(".core svg");
-    check("the EC monogram is in the header, the skills map and the footer", await page.evaluate(() => [".brand svg", ".core svg", "footer svg"].every(s => document.querySelector(s + ' use[href="#ec"]') && document.querySelector(s).getBoundingClientRect().width > 25)));
+    check("the symbol is in the middle of the skills map and drawn in the color of the text", await page.$eval(".core svg", s => s.querySelector('use[href="#ec"]') && s.getBoundingClientRect().width > 25 && getComputedStyle(s).color === "rgb(226, 232, 240)"));
+    const head = [];
+    for (const [w, only] of [[1440, "name"], [1261, "name"], [1140, "name"], [1139, "symbol"], [1001, "symbol"], [1000, "name"], [560, "name"], [559, "symbol"], [390, "symbol"], [320, "symbol"]]) {
+      await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(60);
+      const h = await page.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), nav = document.getElementById("nav"), next = innerWidth > 1000 ? nav.querySelector("a") : document.querySelector(".tools-bar"); return { name: box(".brand span").width, symbol: box(".brand svg").width, room: next.getBoundingClientRect().left - Math.max(box(".brand").right, box(".brand span").width > 2 ? box(".brand span").left + document.querySelector(".brand span").scrollWidth : 0), label: document.querySelector(".brand").textContent.trim() }; });
+      if (!(only === "name" ? h.name > 150 && !h.symbol : h.name < 2 && h.symbol > 18) || h.room < 24 || h.label !== "Eduardo Cabanillas") head.push(w + " " + JSON.stringify(h));
+    }
+    check("the header shows the name, or the symbol where there is no room, never both", !head.length, head.join(" | "));
+    await page.setViewportSize({ width: 1366, height: 768 });
 
     const school = await page.evaluate(() => { const text = e => e.textContent.replace(/\s+/g, " ").trim(), all = (s, from = document) => [...from.querySelectorAll(s)];
       return { degrees: all("#education article").map(a => ({ name: text(a.querySelector("h3")), school: text(a.querySelector(".tag")), facts: all(".facts > div", a).map(text), status: a.querySelector(".status") && text(a.querySelector(".status")) })), courses: Object.fromEntries(all(".courses section").map(s => [text(s.querySelector("h5")), all("li", s).map(text)])) }; });

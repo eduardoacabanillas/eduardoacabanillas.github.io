@@ -6,7 +6,13 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 8.2 (December 27, 2026)
+## 8.3 (December 27, 2026)
+
+- The header shows only the name, larger and in the style of the first screen. The two-color EC mark is gone.
+- A new symbol, one shape that reads as an E and a C, takes the place of the name on phones and sits in the middle of the skills map.
+- New icons for the browser tab and phones, and new preview pictures for shared links.
+
+## 8.2 (December 27, 2026, `229c04e`)
 
 - Rewrote the text on the homepage and all eight project pages in concise technical language. The hero, the four overview numbers, and every fact from the résumé are the same.
 - Removed the lines under section headings, the captions under pictures, the instructions, and the repeated notes about simulated work.
