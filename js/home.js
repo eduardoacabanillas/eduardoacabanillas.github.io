@@ -1,5 +1,5 @@
 /* The homepage: the operations center, the overview, the project cards, the timeline and the skills map */
-const { $, $$, root, calm, load, soon, near, still, animate, stage, play, onScroll, nav } = await import("./app.js" + new URL(import.meta.url).search);
+const { $, $$, root, calm, load, soon, near, still, animate, stage, onScroll, nav } = await import("./app.js" + new URL(import.meta.url).search);
 
 /* ---------- The address of a project ----------
    Before version 8.0 every project was a section of this page. Old links such as /#cloudtrail open the page of that project. */
@@ -20,12 +20,13 @@ if (aim) {
 
 /* ---------- The menu marks the section in view ---------- */
 const links = [...nav.children].map(a => [a, $(a.hash.slice(1))]);
+links.splice(2, 0, [null, $("overview")]); /* not in the menu, so nothing is marked there */
 onScroll(() => {
   let now = links[0][0];
   for (const [a, part] of links) if (part.getBoundingClientRect().top < innerHeight * .35) now = a;
   /* Contact is last, so on tall screens the page ends before it reaches the top */
   if (scrollY && innerHeight + scrollY >= root.scrollHeight - 4) now = links.at(-1)[0];
-  for (const [a] of links) a === now ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current");
+  for (const [a] of links) if (a) a === now ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current");
 });
 
 /* ---------- The live scenes: the operations center, the airfield behind Experience, and the sunrise at the end ---------- */
@@ -40,6 +41,15 @@ function scenes() {
   near($("contact"), () => stage("horizon", async (canvas, box) => (await load("globe")).createGlobe(canvas, box, { map: innerWidth < 760 ? "earth-small.webp" : "earth.webp", dawn: 1, sun: [-.20, .42, -.90], pitch: .75, yaw: 1.5 }), () => ({})));
 }
 if (document.readyState === "complete") setTimeout(scenes, 60); else addEventListener("load", () => setTimeout(scenes, 60));
+
+/* ---------- About Me: the light comes up and the paragraphs brighten as they are reached ---------- */
+const me = $("about"), said = $$(".bio p", me);
+me.classList.toggle("reads", !calm.matches);
+onScroll(() => {
+  const r = me.getBoundingClientRect();
+  me.style.setProperty("--lit", calm.matches ? 1 : Math.max(0, Math.min(1, (innerHeight - r.top) / (innerHeight * .8))).toFixed(3));
+  for (const p of said) if (p.getBoundingClientRect().top < innerHeight * .74) p.classList.add("lit");
+});
 
 /* ---------- Projects ---------- */
 load("gallery").then(m => m.createGallery(cards, calm));
@@ -72,7 +82,7 @@ soon(async () => {
 
 /* ---------- The terminal in the overview ---------- */
 $("term-here").hidden = false;
-soon(async () => $("term-here").append((await load("terminal")).createTerminal({ play, first: "help" }).el));
+soon(async () => $("term-here").append((await load("terminal")).createTerminal({ first: "help" }).el));
 
 /* The opening animation never blocks anything, and any input finishes it */
 const skip = () => { for (const a of document.getAnimations()) if (/^intro/.test(a.animationName)) a.finish(); };

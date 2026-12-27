@@ -1,10 +1,10 @@
 /* Keeps the shared parts of the project pages the same as index.html.
 
-   node tools/pages.js          writes the shared parts into every page and the résumé, plus 404.html and sitemap.xml
+   node tools/pages.js          writes the shared parts into every page and the resume, plus 404.html and sitemap.xml
    node tools/pages.js --check  changes nothing, and fails if a page is out of date
 
    Edit the header, the footer, the contact section, the project cards and the version number in index.html, then run this.
-   Edit the text of a project, or of the résumé, in its own page. Everything between <!-- shared:... --> marks is written by this file. */
+   Edit the text of a project, or of the resume, in its own page. Everything between <!-- shared:... --> marks is written by this file. */
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), site = "https://eduardoacabanillas.github.io/", up = "../../";
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
@@ -103,7 +103,7 @@ ${newTab}`);
   return [file, marked(html, "top", `<a class="skip" href="#main">Skip to content</a>\n<!-- Icons from Lucide (ISC license, see fonts/LICENSES.txt) -->\n${defs(html + top)}\n\n${top}`)];
 }
 
-/* The résumé is one folder down, not two */
+/* The resume is one folder down, not two */
 function resume() {
   const file = "resume/index.html", nearer = html => html.replaceAll(up, "../"), url = site + "resume/"; let html = read(file);
   const about = find(html, /<meta name="description" content="([^"]+)">/, "description of " + file);
@@ -121,7 +121,7 @@ ${settings}
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="profile">
 <meta property="og:site_name" content="Eduardo Cabanillas">
-<meta property="og:title" content="Résumé | Eduardo Cabanillas">
+<meta property="og:title" content="Resume | Eduardo Cabanillas">
 <meta property="og:description" content="${about}">
 <meta property="og:url" content="${url}">
 ${find(home, /<meta property="og:image"[\s\S]*?<meta name="twitter:card"[^\n]*/, "sharing picture")}

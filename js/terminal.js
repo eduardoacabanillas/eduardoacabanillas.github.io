@@ -42,7 +42,7 @@ function project(t, arg, found) {
 const commands = {
   help: { run: t => Object.entries(commands).filter(([, c]) => c.about).map(([n, c]) => { const r = row(t.button(n), c.about); r.classList.add("slim"); return r; }) },
   whoami: { about: "Name and field", run: () => [head(say(".brand")), make("p", "", say("h1 span"))] },
-  about: { about: "About me", go: "#about", run: () => [...$$(".bio p").map(p => make("p", "", say(p))), make("p", "", say("#contact .contact > p").split(". ").pop())] },
+  about: { about: "About me", go: "#about", run: () => $$(".bio p").map(p => make("p", "", say(p))) },
   skills: { about: "Skills by area", go: "#skills", run: (t, arg) => {
     const all = areas(), hit = arg && all.find(a => same(a.name, arg));
     if (hit) return [head(hit.name), ...hit.list.map(s => make("p", "item", s))];
@@ -66,7 +66,7 @@ const commands = {
     ...$$(".facts > div, .courses section", a).map(d => row(say($("dt, h5", d)), $$("dd, li", d).map(x => say(x)).join(", ")))
   ]) },
   certs: { about: "Certifications and verification", go: "#certifications", run: () => $$(".certs li").map(li => { const a = $("a", li), name = say($("h3", li)); return row(name, a ? Object.assign(outside(a, "Verify"), { ariaLabel: "Verify " + name }) : say($("p", li))); }) },
-  resume: { about: "View résumé", run: () => { const to = new URL("resume/", base).href, pdf = $("a[download]", document); setTimeout(() => location.assign(to), 350); return [make("p", "", "Opening ", link(to, "Résumé")), ...(pdf ? [make("p", "", Object.assign(link(pdf.href, "Download PDF"), { download: "" }))] : [])]; } },
+  resume: { about: "View resume", run: () => { const to = new URL("resume/", base).href, pdf = $("a[download]", document); setTimeout(() => location.assign(to), 350); return [make("p", "", "Opening ", link(to, "Resume")), ...(pdf ? [make("p", "", Object.assign(link(pdf.href, "Download PDF"), { download: "" }))] : [])]; } },
   contact: { about: "Email and profiles", go: "#contact", run: () => { const m = $(".mail"); const rows = [row("Email", link(whole(m), say(m))), ...$$("#contact .actions a[target]").map(a => row(say(a), outside(a, short(a))))]; rows.forEach(r => r.classList.add("near")); return rows; } },
   github: { about: "Open GitHub", run: () => visit("GitHub") },
   linkedin: { about: "Open LinkedIn", run: () => visit("LinkedIn") },
@@ -90,7 +90,7 @@ function apart(a, b) {
 
 /* move(hash): scrolls the page. close(): closes the pop-up. Both are only given to the pop-up.
    first: a command to start with. It stays out of the history. */
-export function createTerminal({ move, close, first, play = () => {} } = {}) {
+export function createTerminal({ move, close, first } = {}) {
   const out = make("div", "out"), input = make("input"), ghost = make("span", "ghost"), caret = make("i", "caret"), tips = make("div", "tips");
   out.setAttribute("role", "log"); out.setAttribute("aria-label", "Terminal output"); out.tabIndex = 0;
   for (const [k, v] of Object.entries({ type: "text", "aria-label": "Type a command", autocomplete: "off", autocapitalize: "none", spellcheck: "false", enterkeyhint: "go", maxlength: "60" })) input.setAttribute(k, v);
@@ -152,7 +152,7 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
   }
   input.addEventListener("keydown", e => {
     if (e.isComposing) return;
-    if (e.key === "Enter") { e.preventDefault(); play("press"); term.run(input.value); }
+    if (e.key === "Enter") { e.preventDefault(); term.run(input.value); }
     else if (e.key === "Tab" && !e.shiftKey && input.value) {
       const all = options();
       if (!all.length || all[0] === input.value.toLowerCase()) return; /* nothing to fill in, so Tab moves on as usual */
@@ -168,7 +168,6 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
       input.value = back ? past[past.length - back] : draft;
       input.setSelectionRange(99, 99);
     } else if (e.key === "l" && e.ctrlKey) { e.preventDefault(); term.clear(); }
-    else if (e.key.length === 1) play("key");
     requestAnimationFrame(show);
   });
   for (const type of ["input", "keyup", "click", "focus", "scroll"]) input.addEventListener(type, show);

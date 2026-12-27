@@ -121,7 +121,7 @@ function check(name, ok, info = "") {
   async function menu() {
     const page = await open();
     await page.waitForSelector("#skillbox.ready", { state: "attached" });
-    for (const id of ["projects", "skills", "experience", "certifications", "education", "contact", "home"]) {
+    for (const id of ["about", "projects", "skills", "experience", "certifications", "education", "contact", "home"]) {
       await page.click(`#nav a[href="#${id}"]`);
       const there = await until(page, id => {
         const top = (id === "home" ? document.getElementById(id) : document.querySelector(`#${id} h2`)).getBoundingClientRect().top;
@@ -129,8 +129,11 @@ function check(name, ok, info = "") {
       }, id);
       check(`menu link ${id} goes there and is marked`, there);
     }
+    check("the menu is in the right order", await page.$$eval("#nav a", a => a.map(x => x.textContent).join()) === "Home,About Me,Projects,Skills,Experience,Certifications,Education,Contact");
+    await page.evaluate(() => document.getElementById("overview").scrollIntoView({ behavior: "instant" })); check("nothing is marked at the Overview, which is not in the menu", await until(page, () => !document.querySelector("#nav [aria-current]")));
+    await page.focus("#nav a:first-child"); await page.keyboard.press("Tab"); await page.keyboard.press("Enter"); check("About Me opens with the keyboard", await until(page, () => location.hash === "#about" && document.querySelector("#nav [aria-current]")?.hash === "#about"));
     const [file] = await Promise.all([page.waitForEvent("download"), page.click("#contact a[download]")]);
-    check("résumé download from Contact", fs.readFileSync(await file.path()).subarray(0, 4).toString() === "%PDF", file.suggestedFilename());
+    check("resume download from Contact", fs.readFileSync(await file.path()).subarray(0, 4).toString() === "%PDF", file.suggestedFilename());
     const dead = await page.$$eval('a[href^="#"]', a => a.filter(x => !document.getElementById(x.hash.slice(1))).map(x => x.hash));
     check("links inside the page", !dead.length, dead.join());
     const out = await page.$$eval('a[href^="http"]', a => a.filter(x => x.target !== "_blank" || !x.rel.includes("noopener") || x.getAttribute("aria-describedby") !== "new-tab").map(x => x.href));
@@ -266,7 +269,7 @@ function check(name, ok, info = "") {
     for (const to of ["", "404.html", "resume/", ...pages.map(p => at(p[0]))]) { const html = fs.readFileSync(path.join(root, to.endsWith("html") ? to : to + "index.html"), "utf8"); for (const m of html.matchAll(/(?:href|src)="([^"]+)"/g)) { if (/^(https?:|mailto:|data:|#)/.test(m[1])) continue; const u = new URL(m[1], url + to); seen.add(u.pathname); const file = path.join(root, u.pathname.replace(/\/$/, "/index.html")); if (!fs.existsSync(file) || u.hash && !fs.readFileSync(file, "utf8").includes(`id="${u.hash.slice(1)}"`)) dead.push(to + " > " + m[1]); } }
     check(`all ${seen.size} addresses used inside the site exist`, !dead.length, dead.join(" | "));
     const sitemap = fs.readFileSync(path.join(root, "sitemap.xml"), "utf8"), robots = fs.readFileSync(path.join(root, "robots.txt"), "utf8");
-    check("the sitemap lists the homepage, the eight projects and the résumé, and robots.txt points to it", [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1].replace("https://eduardoacabanillas.github.io/", "")).join() === ["", ...pages.map(p => at(p[0])), "resume/"].join() && /Allow: \//.test(robots) && robots.includes("https://eduardoacabanillas.github.io/sitemap.xml"));
+    check("the sitemap lists the homepage, the eight projects and the resume, and robots.txt points to it", [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1].replace("https://eduardoacabanillas.github.io/", "")).join() === ["", ...pages.map(p => at(p[0])), "resume/"].join() && /Allow: \//.test(robots) && robots.includes("https://eduardoacabanillas.github.io/sitemap.xml"));
     check("the shared parts of every page are up to date", require("child_process").spawnSync("node", [path.join(root, "tools/pages.js"), "--check"]).status === 0);
     await page.context().close();
     /* An address that doesn't exist, two folders down. The 404 is expected, so this page is not watched for errors. */
@@ -299,14 +302,14 @@ function check(name, ok, info = "") {
     for (const [id] of pages) {
       await page.goto(url + at(id));
       const h = await page.evaluate(() => ({ nav: [...document.querySelectorAll("#nav a")].map(a => a.textContent + " " + a.href.replace(location.origin + "/", "")).join(), on: [...document.querySelectorAll("#nav [aria-current]")].map(a => a.textContent).join(), brand: document.querySelector(".brand").href, cv: [...document.querySelectorAll(".bar .btn.main, a[download]")].map(a => a.pathname).join(), out: [...document.querySelectorAll("#contact .actions a[target]")].map(a => a.href).join(), mail: document.querySelector("#contact .mail").href }));
-      if (h.nav !== `Home ,Projects #projects,Skills #skills,Experience #experience,Certifications #certifications,Education #education,Contact ${at(id)}#contact` || h.on !== "Projects" || h.brand !== url || h.cv !== "/resume/,/Eduardo-Cabanillas-Resume.pdf" || h.out !== "https://www.linkedin.com/in/eduardo-cabanillas-825236292/,https://github.com/eduardoacabanillas" || h.mail !== "mailto:eduardocabanillas0@icloud.com") bad.push(id + JSON.stringify(h));
+      if (h.nav !== `Home ,About Me #about,Projects #projects,Skills #skills,Experience #experience,Certifications #certifications,Education #education,Contact ${at(id)}#contact` || h.on !== "Projects" || h.brand !== url || h.cv !== "/resume/,/Eduardo-Cabanillas-Resume.pdf" || h.out !== "https://www.linkedin.com/in/eduardo-cabanillas-825236292/,https://github.com/eduardoacabanillas" || h.mail !== "mailto:eduardocabanillas0@icloud.com") bad.push(id + JSON.stringify(h));
     }
-    check("every page has the same header, résumé, LinkedIn, GitHub and email links", !bad.length, bad[0]);
-    await page.click(".bar .btn.main"); await page.waitForURL(url + "resume/"); check("the résumé opens from a project page", await page.textContent("h1") === "Résumé"); await page.goBack(); await page.waitForURL(url + at("forensics"));
+    check("every page has the same header, resume, LinkedIn, GitHub and email links", !bad.length, bad[0]);
+    await page.click(".bar .btn.main"); await page.waitForURL(url + "resume/"); check("the resume opens from a project page", await page.textContent("h1") === "Resume"); await page.goBack(); await page.waitForURL(url + at("forensics"));
     await page.click('#nav a[href="#contact"]'); check("Contact is on the project page itself", await until(page, () => { const t = document.querySelector("#contact h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .8; }));
-    await page.click('#nav a:nth-child(4)'); await page.waitForURL(url + "#experience");
+    await page.click('#nav a:nth-child(5)'); await page.waitForURL(url + "#experience");
     check("a menu link on a project page leads to that part of the homepage", await until(page, () => { const t = document.querySelector("#experience h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .5; }));
-    for (const [n, id] of [[2, "projects"], [3, "skills"], [5, "certifications"]]) {
+    for (const [n, id] of [[2, "about"], [3, "projects"], [4, "skills"], [6, "certifications"]]) {
       await page.goto(url + at("cloudtrail")); await page.click(`#nav a:nth-child(${n})`); await page.waitForURL(url + "#" + id); await page.waitForSelector("#skillbox.ready", { state: "attached" }); await page.waitForTimeout(1200);
       const [off, top] = await page.evaluate(id => { const e = document.getElementById(id), was = e.getBoundingClientRect().top; e.scrollIntoView({ behavior: "instant" }); return [Math.abs(was - e.getBoundingClientRect().top), e.querySelector("h2").getBoundingClientRect().top]; }, id);
       check(`the menu link to ${id} stops at its heading, also while the page is still loading`, off < 3 && top > 60, [off, top].join());
@@ -332,7 +335,7 @@ function check(name, ok, info = "") {
     const names = ["help", "whoami", "about", "skills", "projects", "open", "experience", "education", "certs", "resume", "contact", "github", "linkedin", "clear"];
     const help = await type("help");
     check("help lists every command", names.slice(1).every(n => help.includes(n)));
-    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "IT Support & Cybersecurity"], ["about", "Amazon Air", "English and Spanish"], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Academic project"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "November 24, 2026", "NSA Validated PoS and NSA CAE", "Python for IT Automation", "Starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
+    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "IT Support & Cybersecurity"], ["about", "I’m Eduardo, based in Southern California.", "Amazon Air", "to develop my technical abilities."], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Academic project"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "November 24, 2026", "NSA Validated PoS and NSA CAE", "Python for IT Automation", "Starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
       const answer = await type(command);
       check(`command "${command}"`, words.every(w => answer.includes(w)), words.every(w => answer.includes(w)) ? "" : answer.slice(0, 200));
     }
@@ -374,7 +377,7 @@ function check(name, ok, info = "") {
     check("Ctrl + ` opens it again", await page.isVisible("#drawer"));
     await type("exit");
     check('"exit" closes it', await page.isHidden("#drawer"));
-    check("the terminal in the overview starts with the command list, and that stays out of the history", (await page.textContent("#term-here .out")).includes("View résumé") && await page.evaluate(() => document.activeElement.closest("#term-here") === null));
+    check("the terminal in the overview starts with the command list, and that stays out of the history", (await page.textContent("#term-here .out")).includes("View resume") && await page.evaluate(() => document.activeElement.closest("#term-here") === null));
     await page.locator("#term-here input").fill("education"); await page.keyboard.press("Enter");
     check("the terminal in the overview answers in place", (await page.textContent("#term-here .out")).includes("Master of Science"));
     for (const [command, id] of [["open 1", "command-center"], ["open forensics", "forensics"], ["cd phishing-incident-response", "phishing"], ["open 5", "cloudtrail"]]) {
@@ -383,7 +386,7 @@ function check(name, ok, info = "") {
     }
     /* On a project page the answers come from the homepage */
     await page.click("#open-term"); await page.waitForSelector("#drawer:not([hidden])");
-    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas"], ["about", "Amazon Air", "English and Spanish"], ["skills networking", "Wireshark"], ["projects", "Sortation Operations Command Center", "Windows Digital Forensics"], ["projects 6", "Wireshark", "LLMNR"], ["experience", "Point of Contact"], ["education", "Western Governors University"], ["certs", "PenTest+"], ["contact", "eduardocabanillas0@icloud.com"]]) {
+    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas"], ["about", "I’m Eduardo, based in Southern California.", "Amazon Air", "to develop my technical abilities."], ["skills networking", "Wireshark"], ["projects", "Sortation Operations Command Center", "Windows Digital Forensics"], ["projects 6", "Wireshark", "LLMNR"], ["experience", "Point of Contact"], ["education", "Western Governors University"], ["certs", "PenTest+"], ["contact", "eduardocabanillas0@icloud.com"]]) {
       const answer = await type(command); check(`command "${command}" on a project page`, words.every(w => answer.includes(w)), answer.slice(0, 120));
     }
     await type("experience"); check("a part of the homepage gets a link to it", await page.$eval("#drawer .out > :last-child p:last-child a", a => a.href + " " + a.textContent) === url + "#experience View on the homepage");
@@ -398,7 +401,13 @@ function check(name, ok, info = "") {
     const cards = await page.$$eval(".feats a", all => all.map(a => [a.querySelector("b").textContent, a.querySelector("span").textContent, a.querySelector("small").textContent, a.getAttribute("href"), !!a.querySelector("svg path")].join(" | ")));
     const wanted = ["183 | passing automated tests | Sortation Operations Command Center | projects/sortation-command-center/ | true", "9 | professional certifications | CompTIA, LPI, and PeopleCert | #certifications | true", "4,032 | CloudTrail events analyzed | AWS security investigation | projects/aws-cloudtrail/ | true", "100+ | aircraft departures supported | Amazon Air operations | #experience | true"];
     check("the overview has the four cards", cards.join() === wanted.join(), cards.join(" / "));
-    check("About Me is between the first screen and the overview, without certifications or education", await page.evaluate(() => { const me = document.querySelector("#about"); return me.previousElementSibling.id === "home" && me.nextElementSibling.id === "overview" && me.querySelector("h2").textContent === "About Me" && me.querySelectorAll(".bio p").length === 4 && !/certif|degree|bachelor|master|universit|WGU/i.test(me.textContent); }));
+    check("About Me is between the first screen and the overview, without certifications or education", await page.evaluate(() => { const me = document.querySelector("#about"); return me.previousElementSibling.id === "home" && me.nextElementSibling.id === "overview" && me.querySelector("h2").textContent === "About Me" && me.querySelectorAll(".bio p").length === 4 && !/certif|degree|bachelor|master|universit|WGU|famil|faith|relationship/i.test(me.textContent); }));
+    const me = ["I’m Eduardo, based in Southern California. I enjoy working with technology, building projects, and experimenting with new tools in my free time.", "I learn best by doing things myself. When something interests me, I like to explore it further, even if that means spending hours troubleshooting or starting over. Many of my personal projects started because I wanted to see if I could build something useful.", "Working at Amazon Air has given me a different perspective on technology. Seeing how a single technical issue can affect an entire operation has made me more interested in troubleshooting, automation, and system reliability.", "I’m looking forward to gaining more hands-on experience in IT and cybersecurity, working alongside experienced professionals, and continuing to develop my technical abilities."];
+    check("About Me has exactly the text it should", JSON.stringify(await page.$$eval(".bio p", p => p.map(x => x.textContent))) === JSON.stringify(me));
+    const eased = await open(), shade = () => eased.$$eval(".bio p", p => p.map(x => getComputedStyle(x).color).join("|")); await eased.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await eased.waitForTimeout(1300);
+    const dim = await shade(); await eased.evaluate(() => document.getElementById("overview").scrollIntoView({ behavior: "instant" })); await eased.waitForTimeout(1500); const bright = await shade(); await eased.context().close();
+    const quiet = await open({ reducedMotion: "reduce" }), calm = await quiet.$$eval(".bio p", p => p.map(x => getComputedStyle(x).color).join("|")); await quiet.context().close();
+    check("the paragraphs brighten as they are reached, and are bright right away with less motion", dim.split("|").slice(1).every(c => c === "rgb(130, 145, 170)") && bright === calm && !bright.includes("rgb(130, 145, 170)"), [dim, bright, calm].join(" / "));
     check("the grid of squares and the forensics count are gone from the overview", await page.evaluate(() => !document.querySelector("#overview canvas, .tally") && !/evidence|forensic/i.test(document.querySelector(".feats").textContent)) && !fs.existsSync(path.join(root, "js/marks.js")));
     check("the forensics page still has its ten pieces of evidence", fs.readFileSync(path.join(root, at("forensics"), "index.html"), "utf8").includes("10 pieces of potential forensic evidence documented"));
     /* Pointing at a card */
@@ -489,7 +498,7 @@ function check(name, ok, info = "") {
     check("menu opens", await page.isVisible("#nav") && await page.getAttribute("#menu", "aria-expanded") === "true");
     await page.keyboard.press("Escape");
     check("Escape closes the menu", !await page.isVisible("#nav") && await page.evaluate(() => document.activeElement.id === "menu"));
-    for (const id of ["contact", "experience", "skills"]) {
+    for (const id of ["contact", "experience", "skills", "about"]) {
       await page.tap("#menu"); await page.tap(`#nav a[href="#${id}"]`);
       const there = await until(page, id => { const t = document.querySelector(`#${id} h2`).getBoundingClientRect().top; return t > 50 && t < innerHeight * .4; }, id);
       await page.waitForTimeout(500);
@@ -512,7 +521,7 @@ function check(name, ok, info = "") {
     }
     await page.goto(url + at("llmnr")); await page.waitForSelector("#steps button"); await page.locator("#steps li").nth(2).scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
     check("on a phone the picture stays above the steps", await page.evaluate(() => { const p = document.querySelector(".tour > .stage").getBoundingClientRect(), bar = document.querySelector(".bar").getBoundingClientRect(); return Math.abs(p.top - bar.bottom) < 4 && p.bottom < innerHeight * .6; }));
-    await page.tap("#menu"); check("the menu opens on a project page", await page.isVisible("#nav")); await page.tap("#nav a:nth-child(3)"); await page.waitForURL(url + "#skills"); await page.waitForSelector("#skillbox.ready", { state: "attached" });
+    await page.tap("#menu"); check("the menu opens on a project page", await page.isVisible("#nav")); await page.tap("#nav a:nth-child(4)"); await page.waitForURL(url + "#skills"); await page.waitForSelector("#skillbox.ready", { state: "attached" });
     const small = await page.$$eval("a, button, summary", all => all.filter(x => x.offsetParent && !x.closest(".skip")).map(x => [x.textContent.trim().slice(0, 24) || x.ariaLabel, Math.round(x.getBoundingClientRect().height)]).filter(x => x[1] < 24));
     check("every tap target is at least 24px tall", !small.length, JSON.stringify(small));
     await page.tap("#open-term"); await page.waitForSelector("#drawer:not([hidden])");
@@ -586,17 +595,13 @@ function check(name, ok, info = "") {
     await none.close();
   }
 
-  async function sound() {
+  async function marks() {
     const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
     page.on("pageerror", e => errors.push(e.message));
-    await page.addInitScript(() => { window.made = 0; const Real = AudioContext; window.AudioContext = class extends Real { constructor() { super(); made++; window.audio = this; } }; });
+    await page.addInitScript(() => { window.made = 0; const Real = AudioContext; window.AudioContext = class extends Real { constructor() { super(); made++; } }; });
     await page.goto(url); await page.waitForTimeout(500);
-    await page.click(".hero .summary"); await page.click("#open-term"); await page.keyboard.press("Escape");
-    check("no sound until the visitor asks for it", await page.evaluate(() => made === 0) && await page.getAttribute("#sound", "aria-pressed") === "false");
-    await page.click("#sound");
-    check("the sound button turns it on", await until(page, () => window.audio?.state === "running") && await page.getAttribute("#sound", "aria-pressed") === "true");
-    await page.click("#sound");
-    check("and off again", await until(page, () => audio.state === "suspended") && await page.getAttribute("#sound", "aria-pressed") === "false");
+    await page.click(".hero .summary"); await page.click("#open-term"); await page.keyboard.type("help"); await page.keyboard.press("Escape");
+    check("the site makes no sound and has no sound button", await page.evaluate(() => made === 0 && !document.querySelector("#sound, [href='#i-mute'], [href='#i-loud']")) && !fs.existsSync(path.join(root, "js/sound.js")));
     await page.hover(".hero .btn.main"); await page.waitForTimeout(400);
     const box = await page.evaluate(() => { const r = document.querySelector(".reticle"), b = document.querySelector(".hero .btn.main").getBoundingClientRect(), q = r.getBoundingClientRect(); return { on: r.matches(".on"), fits: Math.abs(q.left - b.left + 5) < 2 && Math.abs(q.width - b.width - 10) < 2, clicks: getComputedStyle(r).pointerEvents, cursor: getComputedStyle(document.body).cursor }; });
     check("corner marks lock on to a button without catching clicks or hiding the pointer", box.on && box.fits && box.clicks === "none" && box.cursor === "auto", JSON.stringify(box));
@@ -607,7 +612,7 @@ function check(name, ok, info = "") {
   async function facts() {
     const page = await open(), clean = s => s.replace(/\s+/g, " ").trim();
     const hero = clean(await page.innerText(".intro"));
-    const lines = ["Eduardo Cabanillas", "IT Support & Cybersecurity", "B.S. in Cybersecurity and Information Assurance", "Western Governors University · November 2026", "9 certifications, including A+, Network+, Security+, CySA+ and PenTest+.", "Cybersecurity graduate with hands-on experience in hardware troubleshooting, networked devices, security monitoring, and incident response. Currently supporting technical operations at Amazon Air and pursuing opportunities in IT support and cybersecurity.", "Explore My Projects", "View Résumé", "GitHub", "LinkedIn"];
+    const lines = ["Eduardo Cabanillas", "IT Support & Cybersecurity", "B.S. in Cybersecurity and Information Assurance", "Western Governors University · November 2026", "9 certifications, including A+, Network+, Security+, CySA+ and PenTest+.", "Currently working in operations at Amazon Air, with hands-on experience in hardware troubleshooting, networked devices, and technical issue escalation. Pursuing a career in IT support and cybersecurity, with a particular interest in security operations and system reliability.", "Explore My Projects", "View Resume", "GitHub", "LinkedIn"];
     check("the first screen says exactly what it should, in order", lines.every((l, i) => hero.indexOf(l) >= 0 && (!i || hero.indexOf(l) > hero.indexOf(lines[i - 1]))), lines.filter(l => !hero.includes(l)).join(" | "));
     check("tab title", await page.title() === "Eduardo Cabanillas | IT & Cybersecurity");
     check("shared links use the same title", await page.getAttribute('meta[property="og:title"]', "content") === "Eduardo Cabanillas | IT & Cybersecurity");
@@ -616,7 +621,7 @@ function check(name, ok, info = "") {
     await jump(page, "#skills"); await page.waitForSelector(".core svg");
     check("the symbol is in the middle of the skills map and drawn in the color of the text", await page.$eval(".core svg", s => s.querySelector('use[href="#ec"]') && s.getBoundingClientRect().width > 25 && getComputedStyle(s).color === "rgb(226, 232, 240)"));
     const head = [];
-    for (const [w, only] of [[1440, "name"], [1261, "name"], [1140, "name"], [1139, "symbol"], [1001, "symbol"], [1000, "name"], [560, "name"], [559, "symbol"], [390, "symbol"], [320, "symbol"]]) {
+    for (const [w, only] of [[1440, "name"], [1261, "name"], [1170, "name"], [1169, "symbol"], [1001, "symbol"], [1000, "name"], [560, "name"], [559, "symbol"], [390, "symbol"], [320, "symbol"]]) {
       await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(60);
       const h = await page.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), nav = document.getElementById("nav"), next = innerWidth > 1000 ? nav.querySelector("a") : document.querySelector(".tools-bar"); return { name: box(".brand span").width, symbol: box(".brand svg").width, room: next.getBoundingClientRect().left - Math.max(box(".brand").right, box(".brand span").width > 2 ? box(".brand span").left + document.querySelector(".brand span").scrollWidth : 0), label: document.querySelector(".brand").textContent.trim() }; });
       if (!(only === "name" ? h.name > 150 && !h.symbol : h.name < 2 && h.symbol > 18) || h.room < 24 || h.label !== "Eduardo Cabanillas") head.push(w + " " + JSON.stringify(h));
@@ -634,23 +639,21 @@ function check(name, ok, info = "") {
     check("the master's degree is admitted and has not started", master.name === "Master of Science, Cybersecurity and Information Assurance" && master.status === "Admitted · Starts January 2027" && !master.facts.length, JSON.stringify(master));
     check("no course codes", !/\b[CD]\d{3}\b/.test(await page.evaluate(() => document.getElementById("education").textContent)));
 
-    /* Each icon shows the state it is in, and its name comes up for the pointer and the keyboard */
+    /* The motion icon shows the state it is in, and its name comes up for the pointer and the keyboard */
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
     const look = id => page.$eval(id, b => [[...b.querySelectorAll("svg")].filter(s => getComputedStyle(s).visibility === "visible").map(s => s.querySelector("use").getAttribute("href")).join(), b.dataset.tip, b.getAttribute("aria-pressed")].join(" "));
-    const states = [await look("#sound"), await look("#hold")];
-    await page.click("#sound"); await page.click("#hold"); states.push(await look("#sound"), await look("#hold"));
-    await page.click("#sound"); await page.click("#hold"); states.push(await look("#sound"), await look("#hold"));
-    const off = "#i-mute Turn sound on false", playing = "#i-pause Pause motion false";
-    check("the sound and motion icons show their real state", states.join("|") === [off, playing, "#i-loud Turn sound off true", "#i-play Play motion true", off, playing].join("|"), states.join(" | "));
+    const states = [await look("#hold")], playing = "#i-pause Pause motion false";
+    await page.click("#hold"); states.push(await look("#hold")); await page.click("#hold"); states.push(await look("#hold"));
+    check("the motion icon shows its real state", states.join("|") === [playing, "#i-play Play motion true", playing].join("|"), states.join(" | "));
     const tip = id => page.$eval(id, b => { const s = getComputedStyle(b, "::after"); return s.visibility === "visible" && +s.opacity > .9; });
-    await page.mouse.move(400, 500); await page.waitForTimeout(400); const quiet = await tip("#sound");
-    await page.hover("#sound"); await page.waitForTimeout(700); const pointed = await tip("#sound");
-    await page.keyboard.press("Escape"); await page.waitForTimeout(250); const hushed = await tip("#sound");
-    await page.mouse.move(400, 500); await page.focus("#nav a:last-child"); await page.keyboard.press("Tab"); await page.waitForTimeout(400); const tabbed = await tip("#sound");
+    await page.mouse.move(400, 500); await page.waitForTimeout(400); const quiet = await tip("#hold");
+    await page.hover("#hold"); await page.waitForTimeout(700); const pointed = await tip("#hold");
+    await page.keyboard.press("Escape"); await page.waitForTimeout(250); const hushed = await tip("#hold");
+    await page.mouse.move(400, 500); await page.focus("#nav a:last-child"); await page.keyboard.press("Tab"); await page.waitForTimeout(400); const tabbed = await tip("#hold");
     check("icon names show on hover and focus, and Escape hides them", !quiet && pointed && !hushed && tabbed, [quiet, pointed, hushed, tabbed].join());
     const size = await page.$$eval(".tools-bar > :not(.menu)", all => all.map(b => { const s = getComputedStyle(b), i = b.querySelector("svg").getBoundingClientRect(); return [b.getBoundingClientRect().height, i.width, s.borderTopLeftRadius].join(); }));
     const tight = [];
-    for (const w of [320, 360, 374, 375, 390, 481, 760, 1001, 1099, 1100, 1261, 1366]) { await page.setViewportSize({ width: w, height: 768 }); await page.waitForTimeout(60); const gap = await page.evaluate(() => { const box = [document.querySelector(".brand svg"), document.querySelector(".brand span"), ...document.querySelectorAll("#nav a, .tools-bar > *")].map(e => e.getBoundingClientRect()).filter(r => r.width > 1); return Math.min(innerWidth - box.at(-1).right, ...box.slice(1).map((r, i) => r.left - box[i].right)); }); if (gap < 0) tight.push(`${w}: ${gap.toFixed(1)}`); }
+    for (const w of [320, 360, 374, 375, 390, 481, 760, 1001, 1099, 1100, 1170, 1261, 1341, 1366]) { await page.setViewportSize({ width: w, height: 768 }); await page.waitForTimeout(60); const gap = await page.evaluate(() => { const box = [document.querySelector(".brand svg"), document.querySelector(".brand span"), ...document.querySelectorAll("#nav a, .tools-bar > *")].map(e => e.getBoundingClientRect()).filter(r => r.width > 1); return Math.min(innerWidth - box.at(-1).right, ...box.slice(1).map((r, i) => r.left - box[i].right)); }); if (gap < 0) tight.push(`${w}: ${gap.toFixed(1)}`); }
     check("nothing in the header touches at any width", !tight.length, tight.join());
     check("header controls share one height, icon size and corner", new Set(size).size === 1, size.join(" "));
     await page.context().close();
@@ -903,42 +906,43 @@ function check(name, ok, info = "") {
     await plain.close();
   }
 
-  /* The résumé page shows the pages and the words of this PDF. When the PDF changes, follow "Résumé" in README.md, then put the new number here. */
+  /* The resume page shows the pages and the words of this PDF. When the PDF changes, follow "Resume" in README.md, then put the new number here. */
   const pdf = "0064043268d44c3f31df0dd4ad5aa29accad5f4d03bffc05110cf8883742826c";
   async function resume() {
-    check("the résumé page belongs to this PDF", require("crypto").createHash("sha256").update(fs.readFileSync(path.join(root, "Eduardo-Cabanillas-Resume.pdf"))).digest("hex") === pdf);
-    const page = await open(), there = async () => { await page.waitForURL(url + "resume/", { timeout: 5000 }).catch(() => {}); return page.url() === url + "resume/" && await page.textContent("h1") === "Résumé"; };
+    check("the resume page belongs to this PDF", require("crypto").createHash("sha256").update(fs.readFileSync(path.join(root, "Eduardo-Cabanillas-Resume.pdf"))).digest("hex") === pdf);
+    const page = await open(), there = async () => { await page.waitForURL(url + "resume/", { timeout: 5000 }).catch(() => {}); return page.url() === url + "resume/" && await page.textContent("h1") === "Resume"; };
     let saved = 0; page.on("download", () => saved++);
-    await page.click(".hero .actions a:nth-child(2)"); check("View Résumé on the first screen opens the page", await there());
-    const now = await page.evaluate(() => ({ title: document.title, parts: [...document.querySelectorAll(".cv h2")].map(h => h.textContent).join(), nine: document.querySelectorAll(".earned li").length, on: [...document.querySelectorAll(".bar [aria-current]")].map(a => a.getAttribute("aria-label") || a.textContent).join(), nav: document.querySelectorAll("#nav a").length, contact: document.querySelector("#contact .mail").href }));
-    check("the résumé page is complete", now.title === "Résumé | Eduardo Cabanillas" && now.parts === "Professional Summary,Technical Skills,Certifications,Technical Projects,Professional Experience,Education,Languages" && now.nine === 9 && now.on === "View résumé" && now.nav === 7 && now.contact === "mailto:eduardocabanillas0@icloud.com", JSON.stringify(now));
-    const box = await page.evaluate(async () => { const all = [...document.querySelectorAll("#cv-original img")]; await Promise.all(all.map(i => i.decode())); return { pages: all.map(i => i.naturalWidth + "x" + i.naturalHeight).join(), wide: all[0].getBoundingClientRect().width, words: document.querySelector("#cv-text").hidden, links: [...document.querySelectorAll(".spot")].map(a => a.href).join() }; });
-    check("the original pages are shown large, with the links of the PDF", box.pages === "612x792,612x792" && box.wide > 800 && box.words && box.links === "mailto:eduardocabanillas0@icloud.com,https://www.linkedin.com/in/eduardo-cabanillas-825236292/", JSON.stringify(box));
-    await page.click("#cv-view button:nth-child(2)"); const words = await page.isVisible("#cv-text") && !await page.isVisible("#cv-original") && await page.getAttribute("#cv-view button:nth-child(2)", "aria-pressed") === "true";
-    await page.click("#cv-view button:nth-child(1)"); check("Text shows the words and Original goes back", words && await page.isVisible("#cv-original") && !await page.isVisible("#cv-text"));
+    await page.click(".hero .actions a:nth-child(2)"); check("View Resume on the first screen opens the page", await there());
+    const now = await page.evaluate(() => ({ title: document.title, parts: [...document.querySelectorAll("#cv-words h2")].map(h => h.textContent).join(), nine: document.querySelectorAll("#cv-words [aria-labelledby=cv-certs] li").length, on: [...document.querySelectorAll(".bar [aria-current]")].map(a => a.getAttribute("aria-label") || a.textContent).join(), nav: document.querySelectorAll("#nav a").length, contact: document.querySelector("#contact .mail").href }));
+    check("the resume page is complete", now.title === "Resume | Eduardo Cabanillas" && now.parts === "Professional Summary,Technical Skills,Certifications,Technical Projects,Professional Experience,Education,Languages" && now.nine === 9 && now.on === "View resume" && now.nav === 8 && now.contact === "mailto:eduardocabanillas0@icloud.com", JSON.stringify(now));
+    const box = await page.evaluate(async () => { const all = [...document.querySelectorAll(".box img")]; await Promise.all(all.map(i => i.decode())); return { pages: all.map(i => i.naturalWidth + "x" + i.naturalHeight).join(), wide: all[0].getBoundingClientRect().width, words: document.querySelector("#cv-words").getBoundingClientRect().width, buttons: document.querySelectorAll("#main .paper button").length, links: [...document.querySelectorAll(".spot")].map(a => a.href).join() }; });
+    check("only the original pages are shown, large and with the links of the PDF", box.pages === "612x792,612x792" && box.wide > 800 && box.words <= 1 && !box.buttons && box.links === "mailto:eduardocabanillas0@icloud.com,https://www.linkedin.com/in/eduardo-cabanillas-825236292/", JSON.stringify(box));
     check("viewing it downloads nothing", saved === 0);
+    const pages = require("child_process").execFileSync("git", ["-C", root, "ls-files", "-co", "--exclude-standard", "*.html"]).toString().trim().split("\n"), accents = pages.filter(f => /r\u00e9sum/i.test(fs.readFileSync(path.join(root, f), "utf8")));
+    check("Resume has no accents on any page", pages.length > 10 && !accents.length, pages.length + " " + accents.join());
     const [file] = await Promise.all([page.waitForEvent("download"), page.click(".over a[download]")]);
-    check("Download PDF on the résumé page saves the PDF", file.suggestedFilename() === "Eduardo-Cabanillas-Resume.pdf" && fs.readFileSync(await file.path()).subarray(0, 4).toString() === "%PDF");
-    await page.click('#nav a[href="#contact"]'); check("Contact is on the résumé page itself", await until(page, () => { const t = document.querySelector("#contact h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .8; }));
-    await page.click('#nav a[href="../#skills"]'); await page.waitForURL(url + "#skills"); check("the menu on the résumé page leads back to the homepage", true);
-    await page.goto(url); await page.click(".bar .btn.main"); check("Résumé in the header opens the page", await there());
+    check("Download PDF on the resume page saves the PDF", file.suggestedFilename() === "Eduardo-Cabanillas-Resume.pdf" && fs.readFileSync(await file.path()).subarray(0, 4).toString() === "%PDF");
+    await page.click('#nav a[href="#contact"]'); check("Contact is on the resume page itself", await until(page, () => { const t = document.querySelector("#contact h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .8; }));
+    await page.click('#nav a[href="../#skills"]'); await page.waitForURL(url + "#skills"); check("the menu on the resume page leads back to the homepage", true);
+    await page.goto(url); await page.click(".bar .btn.main"); check("Resume in the header opens the page", await there());
     for (const [from, words] of [["", "resume"], [at("cloudtrail"), "cv"], [at("network"), "open resume"]]) {
       await page.goto(url + from); await page.click("#open-term"); await page.fill("#drawer .entry input", words); await page.keyboard.press("Enter");
       const links = await page.$$eval("#drawer .out > :last-child a", a => a.map(x => x.textContent + " " + x.getAttribute("href").split("/").slice(-2).join("/") + (x.hasAttribute("download") ? " download" : "")).join());
-      check(`"${words}" in the terminal ${from ? "of a project page" : "of the homepage"} opens the résumé`, /^Résumé resume\/,Download PDF .*Eduardo-Cabanillas-Resume\.pdf download$/.test(links) && await there(), links);
+      check(`"${words}" in the terminal ${from ? "of a project page" : "of the homepage"} opens the resume`, /^Resume resume\/,Download PDF .*Eduardo-Cabanillas-Resume\.pdf download$/.test(links) && await there(), links);
     }
     await page.context().close();
     const fresh = await open({ to: "resume/", reducedMotion: "reduce" }), out = []; await fresh.waitForTimeout(400);
     for (const width of [320, 360, 390, 480, 481, 600, 760, 761, 1000, 1024, 1140, 1366, 1920]) {
-      await fresh.setViewportSize({ width, height: 800 });
-      for (const n of [2, 1]) { await fresh.click(`#cv-view button:nth-child(${n})`); await fresh.waitForTimeout(60); const bad = await fresh.evaluate(runsOff); if (bad.length > 1 || bad[0] > 0) out.push(width + ": " + bad.join(" ")); }
+      await fresh.setViewportSize({ width, height: 800 }); await fresh.waitForTimeout(100); const bad = await fresh.evaluate(runsOff);
+      if (bad.length > 1 || bad[0] > 0) out.push(width + ": " + bad.join(" "));
+      const small = await fresh.$$eval(".spot", all => all.filter(a => { const r = a.getBoundingClientRect(); return r.width < 24 || r.height < 24; }).length); if (small) out.push(width + ": small link");
     }
-    check("the résumé fits from 320 to 1920px", !out.length, out.slice(0, 4).join(" | "));
+    check("the resume fits from 320 to 1920px", !out.length, out.slice(0, 4).join(" | "));
     await fresh.context().close();
-    const plain = await open({ to: "resume/", javaScriptEnabled: false }); check("the résumé works without JavaScript", await plain.isVisible("#cv-original") && await plain.isVisible("#cv-text") && !await plain.isVisible("#cv-view") && await plain.isVisible(".over a[download]")); await plain.context().close();
+    const plain = await open({ to: "resume/", javaScriptEnabled: false }); check("the resume works without JavaScript", await plain.isVisible(".box") && await plain.isVisible(".over a[download]")); await plain.context().close();
   }
 
-  const groups = { resume, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, sound, facts, governance, network, network2, access };
+  const groups = { resume, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, marks, facts, governance, network, network2, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

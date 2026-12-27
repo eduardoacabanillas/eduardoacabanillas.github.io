@@ -1,4 +1,4 @@
-/* What every page needs: the loop that draws moving things, the menu, sounds, the terminal and the pause button.
+/* What every page needs: the loop that draws moving things, the menu, the terminal and the pause button.
    js/home.js runs the homepage and js/project.js runs the project pages. Both start by loading this file.
    The heavier parts (globe, terminal, skills map and so on) are separate files that load when needed.
    Every page is complete without any of this: the text is all in the HTML. */
@@ -9,6 +9,8 @@ export const root = document.documentElement;
 export const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const mouse = matchMedia("(hover:hover) and (pointer:fine)");
 root.classList.add("js");
+/* See "glides" in style.css */
+for (const type of ["pointerdown", "keydown"]) addEventListener(type, () => root.classList.add("glides"), { once: true, capture: true, passive: true });
 
 /* ---------- Things that draw themselves ----------
    One loop for the whole page. It only draws what is on the screen,
@@ -57,22 +59,6 @@ menu.onclick = () => unfold(!nav.classList.contains("open"));
 nav.onclick = e => { if (e.target.closest("a")) unfold(false); };
 document.addEventListener("click", e => { if (!e.target.closest(".bar")) unfold(false); });
 
-/* ---------- Sounds: off until the visitor turns them on ---------- */
-let sound = null, loud = false;
-export const play = name => { if (loud) sound?.play(name); };
-async function hear(yes) {
-  loud = yes;
-  $("sound").setAttribute("aria-pressed", yes);
-  $("sound").dataset.tip = `Turn sound ${yes ? "off" : "on"}`;
-  if (yes) sound ??= (await load("sound")).createSound();
-  await sound?.on(loud);
-  play("open");
-}
-if ("AudioContext" in window) $("sound").onclick = () => hear(!loud); else $("sound").hidden = true;
-let over = null;
-document.addEventListener("pointerover", e => { const on = e.target.closest?.("a, button, summary"); if (on && on !== over && e.pointerType === "mouse") play("hover"); over = on; });
-document.addEventListener("click", e => { if (e.target.closest("a, button, summary") && !e.target.closest("#sound")) play("press"); });
-
 /* ---------- The live scenes ---------- */
 const pointer = [0, 0], lean = [0, 0];
 addEventListener("pointermove", e => { if (e.pointerType === "mouse") { pointer[0] = e.clientX / innerWidth * 2 - 1; pointer[1] = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
@@ -117,18 +103,18 @@ async function build() {
   top.className = "drawer-top"; top.textContent = "Terminal";
   x.type = "button"; x.className = "round"; x.setAttribute("aria-label", "Close terminal"); x.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-close"/></svg>'; x.onclick = hush;
   top.append(x);
-  drawer.term = createTerminal({ play, first: "whoami", close: hush, move: hash => (hash === "#home" ? root : document.querySelector(hash)).scrollIntoView() });
+  drawer.term = createTerminal({ first: "whoami", close: hush, move: hash => (hash === "#home" ? root : document.querySelector(hash)).scrollIntoView() });
   drawer.append(top, drawer.term.el);
   drawer.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); hush(); } });
   document.body.append(drawer);
 }
 async function talk() {
   await (making ??= build());
-  if (drawer.hidden) { opener = document.activeElement; drawer.hidden = false; root.classList.add("termed"); play("open"); unfold(false); }
+  if (drawer.hidden) { opener = document.activeElement; drawer.hidden = false; root.classList.add("termed"); unfold(false); }
   /* On touch screens the keyboard would cover the page, so wait for a tap */
   (mouse.matches ? drawer.term.input : drawer.querySelector("button")).focus({ preventScroll: true });
 }
-function hush() { drawer.hidden = true; root.classList.remove("termed"); play("close"); (opener?.isConnected && opener !== document.body ? opener : $("open-term")).focus({ preventScroll: true }); }
+function hush() { drawer.hidden = true; root.classList.remove("termed"); (opener?.isConnected && opener !== document.body ? opener : $("open-term")).focus({ preventScroll: true }); }
 $("open-term").setAttribute("aria-keyshortcuts", "Control+`");
 $("open-term").onclick = () => drawer && !drawer.hidden ? hush() : talk();
 addEventListener("keydown", e => {

@@ -6,10 +6,22 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 8.5 (December 27, 2026)
+## 8.6 (December 27, 2026)
 
-- The résumé can be viewed on the site without downloading it. Its own page (`resume/`) shows the original pages in one big box. A Text button shows the same words as text, for phones and screen readers, and there is a button to download the PDF.
-- The résumé button in the header and the one on the first screen open that page. The one in Contact still downloads the PDF.
+- The resume page shows only the original resume. The Original and Text buttons are gone. The words stay in the page as hidden text for screen readers.
+- The email and LinkedIn links on the original resume also work on phones.
+- "Resume" is written without accents everywhere on the site.
+- The sound button and the interface sounds are gone.
+- About Me has new text and its own look: the opening in large type, the rest set off to the right, and a soft blue light from the side. The paragraphs brighten as you scroll to them.
+- About Me is in the menu, right after Home. On the Overview, which is not in the menu, nothing is marked.
+- The `about` command in the terminal shows the text of that section and nothing else.
+- After the back button, the page is back in its old place at once instead of gliding down from the top.
+- New introduction on the first screen. The margins on desktop screens are wider, and the wall of screens keeps clear of the text at every width.
+
+## 8.5 (December 27, 2026, `66323d4`)
+
+- The resume can be viewed on the site without downloading it. Its own page (`resume/`) shows the original pages in one big box. A Text button shows the same words as text, for phones and screen readers, and there is a button to download the PDF.
+- The resume button in the header and the one on the first screen open that page. The one in Contact still downloads the PDF.
 - The `resume` command in the terminal opens the page and has a link to the PDF.
 - The `contact`, `github` and `linkedin` commands also work on the "Page Not Found" page.
 
@@ -26,7 +38,7 @@ The code after each date is the commit for that version.
 
 ## 8.2 (December 27, 2026, `229c04e`)
 
-- Rewrote the text on the homepage and all eight project pages in concise technical language. The hero, the four overview numbers, and every fact from the résumé are the same.
+- Rewrote the text on the homepage and all eight project pages in concise technical language. The hero, the four overview numbers, and every fact from the resume are the same.
 - Removed the lines under section headings, the captions under pictures, the instructions, and the repeated notes about simulated work.
 - Each project says what kind of work it is once, in its introduction and its details. "Company" and "Figures" are gone. The details are now type, domain, technologies, and date.
 - Network page: new names for devices, traffic flows, risks, and tables. The roadmap and the controls are labeled as proposed, and the costs as estimated.
@@ -73,7 +85,7 @@ The code after each date is the commit for that version.
 - New introduction on the first screen, with the degree, the date and the certifications above it.
 - The operations center moves: traffic on the world map and in the network diagram, live charts, monitors that slowly change in brightness, and reflections in the desks and the floor. The room itself has new screens and a clearer network diagram.
 - An EC monogram replaces the round logo in the header, the browser tab, the skills map, the footer and the picture for shared links.
-- The header is lighter: plain icons for sound and motion with their names on hover and focus, an outlined terminal button, and a blue résumé button. It gets slimmer after scrolling.
+- The header is lighter: plain icons for sound and motion with their names on hover and focus, an outlined terminal button, and a blue resume button. It gets slimmer after scrolling.
 - Education shows the date of the degree, the program recognition, twelve courses in three groups, and the master's degree that starts in January 2027. The terminal shows the same.
 - The browser tab says "Eduardo Cabanillas | IT & Cybersecurity".
 - Fixed a calculation in the airfield that could go wrong on some graphics cards.
@@ -125,7 +137,7 @@ The code after each date is the commit for that version.
 - Section headings are smaller. Most boxes, pills, gradients and glows are gone.
 - Projects start with a list, and each case file has its own layout.
 - The overview is a table of where I did each kind of work, next to the terminal.
-- Experience is written in full sentences from my résumé.
+- Experience is written in full sentences from my resume.
 - Skill cards say what I did with each skill, not what the skill is.
 - Contact is on the left, with the globe rising on the right.
 
@@ -175,7 +187,7 @@ The code after each date is the commit for that version.
 
 ## 2.0 (December 25, 2026, `b408c8b`)
 
-- New introduction with career direction, résumé download and contact links.
+- New introduction with career direction, resume download and contact links.
 - Header that stays in view, with a menu on small screens.
 - Six projects in a new order, each labeled and written in the same structure.
 - Skills grouped by job area, and a clearer Experience section.
