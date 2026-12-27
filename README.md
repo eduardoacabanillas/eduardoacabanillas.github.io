@@ -26,6 +26,7 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `resume/`: the page that shows the resume. `Eduardo-Cabanillas-Resume.pdf` is the file behind the download buttons. See "Resume" below.
 - `command-center.webp` and `shift-report.webp`: Command Center screenshots. If you replace one, check the zoom positions in the `views` list and the `pieces` list in `js/project.js`, and make a new `card.webp` and `report.webp` for the card.
 - `badges/`: the official certification badges and the WGU logo. See "Badges and logos" below.
+- `eduardo.webp`: the photo in About Me
 - `og.jpg`: the preview image for links to the homepage
 - `CHANGELOG.md`: what changed in each version
 - `fonts/`: the two fonts (Archivo, and JetBrains Mono for the terminal), with the licenses for the fonts, icons and maps
