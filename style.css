@@ -154,8 +154,15 @@ h1 span{display:block;margin:.58em 0 0 var(--out);font-size:clamp(23px,.40em,36p
 :is(.views,.steps,.filter,.switch) button:hover{color:var(--ink)}
 :is(.views,.steps,.filter,.switch) [aria-pressed=true]{color:var(--ink);border-color:var(--blue)}
 
+/* ============ About ============
+   The same two columns as the Overview below it */
+#about{--top:clamp(56px,6vw,92px);padding-top:var(--top);scroll-margin-top:calc(52px - var(--top))}
+.bio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 20px;align-items:start}
+.bio>p{max-width:22em;text-wrap:balance;font:400 clamp(21px,2vw,28px)/1.4 var(--title);font-stretch:108%;letter-spacing:-.018em}
+.bio div p{color:#c3d0e2}
+.bio p+p{margin-top:18px}
+
 /* ============ Overview ============ */
-#overview{padding-top:clamp(56px,6vw,92px)}
 /* Four columns, in line with the project cards below: two of cards, two of terminal */
 .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .split:has(>[hidden]){grid-template-columns:minmax(0,1fr)}
@@ -462,7 +469,7 @@ footer a{display:inline-block;min-height:24px}
 }
 @media(max-width:1000px){
   .menu{display:grid}
-  .split{grid-template-columns:minmax(0,1fr)}
+  .split,.bio{grid-template-columns:minmax(0,1fr)}
   .term,.tips .cmd{font-size:15px}
   .tips{column-gap:20px}
   .board .panel{min-height:0}

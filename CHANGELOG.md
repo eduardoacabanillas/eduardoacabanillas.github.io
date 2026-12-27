@@ -6,7 +6,12 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 8.3 (December 27, 2026)
+## 8.4 (December 27, 2026)
+
+- New About Me section between the first screen and the Overview, in my own words.
+- The `about` command in the terminal shows this section.
+
+## 8.3 (December 27, 2026, `0279d3e`)
 
 - The header shows only the name, larger and in the style of the first screen. The two-color EC mark is gone.
 - A new symbol, one shape that reads as an E and a C, takes the place of the name on phones and sits in the middle of the skills map.

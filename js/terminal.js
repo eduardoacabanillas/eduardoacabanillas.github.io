@@ -42,7 +42,7 @@ function project(t, arg, found) {
 const commands = {
   help: { run: t => Object.entries(commands).filter(([, c]) => c.about).map(([n, c]) => { const r = row(t.button(n), c.about); r.classList.add("slim"); return r; }) },
   whoami: { about: "Name and field", run: () => [head(say(".brand")), make("p", "", say("h1 span"))] },
-  about: { about: "Professional summary", go: "#home", run: () => [make("p", "", say(".summary")), make("p", "", say("#contact .contact > p").split(". ").pop())] },
+  about: { about: "About me", go: "#about", run: () => [...$$(".bio p").map(p => make("p", "", say(p))), make("p", "", say("#contact .contact > p").split(". ").pop())] },
   skills: { about: "Skills by area", go: "#skills", run: (t, arg) => {
     const all = areas(), hit = arg && all.find(a => same(a.name, arg));
     if (hit) return [head(hit.name), ...hit.list.map(s => make("p", "item", s))];
