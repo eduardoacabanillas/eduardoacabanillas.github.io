@@ -34,9 +34,9 @@ const commands = {
     if (!arg) return [...all.map((f, i) => row(t.button("projects " + (i + 1), String(i + 1)), f.name, make("em", "", f.kind)))];
     const f = all[arg - 1] || all.find(f => same(f.name + f.id, arg));
     if (!f) return [note(`No project matches "${arg}".`), t.button("projects")];
-    const at = $(f.id), parts = $$(".beats li", at);
+    const at = $(f.id), parts = $$($(".panel", at) ? ".panel h4" : ".beats li", at);
     t.go = f.id;
-    return [head(f.name), note(say($(".tag", at))), ...$$(".lead", at).map(p => make("p", "", say(p))), ...parts.map(d => $("p", d) ? row(say($("h4", d)), say($("p", d))) : make("p", "item", say($("h4", d)))), ...$$(".claim, .access > p, .found", at).map(p => make("p", "", say(p)))];
+    return [head(f.name), note(say($(".tag", at))), ...$$(".lead", at).map(p => make("p", "", say(p))), ...parts.map(d => $("p", d) ? row(say($("h4", d)), say($("p", d))) : make("p", "item", say($("h4", d) || d))), ...$$(".claim, .access > p, .found", at).map(p => make("p", "", say(p)))];
   } },
   experience: { about: "Work history", go: "#experience", run: () => [note(say(".firm")), ...jobs().flatMap(j => [row(j.when, make("b", "", j.role)), ...j.did.map(d => make("p", "item", d))])] },
   education: { about: "Degrees", go: "#education", run: () => $$("#education article").flatMap(a => [

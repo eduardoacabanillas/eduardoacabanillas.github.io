@@ -23,14 +23,14 @@ export function steps(article) {
   const list = article.querySelector(".beats"), stage = article.querySelector(".stage");
   if (!list || !stage) return;
   const items = [...list.children], buttons = items.map((li, i) => {
-    const h = li.querySelector("h4"), p = li.querySelector("p"), b = make("button", "", h.textContent), fold = make("div", "fold");
+    const h = li.querySelector("h4, h5"), p = li.querySelector("p"), b = make("button", "", h.textContent), fold = make("div", "fold");
     b.type = "button"; b.onclick = () => pick(i); h.replaceChildren(b);
     if (p) { p.replaceWith(fold); fold.append(p); fold.id = `${article.id}-step-${i}`; b.setAttribute("aria-controls", fold.id); }
     return b;
   });
-  /* In the wide layout of the phishing case every step stays open, and the forensics steps have nothing to open.
+  /* In the wide layout of the phishing case and the incident response plan every step stays open, and the forensics steps have nothing to open.
      There the buttons only say which one is current. */
-  const wide = matchMedia("(min-width:1001px)"), open = () => !list.querySelector("p") || article.classList.contains("long") && wide.matches;
+  const wide = matchMedia("(min-width:1001px)"), open = () => !list.querySelector("p") || article.matches(".long, .full") && wide.matches;
   const pick = i => {
     stage.dataset.on = i;
     items.forEach((li, n) => {
@@ -39,6 +39,7 @@ export function steps(article) {
       else { b.removeAttribute("aria-current"); b.setAttribute("aria-expanded", n === i); }
     });
   };
+  for (const part of stage.querySelectorAll("[data-step]")) part.onclick = () => pick(+part.dataset.step);
   wide.addEventListener("change", () => pick(+stage.dataset.on));
   pick(0);
   new IntersectionObserver(all => stage.classList.toggle("live", all.at(-1).isIntersecting)).observe(stage);

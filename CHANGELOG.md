@@ -6,7 +6,13 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 7.2 (December 26, 2026)
+## 7.3 (December 27, 2026)
+
+- New project: Enterprise Cybersecurity Governance & Risk Management, a simulated case study of an invented ferry company. It has seven parts: a risk matrix that shows the ratings today and after the plan, the governance structure with staffing, a map of controls to NIST CSF 2.0, PCI DSS and GDPR, the incident response lifecycle, the continuity workflow with recovery targets, a 12-month roadmap, and a report to the board.
+- Every part says that its figures are hypothetical.
+- The project filter has a Case study button, and the terminal lists the new project.
+
+## 7.2 (December 26, 2026, `39aa33a`)
 
 - New introduction on the first screen, with the degree, the date and the certifications above it.
 - The operations center moves: traffic on the world map and in the network diagram, live charts, monitors that slowly change in brightness, and reflections in the desks and the floor. The room itself has new screens and a clearer network diagram.

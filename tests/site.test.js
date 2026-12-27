@@ -130,17 +130,17 @@ function check(name, ok, info = "") {
       check(`CloudTrail step ${i + 1}`, (await page.textContent("#answer")).includes(text));
     }
     for (const summary of await page.$$("details summary")) { await summary.focus(); await page.keyboard.press("Enter"); }
-    check("every detail section opens from the keyboard", await page.$$eval("details", d => d.length === 6 && d.every(x => x.open)));
+    check("every detail section opens from the keyboard", await page.$$eval("details", d => d.length === 7 && d.every(x => x.open)));
     /* The filter */
     const shown = () => page.$$eval("#projects article", a => a.filter(x => x.offsetParent).map(x => x.id).join());
-    for (const [kind, ids] of [["independent", "command-center"], ["guided", "defender"], ["lab", "cloudtrail,llmnr"], ["academic", "phishing,forensics"]]) {
+    for (const [kind, ids] of [["independent", "command-center"], ["simulated", "governance"], ["guided", "defender"], ["lab", "cloudtrail,llmnr"], ["academic", "phishing,forensics"]]) {
       await page.click(`#kinds [data-show="${kind}"]`);
       const say = await page.textContent("#kinds-say"), n = ids.split(",").length;
       check(`the filter "${kind}" shows the right projects and says how many`, await shown() === ids && say.startsWith(n + " "), await shown() + " / " + say);
     }
-    check("the filter names match the labels in the text", await page.$$eval("#projects article", a => a.every(x => x.querySelector(".tag b").textContent.toLowerCase().startsWith({ independent: "independent", guided: "guided", lab: "hands-on lab", academic: "academic" }[x.dataset.kind]))));
+    check("the filter names match the labels in the text", await page.$$eval("#projects article", a => a.every(x => x.querySelector(".tag b").textContent.toLowerCase().startsWith({ independent: "independent", simulated: "simulated case study", guided: "guided", lab: "hands-on lab", academic: "academic" }[x.dataset.kind]))));
     await page.click('#skill-panel a[href="#command-center"], .tally a[href="#command-center"]');
-    check("a link to a hidden project brings it back", await page.isVisible("#command-center") && (await shown()).split(",").length === 6);
+    check("a link to a hidden project brings it back", await page.isVisible("#command-center") && (await shown()).split(",").length === 7);
     /* The steps of each case change its picture, and only the picked one is open */
     for (const id of ["defender", "llmnr", "phishing", "forensics"]) {
       const steps = page.locator(`#${id} .beats button`), n = await steps.count(), bad = [];
@@ -176,7 +176,7 @@ function check(name, ok, info = "") {
       const answer = await type(command);
       check(`command "${command}"`, words.every(w => answer.includes(w)), words.every(w => answer.includes(w)) ? "" : answer.slice(0, 200));
     }
-    for (const [i, id] of ["command-center", "defender", "cloudtrail", "llmnr", "phishing", "forensics"].entries()) {
+    for (const [i, id] of ["command-center", "governance", "defender", "cloudtrail", "llmnr", "phishing", "forensics"].entries()) {
       const answer = await type("projects " + (i + 1));
       check(`"projects ${i + 1}" answers and moves the page to it`, answer.length > 120 && await until(page, id => { const t = document.getElementById(id).getBoundingClientRect().top; return t > 0 && t < innerHeight * .4; }, id));
     }
@@ -433,10 +433,75 @@ function check(name, ok, info = "") {
     /* What is simulated is written down in README.md. On the page, each project says what kind it is, once. */
     const notes = /simulated scene|illustrat|decorative|not connected to|not a real|stands? for one|one dot per|if nothing happens|bring back earlier|notes and skills|click (here|to)|scroll to|drag to/i;
     check("no captions about the pictures and no notes about the site", !notes.test(text) && !notes.test(all.replace(/\/\*[\s\S]*?\*\//g, "")), (text.match(notes) || all.match(notes) || [""])[0]);
-    check("each project is classified once, and the synthetic data is mentioned once", (text.match(/synthetic/gi) || []).length === 1 && html.split("<article ").slice(1).filter(x => x.includes("data-kind") && x.split("</article>")[0].split('<p class="tag"><b>').length === 2).length === 6);
+    check("each project is classified once, and the synthetic data is mentioned once", (text.match(/synthetic/gi) || []).length === 1 && html.split("<article ").slice(1).filter(x => x.includes("data-kind") && x.split("</article>")[0].split('<p class="tag"><b>').length === 2).length === 7);
   }
 
-  const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), first, menu, projects, terminal, skills, phone, motion, scenes, sound, facts, access };
+  /* The governance case study: seven parts, and numbers that have to agree with each other */
+  async function governance() {
+    const page = await open(), tabs = page.locator("#folder > .views button"), names = await tabs.allTextContents();
+    check("the case study has its seven parts", names.join() === "Risks,Governance,Compliance,Incident response,Continuity,Roadmap,Board report", names.join());
+    const alone = [];
+    for (let i = 0; i < names.length; i++) {
+      await tabs.nth(i).focus(); await page.keyboard.press("Enter");
+      alone.push(await page.$$eval("#folder .panel", (p, i) => p.every((x, n) => (x.offsetParent !== null) === (n === i)), i) && await tabs.nth(i).getAttribute("aria-pressed") === "true");
+    }
+    check("the keyboard opens each part, one at a time", alone.every(Boolean), alone.join());
+    check("every part says its figures are hypothetical", await page.$$eval("#folder .panel", p => p.length === 7 && p.every(x => /hypothetical/i.test(x.querySelector(".say").textContent))));
+    const all = await page.$eval("#governance", a => a.textContent);
+    check("it is labeled as a simulated case study of a fictional company", /^Simulated case study/.test(await page.textContent("#governance .tag")) && /fictional/i.test(all));
+    check("it names no school, course or employer", !/WGU|Western Governors|course|grade|assessment task|university|Amazon/i.test(all));
+    /* Ratings */
+    await tabs.nth(0).click();
+    const level = n => n >= 15 ? "Critical" : n >= 10 ? "High" : n >= 5 ? "Moderate" : "Low";
+    const read = () => page.evaluate(() => {
+      const box = document.querySelector(".cells-5").getBoundingClientRect(), at = (v, size) => Math.floor(v / size * 5);
+      return [...document.querySelectorAll(".cells-5 b")].map((b, i) => {
+        const r = b.getBoundingClientRect(), l = at(r.x + r.width / 2 - box.x, box.width) + 1, n = 5 - at(r.y + r.height / 2 - box.y, box.height);
+        const cell = document.querySelectorAll(".cells-5 i")[(5 - n) * 5 + l - 1].className, rate = [...document.querySelectorAll("#gov-risks .beats li")[i].querySelectorAll(".rate b")].filter(x => x.offsetParent);
+        return { score: l * n, cell, shown: rate.map(x => x.textContent).join() };
+      });
+    });
+    const agree = L => L.length === 8 && L.every(x => x.shown === level(x.score) + " " + x.score && x.cell === { Critical: "crit", High: "high", Moderate: "mod", Low: "low" }[level(x.score)]);
+    const now = await read();
+    check("each risk stands in the square of its rating", agree(now), JSON.stringify(now));
+    await page.click("#risk-when button:nth-child(2)"); await page.waitForTimeout(1100);
+    const then = await read(), count = (L, name) => L.filter(x => level(x.score) === name).length;
+    check("the risks move to their ratings after the plan", agree(then) && then.every((x, i) => x.score < now[i].score), JSON.stringify(then));
+    await page.click("#risk-when button:nth-child(1)");
+    check("the board report counts the same ratings", (await page.$$eval("#gov-board .compare p", p => p.map(x => x.textContent))).join("|") === `${count(now, "Critical")} critical, ${count(now, "High")} high, ${count(now, "Moderate")} moderate|${count(then, "Moderate")} moderate, ${count(then, "Low")} low` && count(now, "Critical") === 4 && /^Four of eight/.test(await page.textContent("#gov-board .claim")));
+    await page.click("#gov-risks .cells-5 b:nth-of-type(5)");
+    check("a click on the matrix opens the risk", await page.$eval("#gov-risks .beats li:nth-child(5)", li => li.classList.contains("on") && li.querySelector("button").getAttribute("aria-expanded") === "true"));
+    const plan = await page.evaluate(() => {
+      const nums = e => (e.textContent.split(",  months")[0].match(/\d+/g) || []).map(Number), q = s => [...document.querySelectorAll(s)];
+      const staff = q(".staff").map(nums), hours = t => { const [n, u] = t.trim().split(" "); return n * { min: 1 / 60, h: 1, days: 24 }[u]; };
+      return {
+        controls: q(".map tbody tr").map(r => nums(r.children[1])).flat(), road: q(".road p").map(p => (p.firstChild.textContent.match(/\d+/g) || []).map(Number)).flat(), hire: staff.reduce((s, [a, b]) => s + b - a, 0),
+        aims: q(".aims").every(a => { const [, x, y, z] = a.textContent.match(/RPO (.+), RTO (.+), MTD (.+)/); return hours(x) <= hours(y) && hours(y) < hours(z); }),
+        links: q("#governance .refs a").every(a => a.target === "_blank" && a.rel === "noopener" && a.protocol === "https:"), refs: q("#governance .refs a").length
+      };
+    });
+    const every = L => [1, 2, 3, 4, 5, 6, 7, 8].every(n => L.includes(n));
+    check("every risk has a control and a place in the roadmap", every(plan.controls) && every(plan.road), JSON.stringify(plan));
+    check("the staffing adds up to the seven positions in the board report", plan.hire === 7 && /seven positions/.test(await page.textContent("#gov-board")), plan.hire);
+    check("every recovery target is shorter than the longest outage allowed", plan.aims);
+    check("eight public standards are linked", plan.refs === 8 && plan.links);
+    /* Fit */
+    for (const width of [320, 390, 600, 768, 1001, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      const bad = [];
+      for (let i = 0; i < names.length; i++) {
+        await tabs.nth(i).click();
+        bad.push(...await page.evaluate(name => [...document.querySelectorAll("#folder .panel:not([hidden]) *")].filter(e => !e.closest("svg, .hide, .shot") && e.getBoundingClientRect().width && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1 || e.matches("h4, h5, p, td, th, dd, .rate") && e.scrollWidth > e.clientWidth + 1 && e.clientWidth)).map(e => name + " " + e.tagName + "." + e.className + " " + e.textContent.slice(0, 20)).slice(0, 3), names[i]));
+      }
+      check(`all seven parts fit at ${width}px`, !bad.length, bad.slice(0, 5).join(" | "));
+    }
+    await page.close();
+    const plain = await open({ javaScriptEnabled: false });
+    check("without scripts all seven parts are open", await plain.locator("#folder .panel:visible").count() === 7 && await plain.locator("#folder button:visible").count() === 0);
+    await plain.close();
+  }
+
+  const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), first, menu, projects, terminal, skills, phone, motion, scenes, sound, facts, governance, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

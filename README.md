@@ -51,7 +51,19 @@ After any change to `style.css` or a file in `js/`, raise the version in `index.
 
 To add a skill, add it to the list in `index.html` (`data-about` is the line under its name and can be left out, `data-in` is where it links). The map picks it up by itself. For an icon, add the name to `skills` in `js/icons.js`. Without one it gets a check mark.
 
-To add a project, copy one of the `article` blocks in Projects. `data-kind` decides which filter shows it: `independent`, `guided`, `lab` or `academic`. A project with steps needs a `beats` list and a `stage` picture.
+To add a project, copy one of the `article` blocks in Projects. `data-kind` decides which filter shows it: `independent`, `simulated`, `guided`, `lab` or `academic`. A project with steps needs a `beats` list and a `stage` picture.
+
+### The governance case study
+
+Calder Strait Ferries is an invented company, and every rating, target, date and staff number in the case study is made up. Each part says so, and that has to stay. The seven parts are `section` blocks inside `#folder`, and `js/governance.js` shows one at a time.
+
+Some numbers appear in more than one place, and the tests check that they agree:
+
+- A risk's likelihood and impact are the `.matrix .g0` to `.g7` lines in `style.css` (`--l` and `--i` today, `--l2` and `--i2` after the plan). The rating next to its name is the two multiplied: 15 and up is critical, 10 and up is high, 5 and up is moderate.
+- The board report repeats how many risks have each rating and how many people the governance chart adds.
+- Every risk needs at least one control in the compliance table and one line in the roadmap.
+
+The requirement numbers come from NIST CSF 2.0, PCI DSS v4.0.1 and the GDPR. The incident response steps follow NIST SP 800-61 Rev. 3, and the job roles are NICE Framework work roles.
 
 ## Colors
 

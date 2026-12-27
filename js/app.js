@@ -191,10 +191,13 @@ for (const li of $$(".access li")) { const e = document.createElement("div"); e.
 /* ---------- Projects: the filter, the steps and the fingerprint ---------- */
 const cases = load("cases").then(m => {
   const reveal = m.filterProjects($("kinds"), $("kinds-say"));
-  for (const a of $$("#projects article")) m.steps(a);
+  for (const a of $$("#projects article:not(.plan), .duo")) m.steps(a);
   m.fingerprint($("seal"));
   return reveal;
 });
+
+/* ---------- The governance case study: one part at a time ---------- */
+load("governance").then(m => m.folder($("folder")));
 
 /* ---------- One square for each of the 183 tests ---------- */
 $("cells").append(...Array.from({ length: 183 }, (_, i) => { const e = document.createElement("i"); e.style.animationDelay = (i * 7 + i * 37 % 90) + "ms"; return e; }));
