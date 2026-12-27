@@ -6,7 +6,11 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 9.0 (December 27, 2026)
+## 9.1 (December 27, 2026)
+
+- First screen: the introductory paragraph is gone. The degrees and certifications stand on three cards that lead to Education and Certifications.
+
+## 9.0 (December 27, 2026, `7e7d7b7`)
 
 - Project cards: a technical category for each project, such as "Network Security Engineering · Architecture Design". What kind of project it is (independent, lab, academic or simulated case study), the platform and the date stay on each project page.
 - Project filter: Software development, Architecture and GRC, Security operations, and Forensics.
