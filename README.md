@@ -79,7 +79,7 @@ The page shows the original pages as sharp pictures, `page-1.svg` and `page-2.sv
 1. Replace `Eduardo-Cabanillas-Resume.pdf` with a new file of the same name.
 2. Make new pictures of the pages. You need `pdftocairo`, which is part of Poppler. Run `pdftocairo -svg -f 1 -l 1 Eduardo-Cabanillas-Resume.pdf resume/page-1.svg`, then `pdftocairo -svg -f 2 -l 2 Eduardo-Cabanillas-Resume.pdf resume/page-2.svg`.
 3. Make the same changes to the hidden text in `resume/index.html`, inside `<article class="hide" id="cv-words"`.
-4. If the email or LinkedIn address on page 1 moved, move the two `.spot` links in `project.css`.
+4. If the email, LinkedIn or portfolio address on page 1 moved, move the three `.spot` links in `project.css`.
 5. Run `sha256sum Eduardo-Cabanillas-Resume.pdf` and put the new number in `pdf` in `tests/site.test.js`. Until then a test fails, as a reminder that the page may be behind the PDF.
 
 ### Project pages

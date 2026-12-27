@@ -911,16 +911,16 @@ function check(name, ok, info = "") {
   }
 
   /* The resume page shows the pages and the words of this PDF. When the PDF changes, follow "Resume" in README.md, then put the new number here. */
-  const pdf = "0064043268d44c3f31df0dd4ad5aa29accad5f4d03bffc05110cf8883742826c";
+  const pdf = "85795537174c0bbd49e9a23e9cc3d85c3309da045507c8ba58068a1ffa1bdb86";
   async function resume() {
     check("the resume page belongs to this PDF", require("crypto").createHash("sha256").update(fs.readFileSync(path.join(root, "Eduardo-Cabanillas-Resume.pdf"))).digest("hex") === pdf);
     const page = await open(), there = async () => { await page.waitForURL(url + "resume/", { timeout: 5000 }).catch(() => {}); return page.url() === url + "resume/" && await page.textContent("h1") === "Resume"; };
     let saved = 0; page.on("download", () => saved++);
     await page.click(".hero .actions a:nth-child(2)"); check("View Resume on the first screen opens the page", await there());
     const now = await page.evaluate(() => ({ title: document.title, parts: [...document.querySelectorAll("#cv-words h2")].map(h => h.textContent).join(), nine: document.querySelectorAll("#cv-words [aria-labelledby=cv-certs] li").length, on: [...document.querySelectorAll(".bar [aria-current]")].map(a => a.getAttribute("aria-label") || a.textContent).join(), nav: document.querySelectorAll("#nav a").length, contact: document.querySelector("#contact .mail").href }));
-    check("the resume page is complete", now.title === "Resume | Eduardo Cabanillas" && now.parts === "Professional Summary,Technical Skills,Certifications,Technical Projects,Professional Experience,Education,Languages" && now.nine === 9 && now.on === "View resume" && now.nav === 8 && now.contact === "mailto:eduardocabanillas0@icloud.com", JSON.stringify(now));
+    check("the resume page is complete", now.title === "Resume | Eduardo Cabanillas" && now.parts === "Professional Summary,Technical Skills,Certifications,Technical Projects,Professional Experience,Volunteer Experience,Education,Languages" && now.nine === 9 && now.on === "View resume" && now.nav === 8 && now.contact === "mailto:eduardocabanillas0@icloud.com", JSON.stringify(now));
     const box = await page.evaluate(async () => { const all = [...document.querySelectorAll(".box img")]; await Promise.all(all.map(i => i.decode())); return { pages: all.map(i => i.naturalWidth + "x" + i.naturalHeight).join(), wide: all[0].getBoundingClientRect().width, words: document.querySelector("#cv-words").getBoundingClientRect().width, buttons: document.querySelectorAll("#main .paper button").length, links: [...document.querySelectorAll(".spot")].map(a => a.href).join() }; });
-    check("only the original pages are shown, large and with the links of the PDF", box.pages === "612x792,612x792" && box.wide > 800 && box.words <= 1 && !box.buttons && box.links === "mailto:eduardocabanillas0@icloud.com,https://www.linkedin.com/in/eduardo-cabanillas-825236292/", JSON.stringify(box));
+    check("only the original pages are shown, large and with the links of the PDF", box.pages === "612x792,612x792" && box.wide > 800 && box.words <= 1 && !box.buttons && box.links === "mailto:eduardocabanillas0@icloud.com,https://www.linkedin.com/in/eduardo-cabanillas-825236292/," + url, JSON.stringify(box));
     check("viewing it downloads nothing", saved === 0);
     const pages = require("child_process").execFileSync("git", ["-C", root, "ls-files", "-co", "--exclude-standard", "*.html"]).toString().trim().split("\n"), accents = pages.filter(f => /r\u00e9sum/i.test(fs.readFileSync(path.join(root, f), "utf8")));
     check("Resume has no accents on any page", pages.length > 10 && !accents.length, pages.length + " " + accents.join());
@@ -940,6 +940,7 @@ function check(name, ok, info = "") {
       await fresh.setViewportSize({ width, height: 800 }); await fresh.waitForTimeout(100); const bad = await fresh.evaluate(runsOff);
       if (bad.length > 1 || bad[0] > 0) out.push(width + ": " + bad.join(" "));
       const small = await fresh.$$eval(".spot", all => all.filter(a => { const r = a.getBoundingClientRect(); return r.width < 24 || r.height < 24; }).length); if (small) out.push(width + ": small link");
+      if (await fresh.$$eval(".spot", all => all.some((a, i) => all.slice(i + 1).some(b => { const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return Math.min(p.right, q.right) - Math.max(p.left, q.left) > .5 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > .5; })))) out.push(width + ": links overlap");
     }
     check("the resume fits from 320 to 1920px", !out.length, out.slice(0, 4).join(" | "));
     await fresh.context().close();

@@ -6,7 +6,12 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 8.7 (December 27, 2026)
+## 8.8 (December 27, 2026)
+
+- New resume: the PDF, the two pages on the resume page and the hidden words. It adds volunteer experience and a link to the portfolio.
+- The links on the resume are in their new places, and never overlap on phones.
+
+## 8.7 (December 27, 2026, `6b90064`)
 
 - About Me has a photo. It sits beside the text on computers and tablets, and between the first two paragraphs on phones.
 
