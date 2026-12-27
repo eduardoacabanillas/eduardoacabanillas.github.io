@@ -129,10 +129,8 @@ function check(name, ok, info = "") {
       }, id);
       check(`menu link ${id} goes there and is marked`, there);
     }
-    for (const place of [".bar", ".hero", "#contact"]) {
-      const [file] = await Promise.all([page.waitForEvent("download"), page.click(`${place} a[download]`)]);
-      check(`résumé download from ${place}`, fs.readFileSync(await file.path()).subarray(0, 4).toString() === "%PDF", file.suggestedFilename());
-    }
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click("#contact a[download]")]);
+    check("résumé download from Contact", fs.readFileSync(await file.path()).subarray(0, 4).toString() === "%PDF", file.suggestedFilename());
     const dead = await page.$$eval('a[href^="#"]', a => a.filter(x => !document.getElementById(x.hash.slice(1))).map(x => x.hash));
     check("links inside the page", !dead.length, dead.join());
     const out = await page.$$eval('a[href^="http"]', a => a.filter(x => x.target !== "_blank" || !x.rel.includes("noopener") || x.getAttribute("aria-describedby") !== "new-tab").map(x => x.href));
@@ -265,16 +263,19 @@ function check(name, ok, info = "") {
     await page.goto(url + "projects/"); await page.waitForURL(url + "#projects"); check("/projects/ leads to the gallery", true);
     /* Every link between the pages leads somewhere */
     const seen = new Set(), dead = [];
-    for (const to of ["", "404.html", ...pages.map(p => at(p[0]))]) { const html = fs.readFileSync(path.join(root, to.endsWith("html") ? to : to + "index.html"), "utf8"); for (const m of html.matchAll(/(?:href|src)="([^"]+)"/g)) { if (/^(https?:|mailto:|data:|#)/.test(m[1])) continue; const u = new URL(m[1], url + to); seen.add(u.pathname); const file = path.join(root, u.pathname.replace(/\/$/, "/index.html")); if (!fs.existsSync(file) || u.hash && !fs.readFileSync(file, "utf8").includes(`id="${u.hash.slice(1)}"`)) dead.push(to + " > " + m[1]); } }
+    for (const to of ["", "404.html", "resume/", ...pages.map(p => at(p[0]))]) { const html = fs.readFileSync(path.join(root, to.endsWith("html") ? to : to + "index.html"), "utf8"); for (const m of html.matchAll(/(?:href|src)="([^"]+)"/g)) { if (/^(https?:|mailto:|data:|#)/.test(m[1])) continue; const u = new URL(m[1], url + to); seen.add(u.pathname); const file = path.join(root, u.pathname.replace(/\/$/, "/index.html")); if (!fs.existsSync(file) || u.hash && !fs.readFileSync(file, "utf8").includes(`id="${u.hash.slice(1)}"`)) dead.push(to + " > " + m[1]); } }
     check(`all ${seen.size} addresses used inside the site exist`, !dead.length, dead.join(" | "));
     const sitemap = fs.readFileSync(path.join(root, "sitemap.xml"), "utf8"), robots = fs.readFileSync(path.join(root, "robots.txt"), "utf8");
-    check("the sitemap lists the homepage and the eight projects, and robots.txt points to it", [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1].replace("https://eduardoacabanillas.github.io/", "")).join() === ["", ...pages.map(p => at(p[0]))].join() && /Allow: \//.test(robots) && robots.includes("https://eduardoacabanillas.github.io/sitemap.xml"));
+    check("the sitemap lists the homepage, the eight projects and the résumé, and robots.txt points to it", [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1].replace("https://eduardoacabanillas.github.io/", "")).join() === ["", ...pages.map(p => at(p[0])), "resume/"].join() && /Allow: \//.test(robots) && robots.includes("https://eduardoacabanillas.github.io/sitemap.xml"));
     check("the shared parts of every page are up to date", require("child_process").spawnSync("node", [path.join(root, "tools/pages.js"), "--check"]).status === 0);
     await page.context().close();
     /* An address that doesn't exist, two folders down. The 404 is expected, so this page is not watched for errors. */
     const lost = await (await browser.newContext()).newPage(), answer = await lost.goto(url + "projects/no-such-project/");
     await lost.waitForSelector("#open-term:not([hidden])").catch(() => {});
     check("an unknown address says so and links to the projects", answer.status() === 404 && await lost.textContent("h1") === "Page Not Found" && await lost.getAttribute("main .btn.main", "href") === "/#projects" && await lost.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(7, 11, 20)"));
+    await lost.context().route("https://**", r => r.abort()); await lost.click("#open-term"); const said = [];
+    for (const c of ["contact", "github"]) { await lost.fill("#drawer .entry input", c); await lost.keyboard.press("Enter"); await lost.waitForTimeout(500); said.push(await lost.textContent("#drawer .out > :last-child")); }
+    check("the terminal also answers on that page", said[0].includes("View on the homepage") && said[1].includes("Opening github.com/eduardoacabanillas"), said.join(" | ").slice(0, 200));
     await lost.context().close();
   }
 
@@ -297,12 +298,11 @@ function check(name, ok, info = "") {
     const bad = [];
     for (const [id] of pages) {
       await page.goto(url + at(id));
-      const h = await page.evaluate(() => ({ nav: [...document.querySelectorAll("#nav a")].map(a => a.textContent + " " + a.href.replace(location.origin + "/", "")).join(), on: [...document.querySelectorAll("#nav [aria-current]")].map(a => a.textContent).join(), brand: document.querySelector(".brand").href, cv: [...document.querySelectorAll("a[download]")].map(a => a.pathname).join(), out: [...document.querySelectorAll("#contact .actions a[target]")].map(a => a.href).join(), mail: document.querySelector("#contact .mail").href }));
-      if (h.nav !== `Home ,Projects #projects,Skills #skills,Experience #experience,Certifications #certifications,Education #education,Contact ${at(id)}#contact` || h.on !== "Projects" || h.brand !== url || h.cv !== "/Eduardo-Cabanillas-Resume.pdf,/Eduardo-Cabanillas-Resume.pdf" || h.out !== "https://www.linkedin.com/in/eduardo-cabanillas-825236292/,https://github.com/eduardoacabanillas" || h.mail !== "mailto:eduardocabanillas0@icloud.com") bad.push(id + JSON.stringify(h));
+      const h = await page.evaluate(() => ({ nav: [...document.querySelectorAll("#nav a")].map(a => a.textContent + " " + a.href.replace(location.origin + "/", "")).join(), on: [...document.querySelectorAll("#nav [aria-current]")].map(a => a.textContent).join(), brand: document.querySelector(".brand").href, cv: [...document.querySelectorAll(".bar .btn.main, a[download]")].map(a => a.pathname).join(), out: [...document.querySelectorAll("#contact .actions a[target]")].map(a => a.href).join(), mail: document.querySelector("#contact .mail").href }));
+      if (h.nav !== `Home ,Projects #projects,Skills #skills,Experience #experience,Certifications #certifications,Education #education,Contact ${at(id)}#contact` || h.on !== "Projects" || h.brand !== url || h.cv !== "/resume/,/Eduardo-Cabanillas-Resume.pdf" || h.out !== "https://www.linkedin.com/in/eduardo-cabanillas-825236292/,https://github.com/eduardoacabanillas" || h.mail !== "mailto:eduardocabanillas0@icloud.com") bad.push(id + JSON.stringify(h));
     }
     check("every page has the same header, résumé, LinkedIn, GitHub and email links", !bad.length, bad[0]);
-    const [file] = await Promise.all([page.waitForEvent("download"), page.click(".bar a[download]")]);
-    check("the résumé downloads from a project page", fs.readFileSync(await file.path()).subarray(0, 4).toString() === "%PDF");
+    await page.click(".bar .btn.main"); await page.waitForURL(url + "resume/"); check("the résumé opens from a project page", await page.textContent("h1") === "Résumé"); await page.goBack(); await page.waitForURL(url + at("forensics"));
     await page.click('#nav a[href="#contact"]'); check("Contact is on the project page itself", await until(page, () => { const t = document.querySelector("#contact h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .8; }));
     await page.click('#nav a:nth-child(4)'); await page.waitForURL(url + "#experience");
     check("a menu link on a project page leads to that part of the homepage", await until(page, () => { const t = document.querySelector("#experience h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .5; }));
@@ -344,8 +344,6 @@ function check(name, ok, info = "") {
     await page.fill(box, ""); await page.type(box, "open aws"); await page.keyboard.press("Tab");
     check("Tab completes a project", await page.inputValue(box) === "open aws-cloudtrail");
     check("a project that doesn't exist gets a clear answer", (await type("open unicorn")).includes('No project matches "unicorn"') && page.url().split("#")[0] === url);
-    const [file] = await Promise.all([page.waitForEvent("download"), type("resume")]);
-    check('command "resume" downloads the résumé', file.suggestedFilename() === "Eduardo-Cabanillas-Resume.pdf");
     /* Outside sites are not opened for real, only the request to open them is checked */
     await page.evaluate(() => { window.went = []; addEventListener("click", e => { const a = e.target.closest?.("a[target]"); if (a) { e.preventDefault(); went.push(a.href); } }, true); });
     await type("github"); await type("linkedin");
@@ -376,7 +374,7 @@ function check(name, ok, info = "") {
     check("Ctrl + ` opens it again", await page.isVisible("#drawer"));
     await type("exit");
     check('"exit" closes it', await page.isHidden("#drawer"));
-    check("the terminal in the overview starts with the command list, and that stays out of the history", (await page.textContent("#term-here .out")).includes("Download résumé (PDF)") && await page.evaluate(() => document.activeElement.closest("#term-here") === null));
+    check("the terminal in the overview starts with the command list, and that stays out of the history", (await page.textContent("#term-here .out")).includes("View résumé") && await page.evaluate(() => document.activeElement.closest("#term-here") === null));
     await page.locator("#term-here input").fill("education"); await page.keyboard.press("Enter");
     check("the terminal in the overview answers in place", (await page.textContent("#term-here .out")).includes("Master of Science"));
     for (const [command, id] of [["open 1", "command-center"], ["open forensics", "forensics"], ["cd phishing-incident-response", "phishing"], ["open 5", "cloudtrail"]]) {
@@ -390,7 +388,6 @@ function check(name, ok, info = "") {
     }
     await type("experience"); check("a part of the homepage gets a link to it", await page.$eval("#drawer .out > :last-child p:last-child a", a => a.href + " " + a.textContent) === url + "#experience View on the homepage");
     await type("certs"); check("links in the answers lead to the right place", await page.$$eval("#drawer .out > :last-child a[target]", a => a.length === 7 && a.every(x => x.href.startsWith("https://cp.certmetrics.com/"))));
-    const [cv] = await Promise.all([page.waitForEvent("download"), type("resume")]); check('"resume" downloads the résumé from a project page', cv.suggestedFilename() === "Eduardo-Cabanillas-Resume.pdf");
     await type("contact"); check('"contact" scrolls to the contact section of the same page', await until(page, () => document.querySelector("#contact h2").getBoundingClientRect().top < innerHeight));
     await page.context().close();
   }
@@ -610,7 +607,7 @@ function check(name, ok, info = "") {
   async function facts() {
     const page = await open(), clean = s => s.replace(/\s+/g, " ").trim();
     const hero = clean(await page.innerText(".intro"));
-    const lines = ["Eduardo Cabanillas", "IT Support & Cybersecurity", "B.S. in Cybersecurity and Information Assurance", "Western Governors University · November 2026", "9 certifications, including A+, Network+, Security+, CySA+ and PenTest+.", "Cybersecurity graduate with hands-on experience in hardware troubleshooting, networked devices, security monitoring, and incident response. Currently supporting technical operations at Amazon Air and pursuing opportunities in IT support and cybersecurity.", "Explore My Projects", "Download Résumé", "GitHub", "LinkedIn"];
+    const lines = ["Eduardo Cabanillas", "IT Support & Cybersecurity", "B.S. in Cybersecurity and Information Assurance", "Western Governors University · November 2026", "9 certifications, including A+, Network+, Security+, CySA+ and PenTest+.", "Cybersecurity graduate with hands-on experience in hardware troubleshooting, networked devices, security monitoring, and incident response. Currently supporting technical operations at Amazon Air and pursuing opportunities in IT support and cybersecurity.", "Explore My Projects", "View Résumé", "GitHub", "LinkedIn"];
     check("the first screen says exactly what it should, in order", lines.every((l, i) => hero.indexOf(l) >= 0 && (!i || hero.indexOf(l) > hero.indexOf(lines[i - 1]))), lines.filter(l => !hero.includes(l)).join(" | "));
     check("tab title", await page.title() === "Eduardo Cabanillas | IT & Cybersecurity");
     check("shared links use the same title", await page.getAttribute('meta[property="og:title"]', "content") === "Eduardo Cabanillas | IT & Cybersecurity");
@@ -906,7 +903,42 @@ function check(name, ok, info = "") {
     await plain.close();
   }
 
-  const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, sound, facts, governance, network, network2, access };
+  /* The résumé page shows the pages and the words of this PDF. When the PDF changes, follow "Résumé" in README.md, then put the new number here. */
+  const pdf = "0064043268d44c3f31df0dd4ad5aa29accad5f4d03bffc05110cf8883742826c";
+  async function resume() {
+    check("the résumé page belongs to this PDF", require("crypto").createHash("sha256").update(fs.readFileSync(path.join(root, "Eduardo-Cabanillas-Resume.pdf"))).digest("hex") === pdf);
+    const page = await open(), there = async () => { await page.waitForURL(url + "resume/", { timeout: 5000 }).catch(() => {}); return page.url() === url + "resume/" && await page.textContent("h1") === "Résumé"; };
+    let saved = 0; page.on("download", () => saved++);
+    await page.click(".hero .actions a:nth-child(2)"); check("View Résumé on the first screen opens the page", await there());
+    const now = await page.evaluate(() => ({ title: document.title, parts: [...document.querySelectorAll(".cv h2")].map(h => h.textContent).join(), nine: document.querySelectorAll(".earned li").length, on: [...document.querySelectorAll(".bar [aria-current]")].map(a => a.getAttribute("aria-label") || a.textContent).join(), nav: document.querySelectorAll("#nav a").length, contact: document.querySelector("#contact .mail").href }));
+    check("the résumé page is complete", now.title === "Résumé | Eduardo Cabanillas" && now.parts === "Professional Summary,Technical Skills,Certifications,Technical Projects,Professional Experience,Education,Languages" && now.nine === 9 && now.on === "View résumé" && now.nav === 7 && now.contact === "mailto:eduardocabanillas0@icloud.com", JSON.stringify(now));
+    const box = await page.evaluate(async () => { const all = [...document.querySelectorAll("#cv-original img")]; await Promise.all(all.map(i => i.decode())); return { pages: all.map(i => i.naturalWidth + "x" + i.naturalHeight).join(), wide: all[0].getBoundingClientRect().width, words: document.querySelector("#cv-text").hidden, links: [...document.querySelectorAll(".spot")].map(a => a.href).join() }; });
+    check("the original pages are shown large, with the links of the PDF", box.pages === "612x792,612x792" && box.wide > 800 && box.words && box.links === "mailto:eduardocabanillas0@icloud.com,https://www.linkedin.com/in/eduardo-cabanillas-825236292/", JSON.stringify(box));
+    await page.click("#cv-view button:nth-child(2)"); const words = await page.isVisible("#cv-text") && !await page.isVisible("#cv-original") && await page.getAttribute("#cv-view button:nth-child(2)", "aria-pressed") === "true";
+    await page.click("#cv-view button:nth-child(1)"); check("Text shows the words and Original goes back", words && await page.isVisible("#cv-original") && !await page.isVisible("#cv-text"));
+    check("viewing it downloads nothing", saved === 0);
+    const [file] = await Promise.all([page.waitForEvent("download"), page.click(".over a[download]")]);
+    check("Download PDF on the résumé page saves the PDF", file.suggestedFilename() === "Eduardo-Cabanillas-Resume.pdf" && fs.readFileSync(await file.path()).subarray(0, 4).toString() === "%PDF");
+    await page.click('#nav a[href="#contact"]'); check("Contact is on the résumé page itself", await until(page, () => { const t = document.querySelector("#contact h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .8; }));
+    await page.click('#nav a[href="../#skills"]'); await page.waitForURL(url + "#skills"); check("the menu on the résumé page leads back to the homepage", true);
+    await page.goto(url); await page.click(".bar .btn.main"); check("Résumé in the header opens the page", await there());
+    for (const [from, words] of [["", "resume"], [at("cloudtrail"), "cv"], [at("network"), "open resume"]]) {
+      await page.goto(url + from); await page.click("#open-term"); await page.fill("#drawer .entry input", words); await page.keyboard.press("Enter");
+      const links = await page.$$eval("#drawer .out > :last-child a", a => a.map(x => x.textContent + " " + x.getAttribute("href").split("/").slice(-2).join("/") + (x.hasAttribute("download") ? " download" : "")).join());
+      check(`"${words}" in the terminal ${from ? "of a project page" : "of the homepage"} opens the résumé`, /^Résumé resume\/,Download PDF .*Eduardo-Cabanillas-Resume\.pdf download$/.test(links) && await there(), links);
+    }
+    await page.context().close();
+    const fresh = await open({ to: "resume/", reducedMotion: "reduce" }), out = []; await fresh.waitForTimeout(400);
+    for (const width of [320, 360, 390, 480, 481, 600, 760, 761, 1000, 1024, 1140, 1366, 1920]) {
+      await fresh.setViewportSize({ width, height: 800 });
+      for (const n of [2, 1]) { await fresh.click(`#cv-view button:nth-child(${n})`); await fresh.waitForTimeout(60); const bad = await fresh.evaluate(runsOff); if (bad.length > 1 || bad[0] > 0) out.push(width + ": " + bad.join(" ")); }
+    }
+    check("the résumé fits from 320 to 1920px", !out.length, out.slice(0, 4).join(" | "));
+    await fresh.context().close();
+    const plain = await open({ to: "resume/", javaScriptEnabled: false }); check("the résumé works without JavaScript", await plain.isVisible("#cv-original") && await plain.isVisible("#cv-text") && !await plain.isVisible("#cv-view") && await plain.isVisible(".over a[download]")); await plain.context().close();
+  }
+
+  const groups = { resume, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, sound, facts, governance, network, network2, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

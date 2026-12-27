@@ -66,7 +66,7 @@ const commands = {
     ...$$(".facts > div, .courses section", a).map(d => row(say($("dt, h5", d)), $$("dd, li", d).map(x => say(x)).join(", ")))
   ]) },
   certs: { about: "Certifications and verification", go: "#certifications", run: () => $$(".certs li").map(li => { const a = $("a", li), name = say($("h3", li)); return row(name, a ? Object.assign(outside(a, "Verify"), { ariaLabel: "Verify " + name }) : say($("p", li))); }) },
-  resume: { about: "Download résumé (PDF)", run: () => { const a = $("a[download]", document); a.click(); return [make("p", "", "Downloading ", Object.assign(link(a.href, a.pathname.split("/").pop()), { download: "" }))]; } },
+  resume: { about: "View résumé", run: () => { const to = new URL("resume/", base).href, pdf = $("a[download]", document); setTimeout(() => location.assign(to), 350); return [make("p", "", "Opening ", link(to, "Résumé")), ...(pdf ? [make("p", "", Object.assign(link(pdf.href, "Download PDF"), { download: "" }))] : [])]; } },
   contact: { about: "Email and profiles", go: "#contact", run: () => { const m = $(".mail"); const rows = [row("Email", link(whole(m), say(m))), ...$$("#contact .actions a[target]").map(a => row(say(a), outside(a, short(a))))]; rows.forEach(r => r.classList.add("near")); return rows; } },
   github: { about: "Open GitHub", run: () => visit("GitHub") },
   linkedin: { about: "Open LinkedIn", run: () => visit("LinkedIn") },
@@ -74,10 +74,11 @@ const commands = {
 };
 /* Other words people are likely to try */
 const also = { ls: "help", man: "help", "?": "help", name: "whoami", project: "projects", cat: "projects", cd: "open", skill: "skills", work: "experience", jobs: "experience", certifications: "certs", cert: "certs", school: "education", degree: "education", cv: "resume", "résumé": "resume", email: "contact", hire: "contact", cls: "clear" };
-/* The contact section, with these two links, is on every page */
+/* The contact section, with these two links, is on every page except "Page Not Found", which uses the links of the homepage */
 function visit(name) {
-  const a = $$("#contact .actions a", document).find(a => say(a) === name);
-  a.click();
+  const find = where => $$("#contact .actions a", where).find(a => say(a) === name), here = find(document), a = here || find(page);
+  if (!a) return [note("Unable to load data. Check the connection and reload the page.")];
+  (here || outside(a)).click();
   return [make("p", "", "Opening ", outside(a, short(a)))];
 }
 /* How many letters apart two words are, to guess what a typo meant */
@@ -126,7 +127,7 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
         [...answer.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 14)));
         /* The pop-up moves the page. A section that is only on the homepage gets a link instead. */
         if (term.go) {
-          const near = page === document || term.go === "#contact";
+          const near = page === document || term.go === "#contact" && $("#contact", document);
           if (near && move) move(term.go); else answer.append(make("p", "", link(near ? term.go : base + term.go, near ? "View on the page" : "View on the homepage")));
         }
         out.append(answer);

@@ -123,3 +123,11 @@ function events() {
   });
 }
 if ($("events")) events();
+
+/* ---------- The résumé: the original pages, or the same words as text ---------- */
+if ($("cv-view")) {
+  const [original, text] = $("cv-view").children;
+  const turn = words => { $("cv-original").hidden = words; $("cv-text").hidden = !words; original.setAttribute("aria-pressed", !words); text.setAttribute("aria-pressed", words); };
+  original.onclick = () => turn(false); text.onclick = () => turn(true);
+  $("cv-view").hidden = false; turn(false);
+}

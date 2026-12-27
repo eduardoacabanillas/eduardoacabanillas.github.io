@@ -8,7 +8,7 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `project.css`: the layout of the project pages
 - `js/app.js`: what every page has: the menu, the pop-up terminal, sounds and the pause button. `js/home.js` starts the homepage and `js/project.js` starts a project page. They load the files below when they are needed.
 - `js/gallery.js`: the project filter, and the picture that moves from a card to its page
-- `tools/pages.js`: copies the header, the footer, the contact section, the related cards and the version from `index.html` into every project page. It also writes `404.html` and `sitemap.xml`.
+- `tools/pages.js`: copies the header, the footer, the contact section, the related cards and the version from `index.html` into every project page and the résumé. It also writes `404.html` and `sitemap.xml`.
 - `js/opscenter.js`: the operations center at the top of the page. The room is a picture. On top of it, this file draws what moves, with WebGL and no libraries: traffic on the map and in the network, the charts, monitors that change in brightness, their reflections in the desks and the floor, and the lights on the racks. It pauses when it is off the screen, draws less on slow devices, and leaves the still picture in place where it can't run.
 - `js/cases.js`: the steps that change the case pictures, and the event with a SHA-256 fingerprint
 - `js/governance.js` and `js/network.js`: the interactive parts of the two case studies
@@ -24,7 +24,7 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `brand/` and `icon.svg`: the symbol for the browser tab, phones and the skills map. See "Name and symbol" below.
 - `case-*.webp`: the pictures for the investigations. The lines, rings and labels on them are SVG in the page of the project and in its card, in the same coordinates as the pictures.
 - `airfield.webp` and `dawn.webp`, with smaller copies: still pictures of the airfield and the sunrise. They show first, and stay if the live version can't run.
-- `Eduardo-Cabanillas-Resume.pdf`: the résumé behind the download buttons. Replace it with a new file of the same name to update it.
+- `resume/`: the page that shows the résumé. `Eduardo-Cabanillas-Resume.pdf` is the file behind the download buttons. See "Résumé" below.
 - `command-center.webp` and `shift-report.webp`: Command Center screenshots. If you replace one, check the zoom positions in the `views` list and the `pieces` list in `js/project.js`, and make a new `card.webp` and `report.webp` for the card.
 - `badges/`: the official certification badges and the WGU logo. See "Badges and logos" below.
 - `og.jpg`: the preview image for links to the homepage
@@ -71,6 +71,16 @@ The four cards are in the `feats` list in `index.html`. Each one is a number, wh
 - 100+ departures: also in Experience
 
 The icons are from Lucide. The one for CloudTrail puts a magnifying glass in the Lucide cloud.
+
+### Résumé
+
+The page shows the PDF in two ways: `page-1.svg` and `page-2.svg` are the original pages as sharp pictures, and the text version in `resume/index.html` has the same words. When the résumé changes:
+
+1. Replace `Eduardo-Cabanillas-Resume.pdf` with a new file of the same name.
+2. Make new pictures of the pages. You need `pdftocairo`, which is part of Poppler. Run `pdftocairo -svg -f 1 -l 1 Eduardo-Cabanillas-Resume.pdf resume/page-1.svg`, then `pdftocairo -svg -f 2 -l 2 Eduardo-Cabanillas-Resume.pdf resume/page-2.svg`.
+3. Make the same changes to the text in `resume/index.html`, between `<article class="cv"` and `</article>`.
+4. If the email or LinkedIn address on page 1 moved, move the two `.spot` links in `project.css`.
+5. Run `sha256sum Eduardo-Cabanillas-Resume.pdf` and put the new number in `pdf` in `tests/site.test.js`. Until then a test fails, as a reminder that the page may be behind the PDF.
 
 ### Project pages
 

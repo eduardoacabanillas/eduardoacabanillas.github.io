@@ -7,7 +7,7 @@
 <meta property="og:image:alt" content="Network Traffic Analysis with Wireshark. Two endpoints and a rogue laptop connected to one network switch.">
 <!-- shared:head -->
 <meta name="author" content="Eduardo Cabanillas">
-<meta name="version" content="8.4">
+<meta name="version" content="8.5">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070b14">
@@ -19,19 +19,19 @@
 <meta property="og:title" content="Network Traffic Analysis with Wireshark">
 <meta property="og:description" content="Hands-on lab: Wireshark analysis of LLMNR and NetBIOS name poisoning, identifying one rogue host and two affected endpoints through NTLM and SMB traffic.">
 <meta property="og:url" content="https://eduardoacabanillas.github.io/projects/wireshark-analysis/">
-<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/wireshark-analysis/share.jpg?v=8.4">
+<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/wireshark-analysis/share.jpg?v=8.5">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../../brand/icon-16.png?v=8.4" type="image/png" sizes="16x16">
-<link rel="icon" href="../../brand/icon-32.png?v=8.4" type="image/png" sizes="32x32">
-<link rel="icon" href="../../icon.svg?v=8.4" type="image/svg+xml" sizes="any">
-<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=8.4">
+<link rel="icon" href="../../brand/icon-16.png?v=8.5" type="image/png" sizes="16x16">
+<link rel="icon" href="../../brand/icon-32.png?v=8.5" type="image/png" sizes="32x32">
+<link rel="icon" href="../../icon.svg?v=8.5" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=8.5">
 <link rel="preload" href="../../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../style.css?v=8.4">
-<link rel="stylesheet" href="../../project.css?v=8.4">
-<link rel="modulepreload" href="../../js/app.js?v=8.4">
-<script type="module" src="../../js/project.js?v=8.4"></script>
+<link rel="stylesheet" href="../../style.css?v=8.5">
+<link rel="stylesheet" href="../../project.css?v=8.5">
+<link rel="modulepreload" href="../../js/app.js?v=8.5">
+<script type="module" src="../../js/project.js?v=8.5"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"Network Traffic Analysis with Wireshark","description":"Hands-on lab: Wireshark analysis of LLMNR and NetBIOS name poisoning, identifying one rogue host and two affected endpoints through NTLM and SMB traffic.","url":"https://eduardoacabanillas.github.io/projects/wireshark-analysis/","image":"https://eduardoacabanillas.github.io/projects/wireshark-analysis/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"Network Traffic Analysis with Wireshark","item":"https://eduardoacabanillas.github.io/projects/wireshark-analysis/"}]}]}</script>
 <!-- /shared:head -->
 </head>
@@ -42,6 +42,7 @@
 <svg class="defs" aria-hidden="true">
   <symbol id="ec" viewBox="11 8 42 48"><path d="M53 8H30.5A19.5 19.5 0 0 0 11 27.5V36.5A19.5 19.5 0 0 0 30.5 56H53V47H30.5A10.5 10.5 0 0 1 20 36.5H47V27.5H20A10.5 10.5 0 0 1 30.5 17H53Z" fill="currentColor"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol>
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 7h10v10" /> <path d="M7 17 17 7" /></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /></symbol>
@@ -68,7 +69,7 @@
     <button type="button" class="tool" id="sound" aria-pressed="false" aria-label="Interface sounds" data-tip="Turn sound on"><svg class="i" aria-hidden="true"><use href="#i-mute"/></svg><svg class="i" aria-hidden="true"><use href="#i-loud"/></svg></button>
     <button type="button" class="tool" id="hold" aria-pressed="false" aria-label="Pause motion" data-tip="Pause motion"><svg class="i" aria-hidden="true"><use href="#i-pause"/></svg><svg class="i" aria-hidden="true"><use href="#i-play"/></svg></button>
     <button type="button" class="btn slim quiet" id="open-term" aria-haspopup="dialog" aria-label="Open terminal" data-tip="Open terminal"><svg class="i" aria-hidden="true"><use href="#i-term"/></svg><span>Terminal</span></button>
-    <a class="btn slim main" href="../../Eduardo-Cabanillas-Resume.pdf" download aria-label="Download résumé" data-tip="Download résumé"><svg class="i" aria-hidden="true"><use href="#i-down"/></svg><span>Résumé</span></a>
+    <a class="btn slim main" href="../../resume/" aria-label="View résumé" data-tip="View résumé"><svg class="i" aria-hidden="true"><use href="#i-file"/></svg><span>Résumé</span></a>
     <button type="button" class="tool menu" id="menu" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
 </header>

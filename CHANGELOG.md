@@ -6,7 +6,14 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 8.4 (December 27, 2026)
+## 8.5 (December 27, 2026)
+
+- The résumé can be viewed on the site without downloading it. Its own page (`resume/`) shows the original pages in one big box. A Text button shows the same words as text, for phones and screen readers, and there is a button to download the PDF.
+- The résumé button in the header and the one on the first screen open that page. The one in Contact still downloads the PDF.
+- The `resume` command in the terminal opens the page and has a link to the PDF.
+- The `contact`, `github` and `linkedin` commands also work on the "Page Not Found" page.
+
+## 8.4 (December 27, 2026, `e85acf0`)
 
 - New About Me section between the first screen and the Overview, in my own words.
 - The `about` command in the terminal shows this section.

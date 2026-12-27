@@ -1,10 +1,10 @@
 /* Keeps the shared parts of the project pages the same as index.html.
 
-   node tools/pages.js          writes the shared parts into every page, plus 404.html and sitemap.xml
+   node tools/pages.js          writes the shared parts into every page and the résumé, plus 404.html and sitemap.xml
    node tools/pages.js --check  changes nothing, and fails if a page is out of date
 
    Edit the header, the footer, the contact section, the project cards and the version number in index.html, then run this.
-   Edit the text of a project in its own page. Everything between <!-- shared:... --> marks is written by this file. */
+   Edit the text of a project, or of the résumé, in its own page. Everything between <!-- shared:... --> marks is written by this file. */
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), site = "https://eduardoacabanillas.github.io/", up = "../../";
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
@@ -103,6 +103,36 @@ ${newTab}`);
   return [file, marked(html, "top", `<a class="skip" href="#main">Skip to content</a>\n<!-- Icons from Lucide (ISC license, see fonts/LICENSES.txt) -->\n${defs(html + top)}\n\n${top}`)];
 }
 
+/* The résumé is one folder down, not two */
+function resume() {
+  const file = "resume/index.html", nearer = html => html.replaceAll(up, "../"), url = site + "resume/"; let html = read(file);
+  const about = find(html, /<meta name="description" content="([^"]+)">/, "description of " + file);
+  const bar = nearer(top).replace(' aria-current="true"', "").replace('href="../resume/"', 'href="../resume/" aria-current="page"');
+  html = marked(html, "end", nearer(`  <section id="contact" class="last">
+    ${contact.replace(/\n/g, "\n  ")}
+  </section>
+</main>
+
+${foot}
+${newTab}`));
+  html = marked(html, "head", nearer(`<meta name="author" content="Eduardo Cabanillas">
+<meta name="version" content="${version}">
+${settings}
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="Eduardo Cabanillas">
+<meta property="og:title" content="Résumé | Eduardo Cabanillas">
+<meta property="og:description" content="${about}">
+<meta property="og:url" content="${url}">
+${find(home, /<meta property="og:image"[\s\S]*?<meta name="twitter:card"[^\n]*/, "sharing picture")}
+${looks}
+<link rel="stylesheet" href="${up}project.css?v=${version}">
+<link rel="modulepreload" href="${up}js/app.js?v=${version}">
+<script type="module" src="${up}js/project.js?v=${version}"></script>`));
+  html = marked(html, "top", "");
+  return [file, marked(html, "top", `<a class="skip" href="#main">Skip to content</a>\n<!-- Icons from Lucide (ISC license, see fonts/LICENSES.txt) -->\n${defs(html + bar)}\n\n${bar}`)];
+}
+
 /* A wrong address on this site. GitHub Pages shows this file for any address, so its links start at the top of the site. */
 function lost() {
   const flat = html => html.replaceAll(`="${up}`, '="/').replaceAll(`, ${up}`, ", /"), body = `<main id="main" class="lost">
@@ -139,11 +169,11 @@ ${newTab}
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${["", ...projects.map(p => p.url)].map(u => `  <url><loc>${site}${u}</loc></url>`).join("\n")}
+${["", ...projects.map(p => p.url), "resume/"].map(u => `  <url><loc>${site}${u}</loc></url>`).join("\n")}
 </urlset>
 `;
 
-const out = [...projects.map(page), ["404.html", lost()], ["sitemap.xml", sitemap]];
+const out = [...projects.map(page), resume(), ["404.html", lost()], ["sitemap.xml", sitemap]];
 const old = out.filter(([file, text]) => !fs.existsSync(path.join(root, file)) || read(file) !== text).map(([file]) => file);
 if (check) { if (old.length) { console.error("Out of date, run node tools/pages.js: " + old.join(", ")); process.exit(1); } console.log(`${out.length} files match index.html`); }
 else { for (const [file, text] of out) if (old.includes(file)) fs.writeFileSync(path.join(root, file), text); console.log(old.length ? "Updated " + old.join(", ") : "Nothing to update"); }
