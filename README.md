@@ -65,6 +65,18 @@ Some numbers appear in more than one place, and the tests check that they agree:
 
 The requirement numbers come from NIST CSF 2.0, PCI DSS v4.0.1 and the GDPR. The incident response steps follow NIST SP 800-61 Rev. 3, and the job roles are NICE Framework work roles.
 
+### The network case study
+
+Vantry Cold Storage is an invented company too. Every rating, date, price and address in it is made up, no equipment was bought or installed, and no traffic was recorded. The labels that say so have to stay.
+
+All words are in the `#network` block in `index.html`, so the page is complete without scripts. `js/network.js` draws the map and only knows where each device stands and which devices are connected:
+
+- `gear` lists the devices with their icon and name. `wide` and `narrow` place them, `narrow` for phones. `at` is the position, `zones` are the boxes and `links` are the lines.
+- A traffic scenario is a list of steps in `index.html`. `data-path` names the devices the traffic passes, and the class is its color: `ok`, `look` or `no`. Two devices next to each other in a path need a link.
+- `data-old` and `data-new` on a change or a risk are the devices to light up in each network.
+
+The tests check that every path uses existing links, that each risk stands in the square of its rating, that the months of a risk match the roadmap, that the subnets don't overlap, and that the budget adds up.
+
 ## Colors
 
 | Use | Color |

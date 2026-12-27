@@ -130,17 +130,17 @@ function check(name, ok, info = "") {
       check(`CloudTrail step ${i + 1}`, (await page.textContent("#answer")).includes(text));
     }
     for (const summary of await page.$$("details summary")) { await summary.focus(); await page.keyboard.press("Enter"); }
-    check("every detail section opens from the keyboard", await page.$$eval("details", d => d.length === 7 && d.every(x => x.open)));
+    check("every detail section opens from the keyboard", await page.$$eval("details", d => d.length === 8 && d.every(x => x.open)));
     /* The filter */
     const shown = () => page.$$eval("#projects article", a => a.filter(x => x.offsetParent).map(x => x.id).join());
-    for (const [kind, ids] of [["independent", "command-center"], ["simulated", "governance"], ["guided", "defender"], ["lab", "cloudtrail,llmnr"], ["academic", "phishing,forensics"]]) {
+    for (const [kind, ids] of [["independent", "command-center"], ["simulated", "network,governance"], ["guided", "defender"], ["lab", "cloudtrail,llmnr"], ["academic", "phishing,forensics"]]) {
       await page.click(`#kinds [data-show="${kind}"]`);
       const say = await page.textContent("#kinds-say"), n = ids.split(",").length;
       check(`the filter "${kind}" shows the right projects and says how many`, await shown() === ids && say.startsWith(n + " "), await shown() + " / " + say);
     }
     check("the filter names match the labels in the text", await page.$$eval("#projects article", a => a.every(x => x.querySelector(".tag b").textContent.toLowerCase().startsWith({ independent: "independent", simulated: "simulated case study", guided: "guided", lab: "hands-on lab", academic: "academic" }[x.dataset.kind]))));
     await page.click('#skill-panel a[href="#command-center"], .tally a[href="#command-center"]');
-    check("a link to a hidden project brings it back", await page.isVisible("#command-center") && (await shown()).split(",").length === 7);
+    check("a link to a hidden project brings it back", await page.isVisible("#command-center") && (await shown()).split(",").length === 8);
     /* The steps of each case change its picture, and only the picked one is open */
     for (const id of ["defender", "llmnr", "phishing", "forensics"]) {
       const steps = page.locator(`#${id} .beats button`), n = await steps.count(), bad = [];
@@ -176,7 +176,7 @@ function check(name, ok, info = "") {
       const answer = await type(command);
       check(`command "${command}"`, words.every(w => answer.includes(w)), words.every(w => answer.includes(w)) ? "" : answer.slice(0, 200));
     }
-    for (const [i, id] of ["command-center", "governance", "defender", "cloudtrail", "llmnr", "phishing", "forensics"].entries()) {
+    for (const [i, id] of ["command-center", "network", "governance", "defender", "cloudtrail", "llmnr", "phishing", "forensics"].entries()) {
       const answer = await type("projects " + (i + 1));
       check(`"projects ${i + 1}" answers and moves the page to it`, answer.length > 120 && await until(page, id => { const t = document.getElementById(id).getBoundingClientRect().top; return t > 0 && t < innerHeight * .4; }, id));
     }
@@ -433,7 +433,7 @@ function check(name, ok, info = "") {
     /* What is simulated is written down in README.md. On the page, each project says what kind it is, once. */
     const notes = /simulated scene|illustrat|decorative|not connected to|not a real|stands? for one|one dot per|if nothing happens|bring back earlier|notes and skills|click (here|to)|scroll to|drag to/i;
     check("no captions about the pictures and no notes about the site", !notes.test(text) && !notes.test(all.replace(/\/\*[\s\S]*?\*\//g, "")), (text.match(notes) || all.match(notes) || [""])[0]);
-    check("each project is classified once, and the synthetic data is mentioned once", (text.match(/synthetic/gi) || []).length === 1 && html.split("<article ").slice(1).filter(x => x.includes("data-kind") && x.split("</article>")[0].split('<p class="tag"><b>').length === 2).length === 7);
+    check("each project is classified once, and the synthetic data is mentioned once", (text.match(/synthetic/gi) || []).length === 1 && html.split("<article ").slice(1).filter(x => x.includes("data-kind") && x.split("</article>")[0].split('<p class="tag"><b>').length === 2).length === 8);
   }
 
   /* The governance case study: seven parts, and numbers that have to agree with each other */
@@ -454,10 +454,10 @@ function check(name, ok, info = "") {
     await tabs.nth(0).click();
     const level = n => n >= 15 ? "Critical" : n >= 10 ? "High" : n >= 5 ? "Moderate" : "Low";
     const read = () => page.evaluate(() => {
-      const box = document.querySelector(".cells-5").getBoundingClientRect(), at = (v, size) => Math.floor(v / size * 5);
-      return [...document.querySelectorAll(".cells-5 b")].map((b, i) => {
+      const box = document.querySelector("#gov-risks .cells-5").getBoundingClientRect(), at = (v, size) => Math.floor(v / size * 5);
+      return [...document.querySelectorAll("#gov-risks .cells-5 b")].map((b, i) => {
         const r = b.getBoundingClientRect(), l = at(r.x + r.width / 2 - box.x, box.width) + 1, n = 5 - at(r.y + r.height / 2 - box.y, box.height);
-        const cell = document.querySelectorAll(".cells-5 i")[(5 - n) * 5 + l - 1].className, rate = [...document.querySelectorAll("#gov-risks .beats li")[i].querySelectorAll(".rate b")].filter(x => x.offsetParent);
+        const cell = document.querySelectorAll("#gov-risks .cells-5 i")[(5 - n) * 5 + l - 1].className, rate = [...document.querySelectorAll("#gov-risks .beats li")[i].querySelectorAll(".rate b")].filter(x => x.offsetParent);
         return { score: l * n, cell, shown: rate.map(x => x.textContent).join() };
       });
     });
@@ -473,10 +473,10 @@ function check(name, ok, info = "") {
     check("a click on the matrix opens the risk", await page.$eval("#gov-risks .beats li:nth-child(5)", li => li.classList.contains("on") && li.querySelector("button").getAttribute("aria-expanded") === "true"));
     const plan = await page.evaluate(() => {
       const nums = e => (e.textContent.split(",  months")[0].match(/\d+/g) || []).map(Number), q = s => [...document.querySelectorAll(s)];
-      const staff = q(".staff").map(nums), hours = t => { const [n, u] = t.trim().split(" "); return n * { min: 1 / 60, h: 1, days: 24 }[u]; };
+      const staff = q("#governance .staff").map(nums), hours = t => { const [n, u] = t.trim().split(" "); return n * { min: 1 / 60, h: 1, days: 24 }[u]; };
       return {
-        controls: q(".map tbody tr").map(r => nums(r.children[1])).flat(), road: q(".road p").map(p => (p.firstChild.textContent.match(/\d+/g) || []).map(Number)).flat(), hire: staff.reduce((s, [a, b]) => s + b - a, 0),
-        aims: q(".aims").every(a => { const [, x, y, z] = a.textContent.match(/RPO (.+), RTO (.+), MTD (.+)/); return hours(x) <= hours(y) && hours(y) < hours(z); }),
+        controls: q("#governance .map tbody tr").map(r => nums(r.children[1])).flat(), road: q("#governance .road p").map(p => (p.firstChild.textContent.match(/\d+/g) || []).map(Number)).flat(), hire: staff.reduce((s, [a, b]) => s + b - a, 0),
+        aims: q("#governance .aims").every(a => { const [, x, y, z] = a.textContent.match(/RPO (.+), RTO (.+), MTD (.+)/); return hours(x) <= hours(y) && hours(y) < hours(z); }),
         links: q("#governance .refs a").every(a => a.target === "_blank" && a.rel === "noopener" && a.protocol === "https:"), refs: q("#governance .refs a").length
       };
     });
@@ -501,7 +501,155 @@ function check(name, ok, info = "") {
     await plain.close();
   }
 
-  const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), first, menu, projects, terminal, skills, phone, motion, scenes, sound, facts, governance, access };
+  /* The network case study: the map, the panel beside it, and numbers that have to agree with each other */
+  async function network() {
+    const page = await open({ reducedMotion: "reduce" }), level = n => n >= 15 ? "Critical" : n >= 10 ? "High" : n >= 5 ? "Moderate" : "Low";
+    await jump(page, "#console"); await page.waitForSelector("#console.ready");
+    const net = (sel, n = 0) => page.locator("#network " + sel).nth(n), devices = () => page.$$eval("#net-map .node:not(.gone)", g => g.map(x => x.dataset.id)), old = () => net("#net-when button").click(), fresh = () => net("#net-when button", 1).click();
+    const all = await page.$eval("#network", a => a.textContent);
+    check("the network project is labeled as a simulated case study of a fictional company", /^Simulated case study/.test(await page.textContent("#network .tag")) && /fictional frozen food/.test(all) && all.includes("Conceptual simulation, not real traffic.") && /Hypothetical assessment/.test(await page.textContent("#net-risks")) && /Hypothetical/.test(await page.textContent("#net-road .say")) && /No money was spent/.test(await page.textContent("#net-cost .say")));
+    check("the network project names no school, course or employer", !/WGU|Western Governors|\bcourse|\bgrade|assessment task|university|Amazon/i.test(all));
+
+    /* Every device in both networks opens its own details */
+    for (const [name, go, count] of [["modernized", fresh, 25], ["legacy", old, 15]]) {
+      await go(); await page.waitForTimeout(80);
+      const list = await devices(), wrong = [];
+      for (const id of list) {
+        await page.locator(`.node[data-id=${id}]`).click();
+        const seen = await page.evaluate(() => ({ unit: document.querySelector("#net-parts .unit:not([hidden])").dataset.id, facts: [...document.querySelectorAll("#net-parts .unit:not([hidden]) dd")].filter(x => x.offsetParent).length, lit: [...document.querySelectorAll(".node.lit")].map(x => x.dataset.id).join(), pick: document.querySelector(".pick select").value }));
+        if (!seen.unit.split(" ").includes(id) || seen.facts !== (name === "legacy" ? 2 : 4) || seen.lit !== id || seen.pick !== id) wrong.push(id + JSON.stringify(seen));
+      }
+      check(`each of the ${count} devices in the ${name} network opens its details`, list.length === count && !wrong.length, list.length + " " + wrong.slice(0, 3).join(" "));
+    }
+    await fresh(); await net(".pick select").selectOption("db");
+    check("the component list picks a device on the map", await page.$eval(".node[data-id=db]", g => g.classList.contains("lit")) && /TCP 5432/.test(await net("#net-parts .unit:not([hidden])").textContent()));
+
+    /* Fourteen scenarios. With reduced motion the whole path is there at once. */
+    const flows = page.locator("#net-flows button"), names = await flows.allTextContents(), bad = [];
+    for (const [i, go] of [fresh, old].entries()) {
+      await go();
+      for (let n = 0; n < names.length; n++) {
+        await flows.nth(n).click(); await page.waitForTimeout(120);
+        const got = await page.evaluate(cls => {
+          const part = [...document.querySelectorAll(".flow-case")].find(x => !x.hidden).querySelector(cls), steps = [...part.querySelectorAll("li")], paths = [...document.querySelectorAll(".trail > path")];
+          return { said: document.getElementById("net-say").textContent === part.querySelector(".outcome").textContent, lit: steps.every(x => x.classList.contains("on")), same: steps.map(x => x.classList[0]).join() === paths.map(x => x.classList[0]).join(), stops: document.querySelectorAll(".trail .stop").length === steps.filter(x => x.classList[0] === "no").length, long: paths.every(x => x.getTotalLength() > 40) };
+        }, i ? ".was" : ".then");
+        if (!Object.values(got).every(Boolean)) bad.push(names[n] + (i ? " legacy " : " ") + JSON.stringify(got));
+      }
+    }
+    check("seven traffic scenarios play in both networks", names.join() === "Employee access,Remote access,Customer order,Database access,VLAN crossing,Suspicious traffic,Failover" && !bad.length, bad.join(" | "));
+    await fresh(); await flows.nth(3).click(); await page.waitForTimeout(120);
+    check("allowed traffic is green, inspected traffic amber and blocked traffic red", await page.evaluate(() => { const c = s => getComputedStyle(document.querySelector(s)).stroke; return c(".trail path.ok") === "rgb(74, 222, 128)" && c(".trail path.no") === "rgb(248, 113, 113)" && getComputedStyle(document.querySelector(".net-key .look"), "::before").backgroundColor === "rgb(251, 191, 36)"; }));
+
+    /* Changes */
+    await page.locator("#net-side .views button").nth(0).click();
+    check("the changes show six improvements, and six weaknesses in the legacy network", await page.locator(".swap .then:visible").count() === 6 && await page.locator(".swap .was:visible").count() === 0 && (await old(), await page.waitForTimeout(80), await page.locator(".swap .was:visible").count() === 6 && await page.locator(".swap .then:visible").count() === 0));
+    const lit = () => page.$$eval(".node.lit", g => g.map(x => x.dataset.id).sort().join());
+    const agree = async (sel, i, key) => await lit() === (await net(sel, i).getAttribute(key)).split(" ").sort().join();
+    const marks = [];
+    for (let i = 0; i < 6; i++) { await net(".swap button", i).click(); marks.push(await agree(".swap li", i, "data-old")); }
+    check("each change lights up its devices", marks.every(Boolean), marks.join());
+
+    /* Risks */
+    await page.locator("#net-side .views button").nth(3).click();
+    const read = () => page.evaluate(() => {
+      const box = document.querySelector(".heat .cells-5").getBoundingClientRect(), cells = document.querySelectorAll(".heat .cells-5 i");
+      return [...document.querySelectorAll(".heat b")].map((b, i) => {
+        const q = b.getBoundingClientRect(), l = Math.floor((q.x + q.width / 2 - box.x) / box.width * 5) + 1, n = 5 - Math.floor((q.y + q.height / 2 - box.y) / box.height * 5);
+        return { l, n, cell: cells[(5 - n) * 5 + l - 1].className, shown: [...document.querySelectorAll("#net-risks .beats li")[i].querySelectorAll(".rate b")].filter(x => x.offsetParent).map(x => x.textContent).join(), facts: document.querySelectorAll("#net-risks .finding")[i].textContent };
+      });
+    });
+    const fine = (L, word) => L.length === 10 && L.every(x => x.shown === `${level(x.l * x.n)} ${x.l * x.n}` && x.cell === { Critical: "crit", High: "high", Moderate: "mod", Low: "low" }[level(x.l * x.n)] && x.facts.includes(`${word}Likelihood ${x.l}, severity ${x.n}. ${x.shown}`));
+    const now = await read(); await fresh(); await page.waitForTimeout(80); const then = await read();
+    check("each network risk stands in the square of its rating", fine(now, "Today"), JSON.stringify(now.map(x => [x.l, x.n, x.shown])));
+    check("the plan lowers every rating, and none stays high", fine(then, "After the fix") && then.every((x, i) => x.l * x.n < now[i].l * now[i].n && x.l * x.n < 10), JSON.stringify(then.map(x => [x.l, x.n, x.shown])));
+    check("the risks are in order of their rating", now.every((x, i) => !i || x.l * x.n <= now[i - 1].l * now[i - 1].n));
+    await old(); const filter = [];
+    for (let i = 0; i < 4; i++) { await page.locator("#net-levels button").nth(i).click(); filter.push((await page.locator("#net-risks .beats li:visible .rate b:visible").allTextContents()).map(t => t.split(" ")[0])); }
+    check("the filter shows one rating at a time", filter[0].length === 10 && ["Critical", "High", "Moderate"].every((w, i) => filter[i + 1].length === now.filter(x => level(x.l * x.n) === w).length && filter[i + 1].every(x => x === w)) && await page.locator("#net-levels button").nth(4).isDisabled(), JSON.stringify(filter));
+    await page.locator("#net-levels button").nth(0).click();
+    const found = [];
+    for (let i = 0; i < 10; i++) { await net("#net-risks .beats h5 button", i).click(); found.push(await agree("#net-risks .beats li", i, "data-old") && await net("#net-risks .finding", i).isVisible()); }
+    check("each risk lights up its devices on the map", found.every(Boolean), found.join());
+    await page.locator(".heat b").nth(3).click();
+    check("a number on the heatmap opens its risk", await net("#net-risks .beats li", 3).evaluate(li => li.classList.contains("on") && li.querySelector("button").getAttribute("aria-expanded") === "true"));
+
+    /* Zoom, move and reset */
+    const scale = () => page.$eval(".world", g => { const m = new DOMMatrix(getComputedStyle(g).transform); return [m.a, m.e, m.f].map(v => +v.toFixed(2)); }), tool = name => page.locator(`[data-do=${name}]`);
+    check("the map starts at full size with nothing to reset", (await scale()).join() === "1,0,0" && await tool("out").isDisabled() && await tool("reset").isDisabled());
+    await tool("in").click(); await tool("in").click(); await page.waitForTimeout(100);
+    const near = await scale(); check("the zoom button makes the map bigger", near[0] > 2.2, near.join());
+    const box = await page.locator("#net-map").boundingBox(); await page.mouse.move(box.x + 300, box.y + 300); await page.mouse.down(); await page.mouse.move(box.x + 380, box.y + 350, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(100);
+    const moved = await scale(); check("the zoomed map can be dragged", moved[1] > near[1] + 40 && moved[2] > near[2] + 20 && await page.$eval("#net-risks", p => p.classList.contains("on")), near.join() + " " + moved.join());
+    await tool("reset").click(); await page.waitForTimeout(100); check("reset brings the whole map back", (await scale()).join() === "1,0,0");
+    await page.mouse.move(box.x + 300, box.y + 300); const top = await page.evaluate(() => scrollY); await page.mouse.wheel(0, 60); await page.waitForTimeout(300);
+    check("the mouse wheel scrolls the page and leaves the map alone", (await scale())[0] === 1 && await page.evaluate(() => scrollY) > top);
+    /* Keyboard */
+    await fresh(); await page.locator(".node[data-id=fw1]").focus(); await page.keyboard.press("ArrowRight"); const right = await page.evaluate(() => document.activeElement.dataset.id);
+    await page.keyboard.press("ArrowDown"); const down = await page.evaluate(() => document.activeElement.dataset.id); await page.keyboard.press("Enter");
+    check("the arrow keys move between devices and Enter opens one", right === "fw2" && down === "core2" && /Core switch pair/.test(await net("#net-parts .unit:not([hidden]) h5").textContent()) && await page.locator("#net-map [tabindex='0']").count() === 1, right + " " + down);
+    /* Full screen */
+    await tool("expand").click(); const wide = await page.evaluate(() => { const d = document.querySelector(".net-full"), c = document.getElementById("console").getBoundingClientRect(); return d.open && d.contains(document.getElementById("console")) && c.width === innerWidth && Math.round(c.height) === innerHeight; });
+    await page.keyboard.press("Control+Backquote"); await page.waitForTimeout(150); const quiet = await page.locator(".drawer:visible, #drawer:visible").count() === 0;
+    await page.locator(".node[data-id=siem]").click(); const inside = /TCP 6514/.test(await net("", 0).count() ? await page.textContent("#net-parts .unit:not([hidden])") : "");
+    await page.keyboard.press("Escape"); await page.waitForTimeout(80);
+    check("the map opens in full screen, works there, and Escape brings it back", wide && quiet && inside && await page.evaluate(() => !document.querySelector(".net-full").open && document.querySelector("#network > #console") && document.activeElement.dataset.do === "expand"));
+
+    /* The numbers behind it */
+    const facts = await page.evaluate(() => {
+      const q = s => [...document.querySelectorAll("#network " + s)], num = t => +t.replace(/\D/g, "");
+      const range = t => { const [ip, bits] = t.split("/"), start = ip.split(".").reduce((n, x) => n * 256 + +x, 0), size = 2 ** (32 - bits); return [start, size]; };
+      const nets = q("#net-plan .map:not(.rules) tbody tr").map(r => ({ vlan: r.cells[0].textContent, at: range(r.cells[2].textContent), hosts: +r.cells[3].textContent }));
+      const cost = q(".costs dd b").map(b => num(b.textContent)), months = q(".road li").map(li => li.textContent.match(/onths (\d+) to (\d+)/).slice(1).map(Number)), covers = q(".road li p:first-of-type").map(p => ((p.firstChild.nodeType === 3 ? p.firstChild.data : "").match(/\d+/g) || []).map(Number));
+      return {
+        nets: nets.length === 11 && nets.every(n => n.at[0] % n.at[1] === 0 && n.hosts === n.at[1] - 2) && nets.every((a, i) => nets.every((b, j) => i === j || a.at[0] + a.at[1] <= b.at[0] || b.at[0] + b.at[1] <= a.at[0])),
+        drawn: [...document.querySelectorAll(".net-fresh .zone-name")].flatMap(t => t.textContent.match(/\d+/g)).sort().join() === nets.map(n => n.vlan).sort().join(),
+        rules: q(".rules tbody tr").length === 13 && /Deny/.test(q(".rules tbody tr").at(-1).textContent), cost: cost.slice(0, 4).reduce((a, b) => a + b) + cost[4] === num(q(".sum b")[0].textContent) && cost[4] === cost.slice(0, 4).reduce((a, b) => a + b) / 10, bars: q(".costs i").every((e, i) => Math.abs(e.offsetWidth / q(".costs i")[0].offsetWidth - cost[i] / cost[0]) < .01 || !e.offsetWidth),
+        plan: q("#net-risks .finding").every((f, i) => { const mine = months.filter((_, n) => covers[n].includes(i + 1)); return mine.length && f.textContent.includes(`Months ${Math.min(...mine.map(m => m[0]))} to ${Math.max(...mine.map(m => m[1]))}`); }),
+        phases: months.length === 8 && months.at(-1)[1] === 15, decisions: q(".decide tbody tr").length === 12, links: q(".refs a").length === 8 && q(".refs a").every(a => a.target === "_blank" && a.rel === "noopener" && a.protocol === "https:")
+      };
+    });
+    check("addresses, rules, budget, roadmap and references agree", Object.values(facts).every(Boolean), JSON.stringify(facts));
+
+    /* Fit: nothing runs off, and every name stays inside its device */
+    for (const width of [320, 390, 600, 768, 1001, 1366, 1920]) {
+      await page.setViewportSize({ width, height: 900 }); await page.waitForTimeout(120); const out = [];
+      for (const go of [fresh, old]) { await go(); await page.waitForTimeout(60); for (let i = 0; i < 4; i++) { await page.locator("#net-side .views").first().locator("button").nth(i).click(); out.push(...await page.evaluate(() => {
+        const wide = [...document.querySelectorAll("#console *")].filter(e => !e.closest("svg, .hide, .flows, .which span") && e.getBoundingClientRect().width > 1 && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1)).map(e => "wide " + e.tagName + "." + e.className);
+        const over = [...document.querySelectorAll(".node:not(.gone)")].filter(g => { const r = g.querySelector("rect").getBoundingClientRect(), t = g.lastChild.getBoundingClientRect(); return t.left < r.left || t.right > r.right || t.bottom > r.bottom; }).map(g => "name " + g.dataset.id);
+        return [...wide, ...over];
+      })); } }
+      for (let i = 0; i < 4; i++) { await page.locator("#net-folder > .views button").nth(i).click(); out.push(...await page.evaluate(() => [...document.querySelectorAll("#net-folder .panel:not([hidden]) *, #network .gist *")].filter(e => !e.closest(".hide, thead") && e.getBoundingClientRect().width > 1 && (e.getBoundingClientRect().right > innerWidth + 1 || e.getBoundingClientRect().left < -1 || e.matches("h4, h5, p, td, th, dd") && e.scrollWidth > e.clientWidth + 1)).map(e => e.tagName + " " + e.textContent.slice(0, 20)))); }
+      check(`the network project fits at ${width}px`, !out.length, [...new Set(out)].slice(0, 6).join(" | "));
+    }
+    await page.close();
+  }
+  async function network2() {
+    /* With motion: the traffic moves, and the first scenario starts by itself */
+    const page = await open(); await jump(page, "#console"); await page.waitForSelector("#console.ready");
+    check("the first scenario plays when the map comes into view, next to the changes", await until(page, () => document.querySelector(".pulse.on")) && await page.isVisible("#net-changes") && await page.locator("#net-flows [aria-pressed=true]").textContent() === "Employee access");
+    await page.locator("#net-flows button").nth(4).click(); await page.waitForTimeout(700);
+    const a = await page.getAttribute(".pulse", "cx") + await page.getAttribute(".pulse", "cy"); await page.waitForTimeout(250);
+    check("the traffic moves along its path", a !== await page.getAttribute(".pulse", "cx") + await page.getAttribute(".pulse", "cy"));
+    const pause = await page.locator("#hold").boundingBox(), press = () => page.mouse.click(pause.x + pause.width / 2, pause.y + pause.height / 2);
+    await press(); await page.waitForTimeout(100); const b = await page.getAttribute(".pulse", "cx"); await page.waitForTimeout(300);
+    check("the pause button stops it", await page.getAttribute("#hold", "aria-pressed") === "true" && b === await page.getAttribute(".pulse", "cx")); await press();
+    check("a blocked path ends with a stop mark before the firewall lets it through", await until(page, () => document.querySelectorAll(".trail .stop").length === 1 && document.getElementById("net-say").textContent === "Blocked at the firewall and logged.", null, 12000) && await page.textContent("#console > [role=status]") === "Blocked at the firewall and logged.");
+    await page.close();
+    const phone = await open({ ...devices["iPhone 13"], defaultBrowserType: undefined }); await jump(phone, "#console"); await phone.waitForSelector("#console.ready");
+    await phone.locator(".node[data-id=waf]").tap(); await phone.locator("#net-more").tap(); await phone.waitForTimeout(700);
+    check("on a phone a tap on a device leads to its details", await phone.evaluate(() => { const r = document.querySelector("#net-parts .unit:not([hidden])").getBoundingClientRect(); return document.querySelector("#net-parts .unit:not([hidden])").dataset.id === "waf" && r.top > 0 && r.top < innerHeight; }));
+    await phone.locator("#net-side .views button").nth(3).tap(); await phone.locator("#net-risks .beats h5 button").nth(1).tap(); await phone.locator("#net-risks .on .to-map").tap(); await phone.waitForTimeout(800);
+    check("and a risk leads back to the map", await phone.evaluate(() => { const r = document.querySelector(".node.lit").getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }));
+    await phone.locator("[data-do=expand]").tap(); await phone.waitForTimeout(700);
+    check("the full-screen map fills the width of a phone", await phone.evaluate(() => { const r = document.querySelector(".node[data-id=internet] rect").getBoundingClientRect(); return r.width > innerWidth * .85; }));
+    await phone.close();
+    const plain = await open({ javaScriptEnabled: false });
+    check("without scripts every word of the network project can be read", await plain.locator("#network .unit:visible").count() === 23 && await plain.locator("#network .flow-case li:visible").count() === 36 && await plain.locator("#network .finding:visible").count() === 10 && await plain.locator("#net-folder .panel:visible").count() === 4 && await plain.locator("#network button:visible").count() === 0, [await plain.locator("#network .flow-case li").count(), await plain.locator("#network button:visible").count()].join());
+    await plain.close();
+  }
+
+  const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), first, menu, projects, terminal, skills, phone, motion, scenes, sound, facts, governance, network, network2, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

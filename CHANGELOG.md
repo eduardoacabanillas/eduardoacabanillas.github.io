@@ -6,7 +6,14 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 7.3 (December 27, 2026)
+## 7.4 (December 27, 2026)
+
+- New project: Enterprise Secure Network Architecture & Modernization, a simulated case study of an invented frozen food company. Its center is an interactive network map with zoom, pan, reset, a full-screen view and a switch between the legacy and the modernized network.
+- Seven traffic scenarios play on the map, in both networks. Green is allowed, amber is inspected or suspicious, red is blocked.
+- The panel next to the map explains the six main changes, all 23 components, each scenario and ten risks with a heatmap and a filter. A risk lights up its devices on the map.
+- Below the map: twelve engineering decisions, the address plan with firewall rules, a 15-month roadmap and an estimated budget.
+
+## 7.3 (December 27, 2026, `833a498`)
 
 - New project: Enterprise Cybersecurity Governance & Risk Management, a simulated case study of an invented ferry company. It has seven parts: a risk matrix that shows the ratings today and after the plan, the governance structure with staffing, a map of controls to NIST CSF 2.0, PCI DSS and GDPR, the incident response lifecycle, the continuity workflow with recovery targets, a 12-month roadmap, and a report to the board.
 - Every part says that its figures are hypothetical.

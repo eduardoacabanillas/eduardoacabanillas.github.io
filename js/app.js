@@ -196,8 +196,11 @@ const cases = load("cases").then(m => {
   return reveal;
 });
 
-/* ---------- The governance case study: one part at a time ---------- */
-load("governance").then(m => m.folder($("folder")));
+/* ---------- The two case studies: one part at a time ---------- */
+load("governance").then(m => { m.folder($("net-folder")); m.folder($("folder")); });
+
+/* ---------- The network map ---------- */
+near($("console"), async () => (await load("network")).createNetwork($("console"), { animate, still, near }), "900px");
 
 /* ---------- One square for each of the 183 tests ---------- */
 $("cells").append(...Array.from({ length: 183 }, (_, i) => { const e = document.createElement("i"); e.style.animationDelay = (i * 7 + i * 37 % 90) + "ms"; return e; }));
@@ -285,7 +288,7 @@ function hush() { drawer.hidden = true; root.classList.remove("termed"); play("c
 $("open-term").setAttribute("aria-keyshortcuts", "Control+`");
 $("open-term").onclick = () => drawer && !drawer.hidden ? hush() : talk();
 addEventListener("keydown", e => {
-  if (e.ctrlKey && (e.key === "`" || e.code === "Backquote")) { e.preventDefault(); drawer && !drawer.hidden ? hush() : talk(); }
+  if (e.ctrlKey && (e.key === "`" || e.code === "Backquote") && !document.querySelector("dialog[open]")) { e.preventDefault(); drawer && !drawer.hidden ? hush() : talk(); }
   else if (e.key === "Escape" && nav.classList.contains("open")) { unfold(false); menu.focus(); }
 });
 
