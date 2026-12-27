@@ -6,7 +6,11 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 8.8 (December 27, 2026)
+## 8.9 (December 27, 2026)
+
+- Command Center page: "Elapsed time" instead of "Age" for problem chutes.
+
+## 8.8 (December 27, 2026, `ea99f6e`)
 
 - New resume: the PDF, the two pages on the resume page and the hidden words. It adds volunteer experience and a link to the portfolio.
 - The links on the resume are in their new places, and never overlap on phones.
