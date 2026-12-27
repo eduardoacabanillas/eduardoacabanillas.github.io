@@ -67,7 +67,7 @@ const commands = {
   ]) },
   certs: { about: "Certifications and verification", go: "#certifications", run: () => $$(".certs li").map(li => { const a = $("a", li), name = say($("h3", li)); return row(name, a ? Object.assign(outside(a, "Verify"), { ariaLabel: "Verify " + name }) : say($("p", li))); }) },
   resume: { about: "Download résumé (PDF)", run: () => { const a = $("a[download]", document); a.click(); return [make("p", "", "Downloading ", Object.assign(link(a.href, a.pathname.split("/").pop()), { download: "" }))]; } },
-  contact: { about: "Email and profiles", go: "#contact", run: () => { const m = $(".mail"); return [row("Email", link(whole(m), say(m))), ...$$("#contact .actions a[target]").map(a => row(say(a), outside(a, short(a))))]; } },
+  contact: { about: "Email and profiles", go: "#contact", run: () => { const m = $(".mail"); const rows = [row("Email", link(whole(m), say(m))), ...$$("#contact .actions a[target]").map(a => row(say(a), outside(a, short(a))))]; rows.forEach(r => r.classList.add("near")); return rows; } },
   github: { about: "Open GitHub", run: () => visit("GitHub") },
   linkedin: { about: "Open LinkedIn", run: () => visit("LinkedIn") },
   clear: { about: "Clear screen", run: t => { t.clear(); return []; } }
@@ -94,7 +94,7 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
   out.setAttribute("role", "log"); out.setAttribute("aria-label", "Terminal output"); out.tabIndex = 0;
   for (const [k, v] of Object.entries({ type: "text", "aria-label": "Type a command", autocomplete: "off", autocapitalize: "none", spellcheck: "false", enterkeyhint: "go", maxlength: "60" })) input.setAttribute(k, v);
   caret.setAttribute("aria-hidden", "true"); ghost.setAttribute("aria-hidden", "true");
-  const who = () => { const s = make("span", "who", make("i", "", "visitor@portfolio"), ":", make("b", "", "~"), "$"); s.setAttribute("aria-hidden", "true"); return s; };
+  const who = () => { const s = make("span", "who", make("i", "", "visitor@portfolio", make("s", "", ":")), make("b", "", "~"), "$"); s.setAttribute("aria-hidden", "true"); return s; };
   const line = make("div", "line", who(), make("span", "entry", input, ghost, caret));
   tips.setAttribute("role", "group"); tips.setAttribute("aria-label", "Suggested commands");
   const el = make("div", "term", out, line, tips);
@@ -131,7 +131,7 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
         }
         out.append(answer);
       }
-      out.scrollTop = echo.offsetTop - out.offsetTop - 4;
+      out.scrollTop = echo.offsetTop - 20; /* clear of the soft edge */
       show();
     }
   };
@@ -146,7 +146,8 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
   function show() {
     const v = input.value, first = v && options()[0], end = input.selectionStart === v.length;
     ghost.textContent = first && end ? first.slice(v.length) : "";
-    ghost.style.left = v.length + "ch"; caret.style.left = input.selectionStart + "ch";
+    /* A long command scrolls inside the field, and these two scroll with it */
+    for (const [e, at] of [[ghost, v.length], [caret, input.selectionStart]]) e.style.left = `calc(${at}ch - ${input.scrollLeft}px)`;
   }
   input.addEventListener("keydown", e => {
     if (e.isComposing) return;
@@ -169,7 +170,7 @@ export function createTerminal({ move, close, first, play = () => {} } = {}) {
     else if (e.key.length === 1) play("key");
     requestAnimationFrame(show);
   });
-  for (const type of ["input", "keyup", "click", "focus"]) input.addEventListener(type, show);
+  for (const type of ["input", "keyup", "click", "focus", "scroll"]) input.addEventListener(type, show);
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-run]");
     if (b) { term.run(b.dataset.run); if (matchMedia("(hover:hover)").matches) input.focus({ preventScroll: true }); }

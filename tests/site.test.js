@@ -139,12 +139,12 @@ function check(name, ok, info = "") {
     check("outside links open in a new tab and say so", !out.length, out.join());
     const verify = await page.$$eval(".certs a", a => a.map(x => x.href));
     check("seven different Verify links", verify.length === 7 && new Set(verify).size === 7 && verify.every(v => /^https:\/\/cp\.certmetrics\.com\/comptia\/en\/public\/verify\/credential\//i.test(v)));
-    const say = await page.evaluate(() => ({ certs: document.querySelectorAll(".certs li").length, proof: document.querySelector(".proof").textContent, tally: [...document.querySelectorAll(".tally b")].map(b => b.textContent).join() }));
+    const say = await page.evaluate(() => ({ certs: document.querySelectorAll(".certs li").length, proof: document.querySelector(".proof").textContent, tally: [...document.querySelectorAll(".feats b")].map(b => b.textContent).join() }));
     const count = await open({ to: at("command-center"), reducedMotion: "reduce" }); await count.waitForSelector("#cells i");
     const tests = await count.evaluate(() => [document.querySelectorAll("#cells i").length, document.querySelector(".tests b").textContent, ...[...document.querySelectorAll(".access li")].map(l => l.querySelectorAll(".dots i").length === +l.querySelector("b").textContent)].join());
     await count.context().close();
     const inside = (id, words) => fs.readFileSync(path.join(root, at(id), "index.html"), "utf8").includes(words);
-    check("the numbers match on the homepage and the project pages", tests === "183,183,true,true,true" && say.certs === 9 && /9 certifications/.test(say.proof) && say.tally === "183,4,032,10,9,100+" && inside("cloudtrail", "4,032 CloudTrail events") && inside("forensics", "10 pieces of potential forensic evidence"), tests + " " + JSON.stringify(say));
+    check("the numbers match on the homepage and the project pages", tests === "183,183,true,true,true" && say.certs === 9 && /9 certifications/.test(say.proof) && say.tally === "183,9,4,032,100+" && inside("cloudtrail", "4,032 CloudTrail events") && inside("forensics", "10 pieces of potential forensic evidence"), tests + " " + JSON.stringify(say));
     const art = await page.$$eval(".certs img, .wgu img", i => i.map(x => x.getAttribute("src")));
     check("each badge has its own file, stored with the site", new Set(art).size === 10 && art.every(a => /^badges\/[a-z0-9-]+\.(webp|svg)$/.test(a)));
     check("only the seven CompTIA badges link to a record", await page.$$eval(".certs li", l => l.map(x => !!x.querySelector("a")).join()) === "true,true,true,true,true,true,true,false,false");
@@ -308,10 +308,15 @@ function check(name, ok, info = "") {
     await page.click('#nav a[href="#contact"]'); check("Contact is on the project page itself", await until(page, () => { const t = document.querySelector("#contact h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .8; }));
     await page.click('#nav a:nth-child(4)'); await page.waitForURL(url + "#experience");
     check("a menu link on a project page leads to that part of the homepage", await until(page, () => { const t = document.querySelector("#experience h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .5; }));
+    for (const [n, id] of [[2, "projects"], [3, "skills"], [5, "certifications"]]) {
+      await page.goto(url + at("cloudtrail")); await page.click(`#nav a:nth-child(${n})`); await page.waitForURL(url + "#" + id); await page.waitForSelector("#skillbox.ready", { state: "attached" }); await page.waitForTimeout(1200);
+      const [off, top] = await page.evaluate(id => { const e = document.getElementById(id), was = e.getBoundingClientRect().top; e.scrollIntoView({ behavior: "instant" }); return [Math.abs(was - e.getBoundingClientRect().top), e.querySelector("h2").getBoundingClientRect().top]; }, id);
+      check(`the menu link to ${id} stops at its heading, also while the page is still loading`, off < 3 && top > 60, [off, top].join());
+    }
     /* The project links on the homepage */
-    const links = await page.$$eval('.tally a, #skill-list p a, #education a, #overview a, .intro a', a => a.map(x => x.getAttribute("href"))), known = pages.map(p => at(p[0]));
+    const links = await page.$$eval('#overview a, #skill-list p a, #education a, .intro a', a => a.map(x => x.getAttribute("href"))), known = pages.map(p => at(p[0]));
     check("the overview, the skills list and the capstone link lead to project pages", links.filter(l => l.startsWith("projects/")).every(l => known.includes(l)) && ["command-center", "defender", "cloudtrail", "llmnr", "phishing", "forensics"].every(id => links.includes(at(id))) && await page.$$eval('#education a[href="projects/phishing-incident-response/"]', a => a.length) === 1 && !links.some(l => l.startsWith("#") && pages.some(p => "#" + p[0] === l)), links.join());
-    await page.click('.tally a[href="projects/aws-cloudtrail/"]'); await page.waitForURL(url + at("cloudtrail")); check("a count in the overview opens its project", true);
+    await page.click('.feats a[href="projects/aws-cloudtrail/"]'); await page.waitForURL(url + at("cloudtrail")); check("a card in the overview opens its project", true);
     /* The list of parts on the long pages */
     for (const id of ["command-center", "network", "governance"]) {
       await page.goto(url + at(id)); await page.waitForTimeout(500); const wrong = [];
@@ -390,6 +395,62 @@ function check(name, ok, info = "") {
     const [cv] = await Promise.all([page.waitForEvent("download"), type("resume")]); check('"resume" downloads the résumé from a project page', cv.suggestedFilename() === "Eduardo-Cabanillas-Resume.pdf");
     await type("contact"); check('"contact" scrolls to the contact section of the same page', await until(page, () => document.querySelector("#contact h2").getBoundingClientRect().top < innerHeight));
     await page.context().close();
+  }
+
+  /* The four cards in the overview, and the space between the parts of the terminal */
+  async function overview() {
+    const page = await open();
+    const cards = await page.$$eval(".feats a", all => all.map(a => [a.querySelector("b").textContent, a.querySelector("span").textContent, a.querySelector("small").textContent, a.getAttribute("href"), !!a.querySelector("svg path")].join(" | ")));
+    const wanted = ["183 | passing automated tests | Sortation Operations Command Center | projects/sortation-command-center/ | true", "9 | professional certifications | CompTIA, LPI and PeopleCert | #certifications | true", "4,032 | CloudTrail events analyzed | AWS security investigation | projects/aws-cloudtrail/ | true", "100+ | aircraft departures supported | Amazon Air operations | #experience | true"];
+    check("the overview has the four cards", cards.join() === wanted.join(), cards.join(" / "));
+    check("the grid of squares and the forensics count are gone from the overview", await page.evaluate(() => !document.querySelector("#overview canvas, .tally") && !/evidence|forensic/i.test(document.querySelector(".feats").textContent)) && !fs.existsSync(path.join(root, "js/marks.js")));
+    check("the forensics page still has its ten pieces of evidence", fs.readFileSync(path.join(root, at("forensics"), "index.html"), "utf8").includes("Documented 10 pieces of potential forensic evidence"));
+    /* Pointing at a card */
+    await page.waitForSelector("#term-here .answer"); await jump(page, ".split");
+    const look = () => page.$eval(".feats li:nth-child(3) a", a => [getComputedStyle(a).borderTopColor, getComputedStyle(a.querySelector(".scan")).transform, getComputedStyle(a.querySelector("small"), "::before").transform].join());
+    const rest = await look(); await page.hover(".feats li:nth-child(3) a"); await page.waitForTimeout(900); const lit = await look();
+    check("a card lights up under the pointer", rest !== lit && lit.includes("rgb(59, 111, 196)"), lit);
+    /* Every card with a click, and with the keyboard */
+    for (const [i, id] of [[2, "certifications"], [4, "experience"]]) {
+      await page.click(`.feats li:nth-child(${i}) a`);
+      check(`card ${i} goes to ${id}`, await until(page, id => { const t = document.querySelector(`#${id} h2`).getBoundingClientRect().top; return location.hash === "#" + id && t > 0 && t < innerHeight * .75; }, id));
+    }
+    for (const [i, id] of [[1, "command-center"], [3, "cloudtrail"]]) {
+      await page.goto(url); await page.focus(`.feats li:nth-child(${i}) a`); await page.keyboard.press("Enter"); await page.waitForURL(url + at(id));
+      await page.goBack(); check(`card ${i} opens its project with the Enter key, and the back button returns`, page.url() === url, page.url());
+    }
+    await page.context().close();
+    /* The layout at each size: cards next to the terminal, above it, or in one column */
+    const place = () => {
+      const box = s => document.querySelector(s).getBoundingClientRect(), a = [...document.querySelectorAll(".feats a")].map(x => x.getBoundingClientRect()), t = box("#term-here"), g = box("#gallery"), out = box("#term-here .out"), line = box("#term-here .line"), tips = box("#term-here .tips");
+      const o = document.querySelector("#term-here .out"), last = o.querySelector(".answer").lastElementChild.getBoundingClientRect(), near = (x, y) => Math.abs(x - y) < 1.5;
+      const words = [...document.querySelectorAll(".feats a")].every(c => { const r = c.getBoundingClientRect(), n = c.querySelector("b").getBoundingClientRect(), i = c.querySelector("svg").getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(c.querySelector("b")); return t.getBoundingClientRect().right < i.left && [...c.children].every(k => { const q = k.getBoundingClientRect(); return q.left >= r.left && q.right <= r.right && q.bottom <= r.bottom; }) && n.height > 38; });
+      return {
+        columns: new Set(a.map(r => Math.round(r.left))).size, beside: t.left > a[1].right && near(t.top, a[0].top) && near(t.bottom, a[3].bottom), below: t.top > a[3].bottom, edges: near(a[0].left, g.left) && near(t.right, g.right),
+        even: innerWidth <= 600 || a.every(r => near(r.height, a[0].height)), words,
+        parts: out.bottom <= line.top + 1 && line.bottom <= tips.top + 1 && near(tips.bottom, t.bottom - 1) && [...document.querySelectorAll("#term-here .tips .cmd")].every(b => { const r = b.getBoundingClientRect(); return r.top >= tips.top + 8 && r.bottom <= tips.bottom - 8 && r.right <= tips.right - 12; }),
+        all: o.scrollHeight <= o.clientHeight + 1 && line.top - last.bottom >= 16, sideways: o.scrollWidth <= o.clientWidth
+      };
+    };
+    for (const [width, columns, side] of [[1920, 2, true], [1440, 2, true], [1341, 2, true], [1280, 2, true], [1191, 2, true], [1180, 2, true], [1024, 2, true], [1001, 2, true], [1000, 2, false], [768, 2, false], [600, 1, false], [390, 1, false], [320, 1, false]]) {
+      const page = await open({ viewport: { width, height: 900 }, reducedMotion: "reduce" }); await page.waitForSelector("#term-here .answer"); await page.evaluate(() => document.fonts.ready);
+      const p = await page.evaluate(place);
+      check(`the overview at ${width}px`, p.columns === columns && p.beside === side && p.below === !side && p.edges && p.even && p.words && p.parts && p.sideways && (p.all || width < 360), JSON.stringify(p));
+      /* No answer runs out of the terminal */
+      const wide = [];
+      if ([1440, 1024, 390, 320].includes(width)) for (const c of ["whoami", "about", "skills", "projects", "projects 2", "experience", "education", "certs", "contact", "nonsense-command-that-is-long"]) {
+        await page.fill("#term-here input", c); await page.press("#term-here input", "Enter");
+        if (await page.evaluate(() => { const o = document.querySelector("#term-here .out"), r = o.getBoundingClientRect(), e = o.querySelector(".echo:nth-last-child(2)").getBoundingClientRect(); return o.scrollWidth > o.clientWidth || e.top < r.top + 8 || [...o.querySelectorAll(".answer:last-child *")].some(x => x.getBoundingClientRect().right > r.right - 10); })) wide.push(c);
+      }
+      if ([1440, 1024, 390, 320].includes(width)) check(`every answer fits in the terminal at ${width}px`, !wide.length, wide.join());
+      await page.context().close();
+    }
+    /* A long command on a phone */
+    const phone = await open({ ...devices["iPhone 13"], defaultBrowserType: undefined }); await phone.waitForSelector("#term-here .answer");
+    await phone.locator("#term-here input").tap(); await phone.keyboard.type("open enterprise secure network architecture and more"); await phone.waitForTimeout(300);
+    const end = await phone.evaluate(() => { const f = document.querySelector("#term-here .entry").getBoundingClientRect(), c = document.querySelector("#term-here .caret").getBoundingClientRect(); return [Math.round(c.left - f.left), Math.round(f.right - c.right), document.querySelector("#term-here input").scrollLeft]; });
+    check("the cursor stays in view after a long command", end[0] > 0 && end[1] >= -1 && end[1] < 24 && end[2] > 0, end.join());
+    await phone.context().close();
   }
 
   async function skills() {
@@ -485,13 +546,9 @@ function check(name, ok, info = "") {
     await trail.context().close();
     const page = await open(); await page.waitForSelector("#hold:not([hidden])"); await page.evaluate(() => document.getElementById("hold").click()); await page.waitForTimeout(200);
     check("nothing on the homepage moves while paused", await running(page) === 0);
-    /* The counts in the overview: they take turns, stop when someone points at one, and hold still while paused */
-    const line = () => page.$$eval(".tally li", l => l.findIndex(x => x.matches(".on"))), dots = () => page.$eval("#marks", c => c.toDataURL());
-    await jump(page, "#overview"); await page.waitForTimeout(400);
-    const held = await line(), one = await dots(); await page.waitForTimeout(5200);
-    check("the counts hold still while paused", held === await line() && one === await dots());
-    await page.hover(".tally li:nth-child(2) a"); await page.waitForTimeout(300);
-    check("pointing at a count shows it, even while paused", await line() === 1 && one !== await dots());
+    /* What appears only once must not stay invisible */
+    await page.waitForSelector("#term-here .answer"); await jump(page, ".split"); await page.fill("#term-here input", "whoami"); await page.press("#term-here input", "Enter"); await page.hover(".feats li:nth-child(1) a"); await page.waitForTimeout(700);
+    check("terminal answers and icons can be seen while paused", await page.evaluate(() => [...document.querySelectorAll("#term-here .answer:last-child > *")].every(e => getComputedStyle(e).opacity === "1") && [...document.querySelectorAll(".feats .draw")].every(e => parseFloat(getComputedStyle(e).strokeDashoffset) === 0)));
     check("without a graphics card the still picture stays", await page.evaluate(() => !document.getElementById("opscenter").matches(".on") && document.querySelector(".room img").naturalWidth > 0));
     await page.context().close();
   }
@@ -843,7 +900,7 @@ function check(name, ok, info = "") {
     await plain.close();
   }
 
-  const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, sound, facts, governance, network, network2, access };
+  const groups = { layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, sound, facts, governance, network, network2, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

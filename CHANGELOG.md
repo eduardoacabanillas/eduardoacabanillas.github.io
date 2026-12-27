@@ -6,7 +6,16 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 8.0 (December 27, 2026)
+## 8.1 (December 27, 2026)
+
+- New Overview: four cards with the tests, certifications, CloudTrail events and aircraft departures. Each opens its project page or its section. They replace the grid of squares and the table.
+- The ten pieces of potential evidence are now only in the digital forensics project.
+- The terminal has a separate area for the answers, the prompt and the suggested commands. The full command list is visible from the start, and long answers fade at the edges instead of being cut off.
+- On phones the prompt is shorter, the suggested commands wrap, and a long command keeps the cursor in view.
+- Fixed: answers in the terminal stayed invisible while motion was paused.
+- Fixed: a menu link from a project page could stop above or below the section it leads to.
+
+## 8.0 (December 27, 2026, `2d8b0a9`)
 
 - Every project has its own page and its own address, such as `/projects/aws-cloudtrail/`. The homepage shows them as a gallery of eight cards, with the Command Center as the largest.
 - The filter shows all projects, independent projects, case studies, hands-on labs and simulations, or academic projects. The back button returns to the same view.

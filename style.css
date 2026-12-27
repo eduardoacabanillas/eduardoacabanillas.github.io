@@ -138,6 +138,7 @@ h1 span{display:block;margin:.58em 0 0 var(--out);font-size:clamp(23px,.40em,36p
 .who{color:var(--muted)}
 .who b{font-weight:400;color:var(--blue)}
 .who i{font-style:normal;color:var(--ice)}
+.who s{color:var(--muted);text-decoration:none}
 .caret{display:inline-block;width:.62em;height:1.200em;background:var(--ice);opacity:.9}
 .term .entry:focus-within .caret{animation:blink 1.150s steps(1) infinite}
 @keyframes blink{50%{opacity:.12}}
@@ -155,31 +156,50 @@ h1 span{display:block;margin:.58em 0 0 var(--out);font-size:clamp(23px,.40em,36p
 
 /* ============ Overview ============ */
 #overview{padding-top:clamp(56px,6vw,92px)}
-.split{display:grid;grid-template-columns:minmax(0,1.080fr) minmax(0,1fr);gap:48px clamp(40px,5vw,84px);align-items:stretch}
+/* Four columns, in line with the project cards below: two of cards, two of terminal */
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .split:has(>[hidden]){grid-template-columns:minmax(0,1fr)}
-.tally{display:flex;flex-direction:column}
-/* One mark for each thing counted. The marks rearrange for the line that is picked. */
-#marks{flex:1 1 0;width:100%;min-height:172px}
-.tally li{border-top:1px solid var(--rule)}
-.tally a{position:relative;display:grid;grid-template-columns:5.200rem minmax(0,1fr) auto;align-items:baseline;gap:2px 20px;padding:12px 0;font-size:16.500px;line-height:1.4;color:var(--ink);text-decoration:none}
-.tally b{font:400 25px/1.1 var(--title);font-stretch:114%;letter-spacing:-.03em;color:var(--ink);transition:color .3s}
-.tally small{font-size:15px;color:var(--ice);text-decoration:underline #7dd3fc66 1px;text-underline-offset:4px}
-.tally a::before{content:"";position:absolute;left:0;top:-1px;width:100%;height:1px;background:var(--blue);transform:scaleX(0);transform-origin:0 50%;transition:transform .7s var(--ease)}
-.tally .on a::before{transform:none}
-.tally .on b{color:var(--ice)}
-.tally a:hover small{color:var(--ink)}
+.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:20px}
+.feats li{display:grid}
+.feats a{position:relative;display:grid;grid-template:auto auto 1fr/minmax(0,1fr) auto;column-gap:14px;padding:24px 26px 0;border:1px solid var(--rule);border-radius:6px;background:linear-gradient(#101c31,#0a1220);box-shadow:var(--lift);color:var(--ink);text-decoration:none;transition:border-color .35s,box-shadow .45s}
+.feats b{align-self:center;font:400 clamp(46px,4.400vw,64px)/1 var(--title);font-stretch:118%;letter-spacing:-.045em;margin-left:-.025em}
+.feats .i{width:60px;height:60px;padding:15px;border:1px solid #33507a;border-radius:14px;background:var(--raised);color:var(--ice);stroke-width:1.500;overflow:visible;transition:border-color .35s,background .35s}
+.feats span{grid-column:1/-1;margin-top:14px;font:500 18px/1.3 var(--title);font-stretch:108%;letter-spacing:-.012em}
+/* Where the number comes from, under a line that lights up */
+.feats small{position:relative;grid-column:1/-1;align-self:end;margin-top:20px;padding:15px 0 17px;border-top:1px solid #24395a;font-size:15px;line-height:1.4;color:var(--ice);text-decoration:underline #7dd3fc66 1px;text-underline-offset:4px;transition:color .25s}
+.feats small::before{content:"";position:absolute;left:0;top:-1px;width:100%;height:1px;background:var(--blue);transform:scaleX(0);transform-origin:0 50%;transition:transform .7s var(--ease)}
+.feats a:is(:hover,:focus-visible){border-color:#3b6fc4;box-shadow:inset 0 1px #7dd3fc3d,0 34px 70px -44px #3b82f6}
+.feats a:is(:hover,:focus-visible) .i{border-color:var(--blue);background:#12203a}
+.feats a:is(:hover,:focus-visible) small{color:var(--ink)}
+.feats a:is(:hover,:focus-visible) small::before{transform:none}
+/* Each icon does its job once: the checks are ticked, the lens moves over the cloud, the plane climbs */
+.draw{stroke-dasharray:100}
+.feats a:is(:hover,:focus-visible) .draw{animation:tick .45s var(--ease) backwards}
+.feats a:is(:hover,:focus-visible) .draw+.draw{animation-delay:.18s}
+@keyframes tick{from{stroke-dashoffset:100}}
+.feats :is(.scan,.lift){transition:transform .7s var(--ease)}
+.feats a:is(:hover,:focus-visible) .scan{transform:translate(-2.500px,-3px)}
+.feats a:is(:hover,:focus-visible) .lift{transform:translate(1px,-2.500px) rotate(-3deg);transform-origin:50% 60%}
 
-/* ============ Terminal ============ */
+/* ============ Terminal ============
+   Three parts, each with its own space: the answers, the line to type in, and the suggested commands */
 .term{display:flex;flex-direction:column;font:400 15px/1.65 var(--mono);color:var(--ink)}
-#term-here:not([hidden]){display:grid;min-height:458px;padding:14px 20px 18px;border:1px solid var(--rule);border-radius:6px;background:var(--raised);box-shadow:var(--lift)} /* a set height, so the page doesn't jump when the terminal loads */
-.out{flex:none;height:clamp(230px,31vh,320px);overflow-y:auto;overscroll-behavior:contain;padding:2px 12px 10px 0;scrollbar-width:thin;scrollbar-color:#33507a #0000}
-#term-here .out{flex:1 1 0;min-height:300px}
+#term-here:not([hidden]){display:grid;min-height:518px;overflow:hidden;border:1px solid var(--rule);border-radius:6px;background:var(--raised);box-shadow:var(--lift)} /* a set height, so the page doesn't jump when the terminal loads */
+.out{--edge:22px;position:relative;flex:none;overflow-y:auto;overscroll-behavior:contain;padding:0 24px;scrollbar-width:thin;scrollbar-color:#33507a #0000}
+.out:focus-visible{outline-offset:-5px}
+/* Lines fade out at the edges, so none is ever cut in half */
+.out::before,.out::after{content:"";position:sticky;z-index:1;display:block;height:var(--edge);pointer-events:none}
+.out::before{top:0;background:linear-gradient(var(--raised) 32%,#0d162600)}
+.out::after{--edge:26px;bottom:0;background:linear-gradient(#0d162600,var(--raised) 80%)}
+#term-here .out{flex:1 1 0}
 .out p{max-width:none}
-.out .echo{color:var(--ink);margin-top:12px}
+.out .echo{color:var(--ink)}
+.answer+.echo,.echo+.echo,.choices+.echo{margin-top:16px}
 .out .faint{color:var(--muted)}
 .out .strong{color:var(--ink);font-weight:600}
 .out .row{display:grid;grid-template-columns:minmax(0,21ch) minmax(0,1fr);gap:0 18px}
-.out .slim{grid-template-columns:12ch minmax(0,1fr)}
+.out :is(.slim,.near){grid-template-columns:11ch minmax(0,1fr)}
+.out a{overflow-wrap:anywhere}
 .out .row:has(>span>em:only-of-type):not(:has(b)){grid-template-columns:3ch minmax(0,1fr)}
 .out .row>span:first-child{color:var(--ice)}
 .out .slim>span:last-child{color:var(--muted)}
@@ -189,28 +209,30 @@ h1 span{display:block;margin:.58em 0 0 var(--out);font-size:clamp(23px,.40em,36p
 .out .row b+a{display:inline-block}
 .out em{font-style:normal;color:var(--muted);margin-left:1.200ch}
 .out b+em{margin-left:0}
+.out .item{padding-left:2ch;text-indent:-2ch}
 .out .item::before{content:"- ";color:var(--blue)}
+.out *+.row:has(b){margin-top:8px}
 .cmd{color:var(--ice);text-align:left;text-decoration:underline;text-decoration-color:#7dd3fc40;text-underline-offset:4px;min-height:24px}
 .cmd:hover{color:var(--ink);text-decoration-color:currentColor}
 .answer .cmd,.choices .cmd{margin-right:1ch}
-.line{display:flex;gap:1ch;align-items:center;min-height:44px;border-top:1px solid var(--rule);cursor:text}
+.line{flex:none;display:flex;gap:1ch;align-items:center;min-height:56px;padding:0 24px;border-block:1px solid var(--rule);background:#0a1220;cursor:text;transition:border-color .2s}
 .line .who{white-space:nowrap}
 .entry{position:relative;flex:1;height:1.700em;overflow:hidden}
-.entry input{position:absolute;inset:0;width:100%;padding:0;border:0;outline:0;background:none;color:var(--ink);font:inherit;caret-color:#0000}
+.entry input{position:absolute;inset:0;width:100%;padding:0 1ch 0 0;border:0;outline:0;background:none;color:var(--ink);font:inherit;caret-color:#0000}
 .ghost,.entry .caret{position:absolute;top:0;pointer-events:none;white-space:pre}
 .ghost{color:#8493a9}
 .entry .caret{top:.200em;width:1ch;mix-blend-mode:difference;opacity:.55}
 .entry:focus-within .caret{opacity:.95}
 .line:focus-within{border-color:var(--blue)}
-.tips{display:flex;flex-wrap:wrap;gap:0 18px;padding-top:4px}
-.tips .cmd{min-height:32px;font-size:14.500px}
+.tips{flex:none;display:flex;flex-wrap:wrap;gap:2px 20px;padding:12px 24px 14px}
+.tips .cmd{min-height:30px;font-size:14.500px}
 .out .answer,.term .answer{min-height:0;margin:0;font:inherit;color:inherit}
 .term .answer>*{animation:line-in .3s calc(var(--i,0)*28ms) backwards}
 @keyframes line-in{from{opacity:0;transform:translateX(-6px)}}
-.drawer{position:fixed;z-index:12;left:50%;bottom:0;translate:-50% 0;width:min(100% - 32px,980px);padding:0 24px 18px;border:1px solid var(--rule);border-bottom:0;border-radius:8px 8px 0 0;background:var(--raised);box-shadow:inset 0 1px #7dd3fc14,0 -30px 90px #000000b3;transition:translate .45s var(--ease)}
+.drawer{position:fixed;z-index:12;left:50%;bottom:0;translate:-50% 0;width:min(100% - 32px,980px);border:1px solid var(--rule);border-bottom:0;border-radius:8px 8px 0 0;background:var(--raised);box-shadow:inset 0 1px #7dd3fc14,0 -30px 90px #000000b3;transition:translate .45s var(--ease)}
 @starting-style{.drawer{translate:-50% 100%}}
 .drawer .out{height:clamp(180px,38svh,400px)}
-.drawer-top{display:flex;align-items:center;justify-content:space-between;min-height:58px;font:500 15px/1.3 var(--mono)}
+.drawer-top{display:flex;align-items:center;justify-content:space-between;min-height:58px;padding:0 24px;font:500 15px/1.3 var(--mono)}
 .termed{scroll-padding-top:calc(var(--bar) + 12px)}
 .termed body{padding-bottom:46svh}
 
@@ -414,9 +436,15 @@ footer a{display:inline-block;min-height:24px}
 @keyframes hit{40%{scale:.985}}
 
 /* ============ Smaller screens ============ */
+/* Smaller letters, so the suggested commands stay on one line for as long as possible */
+@media(max-width:1340px){
+  .term,.tips .cmd{font-size:14px}
+  .tips{column-gap:13px}
+}
 @media(max-width:1260px){
-  .split{grid-template-columns:minmax(0,1fr)}
-  #marks{flex:none;height:230px}
+  .feats a{padding:20px 22px 0}
+  .feats .i{width:52px;height:52px;padding:13px;border-radius:12px}
+  .feats span{font-size:17px}
   .bar nav a{padding:0 8px;font-size:14.500px}
   .bar nav a::after{left:8px;right:8px}
   .quiet span{display:none}
@@ -436,6 +464,9 @@ footer a{display:inline-block;min-height:24px}
 }
 @media(max-width:1000px){
   .menu{display:grid}
+  .split{grid-template-columns:minmax(0,1fr)}
+  .term,.tips .cmd{font-size:15px}
+  .tips{column-gap:20px}
   .board .panel{min-height:0}
   /* The first card stacks, and the others stand in pairs */
   #command-center{flex-direction:column}
@@ -501,18 +532,18 @@ footer a{display:inline-block;min-height:24px}
   .proof b{font-size:18px}
   .proof span,.proof li+li span{font-size:15.500px;line-height:1.4}
   .summary{margin-top:11px;font-size:16px;line-height:1.45}
-  #marks{height:200px}
-  .tally a{grid-template-columns:4.700rem minmax(0,1fr);gap:4px 14px;padding:14px 0}
-  .tally small{grid-column:2;justify-self:start}
-  .out .row{grid-template-columns:minmax(0,1fr);margin-bottom:6px}
+  .split,.feats{gap:16px}
   .term{font-size:14.500px}
-  #term-here{padding:10px 16px 12px}
-  .line .who{font-size:13px}
-  .entry input,.ghost,.entry .caret{font-size:16px}
-  .tips .cmd{min-height:36px}
-  .drawer{width:100%;padding:0 20px 14px;border-inline:0}
-  .drawer .tips{flex-wrap:nowrap;overflow-x:auto;margin:0 -20px;padding:4px 20px;scrollbar-width:none}
-  .drawer .tips .cmd{flex:none;min-height:40px}
+  .out :is(.row,.near){grid-template-columns:minmax(0,1fr);margin-bottom:6px}
+  .out .slim{grid-template-columns:11ch minmax(0,1fr);gap:0 12px;margin:0}
+  .out,.drawer-top{padding-inline:20px}
+  /* A shorter prompt, so there is room to type */
+  .line{padding:0 20px;font-size:16px}
+  .line .who i{display:none}
+  .tips{padding:10px 20px 12px}
+  .tips .cmd{min-height:36px;font-size:14.500px}
+  .drawer{width:100%;border-inline:0}
+  .drawer .out{height:clamp(150px,31svh,400px)}
   .gallery{gap:16px}
   :is(#gallery,.gallery) .card{grid-column:1/-1}
   .card[data-kind] .pic,.pic{height:56vw}
@@ -532,6 +563,19 @@ footer a{display:inline-block;min-height:24px}
   .last .globe{top:calc(100% - 220px)}
   .contact .actions .btn{flex:1 1 100%}
   .contact .actions{width:100%}
+}
+@media(max-width:600px){
+  .feats{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}
+  .feats a{padding:18px 20px 0}
+  .feats span{margin-top:10px}
+  .feats small{margin-top:14px;padding:12px 0 14px}
+  #term-here:not([hidden]){min-height:604px}
+}
+@media(min-width:1001px) and (max-width:1190px){
+  #term-here:not([hidden]){min-height:536px}
+  .feats a{column-gap:8px;padding-inline:18px}
+  .feats b{font-size:40px}
+  .feats .i{width:44px;height:44px;padding:10px;border-radius:10px}
 }
 /* The monogram stands alone where there is no room for the name. The name is right below it, on the first screen. */
 @media(max-width:480px),(min-width:1001px) and (max-width:1099px){
@@ -553,7 +597,7 @@ footer a{display:inline-block;min-height:24px}
 html:not(.js) .tools-bar button{visibility:hidden}
 /* No JavaScript: hide the controls that need it */
 @media(scripting:none){
-  .tools-bar button,.menu,#marks{display:none!important}
+  .tools-bar button,.menu{display:none!important}
   .bar{height:auto;position:static;flex-wrap:wrap}
   .hero{margin-top:0;padding-top:0}
   @media(max-width:1000px){.hero{padding-top:var(--bar)}}
@@ -566,4 +610,6 @@ html:not(.js) .tools-bar button{visibility:hidden}
   *,*::before,*::after,.more::details-content{animation:none!important;transition:none!important}
 }
 .held *,.held *::before,.held *::after{animation-play-state:paused!important}
+/* What only appears once is there right away. Paused, it would stay invisible. */
+.held :is(.term .answer>*,.draw,.view path,.cells i){animation:none!important}
 @media print{.bar,.scene,.drawer,#term-here,.views,.steps,.filter{display:none!important}}

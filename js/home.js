@@ -7,6 +7,17 @@ const cards = $$("#gallery .card").map(card => ({ card, id: card.id, link: card.
 const moved = () => { const c = cards.find(c => "#" + c.id === location.hash); if (c) location.replace(c.link.href); };
 moved(); addEventListener("hashchange", moved);
 
+/* ---------- A link straight to a section ----------
+   The page grows while it loads, so it is moved back to that section until it settles or the visitor does something.
+   After the back button, the browser has already returned to the right place. */
+let busy = false;
+for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => busy = true, { once: true, passive: true });
+const aim = performance.getEntriesByType("navigation")[0]?.type === "navigate" && $(location.hash.slice(1));
+if (aim) {
+  const land = () => { if (!busy) aim.scrollIntoView({ behavior: "instant" }); }, grows = new ResizeObserver(land);
+  grows.observe(document.body); addEventListener("load", () => requestAnimationFrame(land)); setTimeout(() => grows.disconnect(), 4000);
+}
+
 /* ---------- The menu marks the section in view ---------- */
 const links = [...nav.children].map(a => [a, $(a.hash.slice(1))]);
 onScroll(() => {
@@ -41,24 +52,9 @@ onScroll(() => {
   for (const li of stops) li.classList.toggle("past", li.offsetTop < at);
 });
 
-/* ---------- The counts in the overview ----------
-   The picked line changes by itself until someone points at one */
-const tally = $("tally"), lines = $$("li", tally);
-near(tally, async () => {
-  const marks = (await load("marks")).createMarks($("marks"));
-  let on = 0, next = 0, mine = false;
-  const again = animate($("marks"), time => { if (!next) next = time + 4.5; if (!mine && !still() && time > next) { next = time + 4.5; choose((on + 1) % lines.length); } marks.draw(time, still()); });
-  const choose = i => { on = i; lines.forEach((li, n) => li.classList.toggle("on", n === i)); marks.show(+lines[i].firstElementChild.dataset.count); again(); };
-  lines.forEach((li, i) => { for (const type of ["pointerenter", "focusin"]) li.addEventListener(type, e => { if (e.pointerType === "touch") return; mine = true; choose(i); }); });
-  new ResizeObserver(again).observe($("marks"));
-  choose(0);
-}, "200px");
-
 /* ---------- Skills map ----------
    Loaded early, because it changes the height of the page and that would throw off a jump to a section further down */
 $("skill-view").hidden = false;
-let busy = false;
-for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, () => busy = true, { once: true, passive: true });
 soon(async () => {
   const [{ createMap }, { icon }] = await Promise.all([load("topology"), load("icons")]);
   /* What a skill was used for, and the page or section about it */
@@ -72,8 +68,6 @@ soon(async () => {
   map.start();
   map.el.addEventListener("change", animate(map.el.querySelector("canvas"), map.draw));
   near(map.el, () => map.arrive(), "0px 0px -20% 0px");
-  /* A link straight to a section should still end up there. After the back button, the browser has already returned to the right place. */
-  if (location.hash && !busy && performance.getEntriesByType("navigation")[0]?.type === "navigate") document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
 });
 
 /* ---------- The terminal in the overview ---------- */

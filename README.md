@@ -2,7 +2,7 @@
 
 My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 
-- `index.html`: the homepage, with the project cards. The terminal, the skills map and the counters read their facts from this page.
+- `index.html`: the homepage, with the project cards. The terminal and the skills map read their facts from this page.
 - `projects/`: one folder for each project, with its page, its pictures and `share.jpg`, the preview for shared links. See "Project pages" below.
 - `style.css`: colors, the homepage, and everything the project pages share with it. The colors are at the top of the file.
 - `project.css`: the layout of the project pages
@@ -10,7 +10,6 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `js/gallery.js`: the project filter, and the picture that moves from a card to its page
 - `tools/pages.js`: copies the header, the footer, the contact section, the related cards and the version from `index.html` into every project page. It also writes `404.html` and `sitemap.xml`.
 - `js/opscenter.js`: the operations center at the top of the page. The room is a picture. On top of it, this file draws what moves, with WebGL and no libraries: traffic on the map and in the network, the charts, monitors that change in brightness, their reflections in the desks and the floor, and the lights on the racks. It pauses when it is off the screen, draws less on slow devices, and leaves the still picture in place where it can't run.
-- `js/marks.js`: the counts in the overview, one mark for each thing counted
 - `js/cases.js`: the steps that change the case pictures, and the event with a SHA-256 fingerprint
 - `js/governance.js` and `js/network.js`: the interactive parts of the two case studies
 - `js/airfield.js`: the cargo airfield at night behind Experience, also WebGL with no libraries. The runway, buildings, planes and lights are built from simple shapes in this file.
@@ -61,6 +60,17 @@ After any change to `style.css`, `project.css` or a file in `js/`:
 Without that, returning visitors can get old styles or scripts with the new pages. The files in `js/` pick up the same number by themselves. The tests fail if a page is out of date.
 
 To add a skill, add it to the list in `index.html` (`data-about` is the line under its name and can be left out, `data-in` is where it links). The map picks it up by itself. For an icon, add the name to `skills` in `js/icons.js`. Without one it gets a check mark.
+
+### Overview cards
+
+The four cards are in the `feats` list in `index.html`. Each one is a number, what it counts, where it comes from, and a link. If a number changes, change it on its project page too. The tests check that they match.
+
+- 183 tests: also on the Command Center page
+- 9 certifications: the badges in Certifications
+- 4,032 events: also on the CloudTrail page
+- 100+ departures: also in Experience
+
+The icons are from Lucide. The one for CloudTrail puts a magnifying glass in the Lucide cloud.
 
 ### Project pages
 
