@@ -93,7 +93,7 @@ Each project has its own address, such as `/projects/aws-cloudtrail/`. It is a r
 
 To add a project:
 
-1. Copy one of the `card` blocks in `index.html`. `data-kind` decides which filter shows it: `independent`, `study`, `lab` or `academic`. The order of the cards is also the order of Previous and Next.
+1. Copy one of the `card` blocks in `index.html`. `data-kind` decides which filter shows it: `software`, `design`, `operations` or `forensics`. The line under the title names the technical field. Whether a project is a lab, a school project or a simulated case study belongs under Type on its own page. The order of the cards is also the order of Previous and Next.
 2. Copy a folder in `projects/`, rename it, and change its text, title and description. `data-project` is the `id` of its card, and `data-related` names two related projects.
 3. The heading on the page and the title on the card have to be the same.
 4. Replace the pictures. `share.jpg` is 1200 by 630 pixels.
@@ -164,7 +164,7 @@ Linux Essentials and ITIL 4 Foundation have no Verify link because I haven't add
 
 ## What is simulated
 
-These notes stay here. On the page, each project only says what kind it is, and the Command Center lists its demo data as synthetic.
+These notes stay here. Each project page says under Type what kind of project it is, and the Command Center lists its demo data as synthetic.
 
 - The operations center at the top is a 3D scene, not a real workplace. Its screens show the Command Center screenshots, a world map, a network diagram and charts. The charts and the traffic are made up by a formula. They show no live or measured data.
 - The airfield behind Experience. It is not a real airport or an Amazon building, and the planes and network connections are made up.

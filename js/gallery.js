@@ -5,7 +5,7 @@ export function createGallery(cards, calm) {
   const list = document.getElementById("gallery"), box = document.getElementById("kinds"), say = document.getElementById("kinds-say"), buttons = [...box.children];
   let kind = "", turn = 0;
 
-  const place = () => { for (const { card } of cards) card.hidden = !!kind && card.dataset.kind !== kind; };
+  const place = () => { list.dataset.view = kind; for (const { card } of cards) card.hidden = !!kind && card.dataset.kind !== kind; };
   async function show(next, quiet) {
     if (next === kind) return;
     kind = next;
@@ -32,7 +32,7 @@ export function createGallery(cards, calm) {
   }
   for (const b of buttons) b.onclick = () => show(b.dataset.show);
   box.hidden = false;
-  if (history.state?.kind) show(history.state.kind, true);
+  if (buttons.some(b => b.dataset.show === history.state?.kind)) show(history.state.kind, true);
 
   /* The picture of the picked card moves into place on the next page, where the browser can do that */
   const carry = (card, on) => { const p = card?.querySelector(".in img:last-of-type"); if (p) p.style.viewTransitionName = on ? "picture" : ""; };

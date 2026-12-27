@@ -16,9 +16,9 @@ const server = http.createServer((req, res) => {
 
 /* The projects in the order of the cards: id, address, kind */
 const pages = [
-  ["command-center", "sortation-command-center", "independent"], ["network", "secure-network-architecture", "study"], ["governance", "cybersecurity-governance", "study"],
-  ["defender", "defender-incident-response", "lab"], ["cloudtrail", "aws-cloudtrail", "lab"], ["llmnr", "wireshark-analysis", "lab"],
-  ["phishing", "phishing-incident-response", "academic"], ["forensics", "digital-forensics", "academic"]
+  ["command-center", "sortation-command-center", "software"], ["network", "secure-network-architecture", "design"], ["governance", "cybersecurity-governance", "design"],
+  ["defender", "defender-incident-response", "operations"], ["cloudtrail", "aws-cloudtrail", "operations"], ["llmnr", "wireshark-analysis", "forensics"],
+  ["phishing", "phishing-incident-response", "operations"], ["forensics", "digital-forensics", "forensics"]
 ];
 const at = id => `projects/${pages.find(p => p[0] === id)[1]}/`;
 
@@ -77,8 +77,13 @@ function check(name, ok, info = "") {
       });
       check(`labels on the skills map don't touch at ${width}px`, touch.length === 1 && touch[0] === 8, touch.slice(0, 4).join(", "));
       /* The cards: every row is full, and no text is cut off */
-      const rows = await page.$$eval("#gallery .card", c => { const box = document.getElementById("gallery").getBoundingClientRect(), rows = {}; for (const x of c) { const r = x.getBoundingClientRect(); (rows[Math.round(r.top)] ||= []).push(r); } return Object.values(rows).map(l => [l.length, Math.abs(l[0].left - box.left) < 1 && Math.abs(l.at(-1).right - box.right) < 1 && new Set(l.map(r => Math.round(r.height))).size === 1]); });
+      const full = () => page.$$eval("#gallery .card:not([hidden])", c => { const box = document.getElementById("gallery").getBoundingClientRect(), rows = {}; for (const x of c) { const r = x.getBoundingClientRect(); (rows[Math.round(r.top)] ||= []).push(r); } return Object.values(rows).map(l => [l.length, Math.abs(l[0].left - box.left) < 1 && Math.abs(l.at(-1).right - box.right) < 1 && new Set(l.map(r => Math.round(r.height))).size === 1]); });
+      const rows = await full();
       check(`the project cards fill every row at ${width}px`, rows.every(x => x[1]) && rows.map(x => x[0]).join() === (width > 1000 ? "1,2,3,2" : width > 760 ? "1,2,2,1,2" : "1,1,1,1,1,1,1,1"), JSON.stringify(rows));
+      /* A filter leaves no gap either */
+      const views = {};
+      for (const kind of ["software", "design", "operations", "forensics"]) { await page.evaluate(kind => document.querySelector(`#kinds [data-show=${kind}]`).click(), kind); await page.waitForFunction(kind => [...document.querySelectorAll("#gallery .card")].every(x => x.hidden === (x.dataset.kind !== kind) && !x.getAnimations().length), kind); views[kind] = await full(); }
+      check(`every filter fills its rows at ${width}px`, Object.values(views).every(v => v.length && v.every(x => x[1])), JSON.stringify(views));
       await page.context().close();
     }
   }
@@ -205,9 +210,15 @@ function check(name, ok, info = "") {
   /* The cards on the homepage and the filter above them */
   async function gallery() {
     const page = await open(), cards = page.locator("#gallery .card");
-    const list = await page.$$eval("#gallery .card", c => c.map(x => ({ id: x.id, kind: x.dataset.kind, url: x.querySelector("a").getAttribute("href"), parts: [".pic img", "h3", ".tag b", ".blurb", ".tech"].every(s => x.querySelector(s)), name: x.querySelector("a").textContent === "View Project: " + x.querySelector("h3").textContent, links: x.querySelectorAll("a, button").length, tag: x.querySelector(".tag b").textContent })));
+    const list = await page.$$eval("#gallery .card", c => c.map(x => ({ id: x.id, kind: x.dataset.kind, url: x.querySelector("a").getAttribute("href"), parts: [".pic img", "h3", ".tag b", ".blurb", ".tech"].every(s => x.querySelector(s)), name: x.querySelector("a").textContent === "View Project: " + x.querySelector("h3").textContent, links: x.querySelectorAll("a, button").length, tag: x.querySelector(".tag").textContent, words: x.querySelector(".about").textContent })));
     check("eight cards, each with a picture, title, type, description, technologies and one View Project link", list.map(c => [c.id, c.url, c.kind].join()).join("|") === pages.map(p => [p[0], at(p[0]), p[2]].join()).join("|") && list.every(c => c.parts && c.name && c.links === 1), JSON.stringify(list.filter(c => !c.parts || !c.name)));
-    check("the filter names match the types on the cards", list.every(c => ({ independent: ["Independent project"], study: ["Simulated case study"], lab: ["Hands-on lab", "Guided simulations"], academic: ["Academic project"] }[c.kind].includes(c.tag))));
+    const fields = { "command-center": "Software Development · Operations Monitoring", network: "Network Security Engineering · Architecture Design", governance: "Governance, Risk & Compliance · Security Program Design", defender: "Incident Response · Endpoint & Identity Security", cloudtrail: "Cloud Security · SIEM Investigation", llmnr: "Network Forensics · Packet Analysis", phishing: "Security Operations · Incident Response", forensics: "Digital Forensics · Evidence Analysis" };
+    check("each card names its technical field, and no card carries a disclaimer", list.every(c => c.tag === fields[c.id] && !/simulat|fiction|hypothetic|illustrative|academic|capstone|case study|guided|\blab\b/i.test(c.words)), list.map(c => c.tag).join(" | "));
+    check("the two designs are described as proposed", list.filter(c => c.kind === "design").every(c => /^Proposed /.test(c.words.trim().split("\n").map(l => l.trim())[2])));
+    /* What kind of project it is stands on its own page */
+    const types = { "command-center": "Independent project", network: "Simulated case study", governance: "Simulated case study", defender: "Guided simulations, SysDesks", cloudtrail: "Hands-on lab, CyberDefenders", llmnr: "Hands-on lab, CyberDefenders", phishing: "Academic project, WGU capstone", forensics: "Academic project" }, said = {};
+    for (const [id] of pages) { const h = fs.readFileSync(path.join(root, at(id), "index.html"), "utf8"); said[id] = h.match(/<dt>Type<\/dt>\s*<dd>([^<]+)/)?.[1]; }
+    check("every project page says what kind of project it is", pages.every(([id]) => said[id] === types[id]), JSON.stringify(said));
     const size = await page.$$eval("#gallery .card", c => c.map(x => x.offsetWidth * x.offsetHeight));
     check("the Command Center has the largest card", size.every((x, i) => !i || size[0] > x * 1.3), size.join());
     for (const img of await page.$$("#gallery img")) await img.evaluate(async i => { i.loading = "eager"; await i.decode(); });
@@ -222,24 +233,24 @@ function check(name, ok, info = "") {
     check("pointing at a card draws its lines and lights its border", calmly !== "0px" && await lit("#network path", "strokeDashoffset") === "0px" && await lit("#network", "borderColor") !== dim);
     /* The filter */
     const shown = () => page.$$eval("#gallery .card", a => a.filter(x => x.offsetParent).map(x => x.id).join());
-    for (const kind of ["independent", "study", "lab", "academic", ""]) {
+    for (const kind of ["software", "design", "operations", "forensics", ""]) {
       const ids = pages.filter(p => !kind || p[2] === kind).map(p => p[0]).join(), n = ids.split(",").length, name = kind || "all";
       await page.click(`#kinds [data-show="${kind}"]`);
       const quick = await until(page, ids => [...document.querySelectorAll("#gallery .card")].filter(x => x.offsetParent).map(x => x.id).join() === ids, ids, 700);
       check(`the filter "${name}" shows the right ${n} within half a second and says so`, quick && await page.textContent("#kinds-say") === `${n} ${n === 1 ? "project" : "projects"} shown` && await page.$$eval("#kinds [aria-pressed=true]", (b, kind) => b.length === 1 && b[0].dataset.show === kind, kind), await shown());
     }
-    for (const kind of ["lab", "study", "academic", "independent", "lab"]) { await page.click(`#kinds [data-show="${kind}"]`); await page.waitForTimeout(40); }
+    for (const kind of ["operations", "design", "software", "forensics"]) { await page.click(`#kinds [data-show="${kind}"]`); await page.waitForTimeout(40); }
     await page.waitForTimeout(700);
-    check("quick clicks end on the last choice", await shown() === "defender,cloudtrail,llmnr" && await page.$$eval("#gallery .card", c => c.every(x => !x.getAnimations().length)));
+    check("quick clicks end on the last choice", await shown() === "llmnr,forensics" && await page.$$eval("#gallery .card", c => c.every(x => !x.getAnimations().length)));
     /* Back from a project: the same filter and the same place */
     await page.locator("#llmnr").scrollIntoViewIfNeeded(); await page.waitForTimeout(200); const y = await page.evaluate(() => scrollY);
     await page.focus("#llmnr a"); await page.keyboard.press("Enter"); await page.waitForURL(url + at("llmnr"));
     check("a card opens its page from the keyboard", await page.textContent("h1") === "Network Traffic Analysis with Wireshark");
     await page.goBack(); await page.waitForSelector("#kinds:not([hidden])"); await page.waitForTimeout(900);
-    check("the back button returns to the same filter and the same place", page.url().split("#")[0] === url && await shown() === "defender,cloudtrail,llmnr" && Math.abs(await page.evaluate(() => scrollY) - y) < 30, Math.round(await page.evaluate(() => scrollY) - y) + "px");
+    check("the back button returns to the same filter and the same place", page.url().split("#")[0] === url && await shown() === "llmnr,forensics" && Math.abs(await page.evaluate(() => scrollY) - y) < 30, Math.round(await page.evaluate(() => scrollY) - y) + "px");
     await page.goForward(); check("and forward goes to the project again", page.url() === url + at("llmnr"));
     await page.context().close();
-    const calmPage = await open({ reducedMotion: "reduce" }); await calmPage.waitForSelector("#kinds:not([hidden])"); await calmPage.click('#kinds [data-show="study"]');
+    const calmPage = await open({ reducedMotion: "reduce" }); await calmPage.waitForSelector("#kinds:not([hidden])"); await calmPage.click('#kinds [data-show="design"]');
     check("with reduced motion the filter changes at once", await calmPage.$$eval("#gallery .card", a => a.filter(x => x.offsetParent).length) === 2 && await calmPage.evaluate(() => document.getAnimations().length === 0));
     await calmPage.context().close();
   }
@@ -335,7 +346,7 @@ function check(name, ok, info = "") {
     const names = ["help", "whoami", "about", "skills", "projects", "open", "experience", "education", "certs", "resume", "contact", "github", "linkedin", "clear"];
     const help = await type("help");
     check("help lists every command", names.slice(1).every(n => help.includes(n)));
-    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "IT Support & Cybersecurity"], ["about", "I’m Eduardo, based in Southern California.", "Amazon Air", "to develop my technical abilities."], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Academic project"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "November 24, 2026", "NSA Validated PoS and NSA CAE", "Python for IT Automation", "Starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
+    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "IT Support & Cybersecurity"], ["about", "I’m Eduardo, based in Southern California.", "Amazon Air", "to develop my technical abilities."], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Digital Forensics"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "November 24, 2026", "NSA Validated PoS and NSA CAE", "Python for IT Automation", "Introduction to AI and Security", "Starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
       const answer = await type(command);
       check(`command "${command}"`, words.every(w => answer.includes(w)), words.every(w => answer.includes(w)) ? "" : answer.slice(0, 200));
     }
@@ -635,8 +646,8 @@ function check(name, ok, info = "") {
 
     const school = await page.evaluate(() => { const text = e => e.textContent.replace(/\s+/g, " ").trim(), all = (s, from = document) => [...from.querySelectorAll(s)];
       return { degrees: all("#education article").map(a => ({ name: text(a.querySelector("h3")), school: text(a.querySelector(".tag")), facts: all(".facts > div", a).map(text), status: a.querySelector(".status") && text(a.querySelector(".status")) })), courses: Object.fromEntries(all(".courses section").map(s => [text(s.querySelector("h5")), all("li", s).map(text)])) }; });
-    const courses = { "IT Support & Infrastructure": ["IT Foundations", "IT Applications", "Networks", "Linux Foundations", "Business of IT - Applications"], "Cybersecurity": ["Network and Security - Applications", "Cyber Defense and Countermeasures", "Penetration Testing and Vulnerability Analysis", "Digital Forensics in Cybersecurity", "Information Systems Security"], "Cloud & Automation": ["Managing Cloud Security", "Python for IT Automation"] };
-    check("all twelve courses, with their exact titles", JSON.stringify(school.courses) === JSON.stringify(courses), JSON.stringify(school.courses));
+    const courses = { "IT Support & Infrastructure": ["IT Foundations", "IT Applications", "Networks", "Linux Foundations", "Business of IT - Applications"], "Cybersecurity": ["Network and Security - Applications", "Cyber Defense and Countermeasures", "Penetration Testing and Vulnerability Analysis", "Digital Forensics in Cybersecurity", "Information Systems Security"], "Cloud & Automation": ["Managing Cloud Security", "Python for IT Automation"], "Artificial Intelligence": ["Practical Applications of Prompt", "Introduction to AI and Security"] };
+    check("all fourteen courses, with their exact titles", JSON.stringify(school.courses) === JSON.stringify(courses), JSON.stringify(school.courses));
     const [bachelor, master] = school.degrees;
     check("the bachelor's degree: name, school, date and program recognition", bachelor.name === "Bachelor of Science, Cybersecurity and Information Assurance" && bachelor.school === "Western Governors University" && bachelor.facts.some(f => /^Degree awarded ?November 24, 2026$/.test(f)), JSON.stringify(bachelor));
     check("the NSA line is about the program, not a certification of a person", bachelor.facts.some(f => /^Academic program recognition ?NSA Validated PoS and NSA CAE$/.test(f)) && await page.evaluate(() => document.body.textContent.match(/NSA Validated/g).length) === 1);
