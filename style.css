@@ -432,11 +432,10 @@ h1 span{display:block;margin:.58em 0 0 var(--out);font-size:clamp(23px,.40em,36p
 .facts dd{margin-top:2px;font:500 18px/1.4 var(--title);font-stretch:106%;letter-spacing:-.008em}
 .facts a{display:inline-block;min-height:24px}
 .school h4{grid-column:1/-1;margin-top:clamp(40px,4.500vw,64px);font-size:22px;letter-spacing:-.018em;font-weight:450}
-.courses{grid-column:1/-1;display:grid;grid-template:auto 1fr/repeat(3,minmax(0,1fr));gap:36px clamp(28px,4vw,64px);margin-top:20px}
+/* Two rows of three groups: the short groups share the second row, so the headings of a row line up */
+.courses{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px clamp(28px,4vw,64px);margin-top:20px}
+@media(max-width:1100px){.courses{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .courses section{border-top:1px solid #24395a}
-/* Two long groups, and two short ones that share the third column */
-.courses section:nth-child(-n+2){grid-row:span 2}
-.courses section:nth-child(n+3){grid-column:3}
 /* A short blue mark on the line of every group */
 .courses section::before{content:"";display:block;width:56px;height:3px;margin-top:-1px;background:linear-gradient(135deg,var(--blue) calc(100% - 3px),#0000 0) 0 0/100% 100%}
 .courses h5{display:flex;align-items:center;gap:11px;margin:20px 0 0;font:500 17px/1.3 var(--title);font-stretch:108%;letter-spacing:-.01em;color:var(--ink)}
@@ -570,8 +569,7 @@ footer a{display:inline-block;min-height:24px}
   .tools-bar .btn+.btn{margin-left:4px}
   .tools-bar .btn{padding:0 13px}
   .bar{gap:10px}
-  .courses{display:block}
-  .courses section+section{margin-top:32px}
+  .courses{grid-template-columns:minmax(0,1fr);gap:32px}
   .hero .actions{margin-top:22px;gap:10px;width:100%}
   .hero .actions .btn{flex:1 1 100%}
   h1 span{font-size:.58em;margin-top:.42em}

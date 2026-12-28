@@ -356,7 +356,7 @@ function check(name, ok, info = "") {
     const names = ["help", "whoami", "about", "skills", "projects", "open", "experience", "education", "certs", "resume", "contact", "github", "linkedin", "clear"];
     const help = await type("help");
     check("help lists every command", names.slice(1).every(n => help.includes(n)));
-    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "IT Support & Cybersecurity"], ["about", "I’m Eduardo, based in Southern California.", "Amazon Air", "to develop my technical abilities."], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Digital Forensics"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "November 24, 2026", "NSA Validated PoS and NSA CAE", "Python for IT Automation", "Introduction to AI and Security", "Starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
+    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "IT Support & Cybersecurity"], ["about", "I’m Eduardo, based in Southern California.", "Amazon Air", "to develop my technical abilities."], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Digital Forensics"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "November 24, 2026", "NSA Validated PoS and NSA CAE", "Python for IT Automation", "Introduction to AI and Security", "Governance, Risk & Compliance", "Data Analytics - Applications", "Starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
       const answer = await type(command);
       check(`command "${command}"`, words.every(w => answer.includes(w)), words.every(w => answer.includes(w)) ? "" : answer.slice(0, 200));
     }
@@ -656,8 +656,25 @@ function check(name, ok, info = "") {
 
     const school = await page.evaluate(() => { const text = e => e.textContent.replace(/\s+/g, " ").trim(), all = (s, from = document) => [...from.querySelectorAll(s)];
       return { degrees: all("#education article").map(a => ({ name: text(a.querySelector("h3")), school: text(a.querySelector(".tag")), facts: all(".facts > div", a).map(text), status: a.querySelector(".status") && text(a.querySelector(".status")) })), courses: Object.fromEntries(all(".courses section").map(s => [text(s.querySelector("h5")), all("li", s).map(text)])) }; });
-    const courses = { "IT Support & Infrastructure": ["IT Foundations", "IT Applications", "Networks", "Linux Foundations", "Business of IT - Applications"], "Cybersecurity": ["Network and Security - Applications", "Cyber Defense and Countermeasures", "Penetration Testing and Vulnerability Analysis", "Digital Forensics in Cybersecurity", "Information Systems Security"], "Cloud & Automation": ["Managing Cloud Security", "Python for IT Automation"], "Artificial Intelligence": ["Practical Applications of Prompt", "Introduction to AI and Security"] };
-    check("all fourteen courses, with their exact titles", JSON.stringify(school.courses) === JSON.stringify(courses), JSON.stringify(school.courses));
+    const courses = {
+      "IT Support & Infrastructure": ["IT Foundations", "IT Applications", "Networks", "Linux Foundations", "Business of IT - Applications"],
+      "Cybersecurity": ["Network and Security - Applications", "Cyber Defense and Countermeasures", "Penetration Testing and Vulnerability Analysis", "Digital Forensics in Cybersecurity", "Information Systems Security", "Introduction to Cryptography", "Software Security and Testing"],
+      "Cloud & Automation": ["Managing Cloud Security", "Python for IT Automation", "Scripting and Programming - Foundations"],
+      "Artificial Intelligence": ["Practical Applications of Prompt", "Introduction to AI and Security"],
+      "Governance, Risk & Compliance": ["Managing Information Security", "Legal Issues in Information Security"],
+      "Data & Analytics": ["Data Management - Foundations", "Data Analytics - Applications"]
+    };
+    check("all 21 courses in six groups, with their exact titles", JSON.stringify(school.courses) === JSON.stringify(courses) && Object.values(school.courses).flat().length === 21, JSON.stringify(school.courses));
+    /* Three groups side by side on a computer, two on a tablet, one on a phone. The headings of a row line up, and no title is cut off. */
+    const crooked = [];
+    for (const [w, columns] of [[1920, 3], [1366, 3], [1101, 3], [1100, 2], [1024, 2], [768, 2], [761, 2], [760, 1], [390, 1], [320, 1]]) {
+      await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(60);
+      const c = await page.$$eval(".courses section", all => all.map(s => { const box = e => e.getBoundingClientRect(), r = box(s), icon = box(s.querySelector(".i")), h = s.querySelector("h5"), li = [...s.querySelectorAll("li")]; return { left: Math.round(r.left), right: r.right, top: Math.round(r.top), head: [h, li[0]].map(e => Math.round(box(e).top)).join(), end: Math.round(box(s.querySelector("ul")).bottom), inline: Math.abs(icon.left - box(li[0]).left) < 1, cut: [h, ...li].some(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) }; }));
+      const good = c.every((s, i) => { const row = c.slice(i - i % columns, i - i % columns + columns); return s.inline && !s.cut && s.right <= w && s.left === c[i % columns].left && row.every(q => q.top === s.top && q.head === s.head) && (i < columns || Math.abs(s.top - Math.max(...c.slice(i - i % columns - columns, i - i % columns).map(q => q.end)) - 34) <= 3); });
+      if (!good || new Set(c.map(s => s.left)).size !== columns) crooked.push(w + " " + JSON.stringify(c));
+    }
+    check("the course groups line up in three, two or one column, with nothing cut off", !crooked.length, crooked.join(" | "));
+    await page.setViewportSize({ width: 1366, height: 768 });
     const [bachelor, master] = school.degrees;
     check("the bachelor's degree: name, school, date and program recognition", bachelor.name === "Bachelor of Science, Cybersecurity and Information Assurance" && bachelor.school === "Western Governors University" && bachelor.facts.some(f => /^Degree awarded ?November 24, 2026$/.test(f)), JSON.stringify(bachelor));
     check("the NSA line is about the program, not a certification of a person", bachelor.facts.some(f => /^Academic program recognition ?NSA Validated PoS and NSA CAE$/.test(f)) && await page.evaluate(() => document.body.textContent.match(/NSA Validated/g).length) === 1);

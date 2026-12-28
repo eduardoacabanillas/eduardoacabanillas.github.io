@@ -6,7 +6,11 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 9.1 (December 27, 2026)
+## 9.2 (December 27, 2026)
+
+- Education: 21 courses in six groups, in two rows of three on a computer, two columns on a tablet and one on a phone.
+
+## 9.1 (December 27, 2026, `89f78ee`)
 
 - First screen: the introductory paragraph is gone. The degrees and certifications stand on three cards that lead to Education and Certifications.
 
