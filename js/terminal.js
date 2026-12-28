@@ -41,7 +41,7 @@ function project(t, arg, found) {
 /* go: where the page moves to when the command runs in the pop-up terminal */
 const commands = {
   help: { run: t => Object.entries(commands).filter(([, c]) => c.about).map(([n, c]) => { const r = row(t.button(n), c.about); r.classList.add("slim"); return r; }) },
-  whoami: { about: "Name and field", run: () => [head(say(".brand")), make("p", "", say("h1 span"))] },
+  whoami: { about: "Who I am", run: () => [head(say(".brand")), make("p", "", say("h1 span"))] },
   about: { about: "About me", go: "#about", run: () => $$(".bio p").map(p => make("p", "", say(p))) },
   skills: { about: "Skills by area", go: "#skills", run: (t, arg) => {
     const all = areas(), hit = arg && all.find(a => same(a.name, arg));

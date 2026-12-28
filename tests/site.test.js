@@ -224,7 +224,7 @@ function check(name, ok, info = "") {
     check("eight cards, each with a picture, title, type, description, technologies and one View Project link", list.map(c => [c.id, c.url, c.kind].join()).join("|") === pages.map(p => [p[0], at(p[0]), p[2]].join()).join("|") && list.every(c => c.parts && c.name && c.links === 1), JSON.stringify(list.filter(c => !c.parts || !c.name)));
     const fields = { "command-center": "Software Development · Operations Monitoring", network: "Network Security Engineering · Architecture Design", governance: "Governance, Risk & Compliance · Security Program Design", defender: "Incident Response · Endpoint & Identity Security", cloudtrail: "Cloud Security · SIEM Investigation", llmnr: "Network Forensics · Packet Analysis", phishing: "Security Operations · Incident Response", forensics: "Digital Forensics · Evidence Analysis" };
     check("each card names its technical field, and no card carries a disclaimer", list.every(c => c.tag === fields[c.id] && !/simulat|fiction|hypothetic|illustrative|academic|capstone|case study|guided|\blab\b/i.test(c.words)), list.map(c => c.tag).join(" | "));
-    check("the two designs are described as proposed", list.filter(c => c.kind === "design").every(c => /^Proposed /.test(c.words.trim().split("\n").map(l => l.trim())[2])));
+    check("the two designs are called design projects", list.filter(c => c.kind === "design").every(c => /^Design project /.test(c.words.trim().split("\n").map(l => l.trim())[2])));
     /* What kind of project it is stands on its own page */
     const types = { "command-center": "Independent project", network: "Simulated case study", governance: "Simulated case study", defender: "Guided simulations, SysDesks", cloudtrail: "Hands-on lab, CyberDefenders", llmnr: "Hands-on lab, CyberDefenders", phishing: "Academic project, WGU capstone", forensics: "Academic project" }, said = {};
     for (const [id] of pages) { const h = fs.readFileSync(path.join(root, at(id), "index.html"), "utf8"); said[id] = h.match(/<dt>Type<\/dt>\s*<dd>([^<]+)/)?.[1]; }
@@ -356,7 +356,7 @@ function check(name, ok, info = "") {
     const names = ["help", "whoami", "about", "skills", "projects", "open", "experience", "education", "certs", "resume", "contact", "github", "linkedin", "clear"];
     const help = await type("help");
     check("help lists every command", names.slice(1).every(n => help.includes(n)));
-    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "IT Support & Cybersecurity"], ["about", "I’m Eduardo, based in Southern California.", "Amazon Air", "to develop my technical abilities."], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Digital Forensics"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "November 24, 2026", "NSA Validated PoS and NSA CAE", "Python for IT Automation", "Introduction to AI and Security", "Governance, Risk & Compliance", "Data Analytics - Applications", "Starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
+    for (const [command, ...words] of [["whoami", "Eduardo Cabanillas", "Cybersecurity Graduate Seeking IT Support & SOC Roles"], ["about", "I’m Eduardo, based in Southern California.", "Amazon Air", "to develop my technical abilities."], ["skills", "Networking", "Cloud", "Identity and access"], ["skills networking", "Wireshark", "Nmap"], ["skills splunk", "Security operations"], ["projects", "Sortation Operations Command Center", "Digital Forensics"], ["experience", "Point of Contact", "Sep 2025", "Amazon Air", "100+ aircraft departures"], ["education", "Western Governors University", "Bachelor of Science", "November 24, 2026", "NSA Validated PoS and NSA CAE", "Python for IT Automation", "Introduction to AI and Security", "Governance, Risk & Compliance", "Data Analytics - Applications", "Starts January 2027"], ["certs", "CompTIA Security+", "ITIL 4 Foundation", "PeopleCert", "Verify"], ["contact", "eduardocabanillas0@icloud.com", "linkedin.com"]]) {
       const answer = await type(command);
       check(`command "${command}"`, words.every(w => answer.includes(w)), words.every(w => answer.includes(w)) ? "" : answer.slice(0, 200));
     }
@@ -637,10 +637,18 @@ function check(name, ok, info = "") {
   async function facts() {
     const page = await open(), clean = s => s.replace(/\s+/g, " ").trim();
     const hero = clean(await page.innerText(".intro"));
-    const lines = ["Eduardo Cabanillas", "IT Support & Cybersecurity", "Explore My Projects", "View Resume", "GitHub", "LinkedIn", "B.S.", "Completed November 2026", "M.S.", "Admitted · January 2027", "9 Certifications", "A+, Network+, Security+, CySA+, PenTest+ and more"];
+    const lines = ["Eduardo Cabanillas", "Cybersecurity Graduate Seeking IT Support & SOC Roles", "Explore My Projects", "View Resume", "GitHub", "LinkedIn", "B.S.", "Completed November 2026", "M.S.", "Admitted · January 2027", "9 Certifications", "A+, Network+, Security+, CySA+, PenTest+ and more"];
     check("the first screen says exactly what it should, in order", lines.every((l, i) => hero.indexOf(l) >= 0 && (!i || hero.indexOf(l) > hero.indexOf(lines[i - 1]))) && !await page.$(".intro p"), lines.filter(l => !hero.includes(l)).join(" | "));
-    check("tab title", await page.title() === "Eduardo Cabanillas | IT & Cybersecurity");
-    check("shared links use the same title", await page.getAttribute('meta[property="og:title"]', "content") === "Eduardo Cabanillas | IT & Cybersecurity");
+    const broken = [];
+    for (const w of [320, 360, 390, 430, 600, 760, 761, 1000, 1001, 1280, 1366, 1440, 1600, 1920, 2560]) {
+      await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(60);
+      const rows = await page.$eval("h1 span", s => { const r = document.createRange(); r.selectNodeContents(s); return new Set([...r.getClientRects()].filter(x => x.width > 2).map(x => Math.round(x.top))).size; });
+      if (rows !== 2) broken.push(w + ": " + rows);
+    }
+    check("the headline stands on two lines at every width", !broken.length, broken.join(" | "));
+    await page.setViewportSize({ width: 1366, height: 768 });
+    check("tab title", await page.title() === "Eduardo Cabanillas | Cybersecurity Portfolio");
+    check("shared links use the same title", await page.getAttribute('meta[property="og:title"]', "content") === "Eduardo Cabanillas | Cybersecurity Portfolio");
     const icons = await page.$$eval('link[rel="icon"], link[rel="apple-touch-icon"]', l => Promise.all(l.map(async x => { const i = new Image(); i.src = x.href; await i.decode(); return [i.naturalWidth, x.sizes.value]; })));
     check("tab icons load in the sizes they claim", icons.length === 4 && icons[0][0] === 16 && icons[1][0] === 32 && icons[3][0] === 180, JSON.stringify(icons));
     await jump(page, "#skills"); await page.waitForSelector(".core svg");

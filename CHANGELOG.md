@@ -6,7 +6,13 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 9.2 (December 27, 2026)
+## 9.3 (December 28, 2026)
+
+- The headline is "Cybersecurity Graduate Seeking IT Support & SOC Roles", also on the preview image for links to the homepage.
+- The browser tab says "Eduardo Cabanillas | Cybersecurity Portfolio", and the projects section is called "My Projects".
+- The network and governance cards call the work a design project.
+
+## 9.2 (December 27, 2026, `361d815`)
 
 - Education: 21 courses in six groups, in two rows of three on a computer, two columns on a tablet and one on a phone.
 
