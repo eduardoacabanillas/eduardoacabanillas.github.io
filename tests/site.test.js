@@ -52,7 +52,7 @@ function check(name, ok, info = "") {
 
   const runsOff = () => {
     const bad = [...document.querySelectorAll("body *")].filter(e => {
-      if (e.closest(".screen, .skip, svg, .scene, .stage, .view, .pic, #events, .deck, nav:not(.open), .tools-bar, .tips, .filter, .views, .steps, .hide") || e.closest("thead") && getComputedStyle(e.closest("thead")).clipPath !== "none") return false;
+      if (e.closest(".screen, .skip, svg, .scene, .stage, .view, .film .shot, .pic, #events, .deck, nav:not(.open), .tools-bar, .tips, .filter, .views, .steps, .hide") || e.closest("thead") && getComputedStyle(e.closest("thead")).clipPath !== "none") return false;
       const r = e.getBoundingClientRect();
       return r.width && (r.right > innerWidth + 1 || r.left < -1 || e.matches("h1, h2, h3, h4, p, dt, dd, th, td, .btn") && !e.closest(".fold") && e.clientWidth && e.scrollWidth > e.clientWidth + 1);
     }).map(e => e.tagName + "." + e.className + " " + e.textContent.trim().slice(0, 24));
@@ -92,7 +92,7 @@ function check(name, ok, info = "") {
   async function wide(widths) {
     await Promise.all(pages.map(async ([id]) => {
       const page = await open({ to: at(id), reducedMotion: "reduce", viewport: { width: 1366, height: 800 } }), out = [];
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(700); await page.evaluate(() => { for (const d of document.querySelectorAll(".more")) d.open = true; });
       for (const width of widths) {
         await page.setViewportSize({ width, height: 800 }); await page.waitForTimeout(150);
         const bad = await page.evaluate(runsOff);
@@ -232,24 +232,55 @@ function check(name, ok, info = "") {
     });
     check("the names of the four stages never cover each other", names === "", names);
     await calm.context().close();
+    /* The two other replays: the stages are the steps written below the film, and their texts always stay in view */
+    await Promise.all([["llmnr", "wire", 4, "Play Attack Replay"], ["phishing", "mail", 5, "Play Response Replay"]].map(async ([id, kind, n, call]) => {
+      const show = await open({ to: at(id), reducedMotion: "reduce" }), steps = show.locator("#steps .beats button"), bad = [], seen = new Set();
+      await show.waitForSelector("#replay.drawn"); await show.locator("#events").scrollIntoViewIfNeeded(); await show.waitForTimeout(600);
+      check(`${id}: with reduced motion the replay waits for the visitor`, (await show.textContent("#play")).trim() === call && !await show.$("#steps [aria-pressed=true]"));
+      const texts = await show.$$eval("#steps .beats li", all => all.map(li => [li.querySelector("h3").textContent, li.querySelector("p").textContent].join()).join("|")), source = fs.readFileSync(path.join(root, at(id), "index.html"), "utf8");
+      for (let i = 0; i < n; i++) {
+        await steps.nth(i).focus(); await show.keyboard.press("Enter"); await show.waitForTimeout(200);
+        seen.add(await show.$eval("#events", c => c.toDataURL()));
+        if (!await show.evaluate(i => [...document.querySelectorAll("#steps .beats li")].every((li, n) => li.matches(".on") === (n === i) && li.querySelector("button").getAttribute("aria-pressed") === String(n === i) && li.querySelector("p").checkVisibility()), i)) bad.push(i);
+      }
+      check(`${id}: its ${n} stages show ${n} different pictures, and every text stays in view`, await steps.count() === n && seen.size === n && !bad.length && texts.split("|").every(x => { const [h, ...p] = x.split(","); return source.includes(`<h3>${h}</h3><p>${p.join(",")}</p>`); }), bad.join() + " " + seen.size);
+      if (kind === "wire") await show.click("#play"); /* this film ends with all four stages in one picture */
+      check(`${id}: the replay ends`, (await show.textContent("#play")).trim() === "Play Again");
+      /* In the last picture no name covers another, and none leaves the picture */
+      const hit = await show.evaluate(async kind => {
+        const m = await import(`/js/${kind}.js`), bad = [], names = kind === "wire" ? [["Name resolution query", "LLMNR, UDP 5355"], ["Poisoned response", "Rogue host"], ["NTLM authentication", "SMB, TCP 445"], ["Credential exposure", "NTLM response captured"]] : [["Security alerts", "Elastic SIEM"], ["Root cause and scope", "Correlated alerts"], ["Containment", "Threat contained"], ["Verification", "Remediation verified"], ["Technical report", "Findings and residual risk"], ["Executive summary", "Incident and response"]];
+        for (const wide of [320, 360, 390, 480, 600, 699, 700, 760, 820, 1024, 1240, 1440, 1920, 2560]) {
+          const c = document.createElement("canvas"); c.style.cssText = `position:absolute;left:0;top:0;width:${wide}px;height:${wide < 701 ? 360 : Math.max(360, Math.min(680, wide * .41, 450))}px`; document.body.append(c);
+          const all = (m.createWire ?? m.createMail)(c, names).labels(); c.remove();
+          const shown = all.filter(Boolean);
+          if (!shown.length || shown.some((a, i) => a.left < 0 || a.left + a.wide > wide || a.top < 0 || shown.slice(i + 1).some(b => a.left < b.left + b.wide && b.left < a.left + a.wide && a.top < b.top + b.tall && b.top < a.top + a.tall))) bad.push(wide);
+        }
+        return bad.join();
+      }, kind);
+      check(`${id}: the names in the film never cover each other`, hit === "", hit);
+      await show.context().close();
+      const self = await open({ to: at(id) }); await self.waitForFunction(() => document.querySelector("#play").textContent.trim() === "Pause" && document.querySelector("#steps .on"), null, { timeout: 9000 }).catch(() => {});
+      const word = async () => (await self.textContent("#play")).trim(), ran = await word(), done = () => self.$eval("#steps .on button", b => +b.style.getPropertyValue("--done"));
+      await self.waitForTimeout(300); await self.click("#play"); await self.waitForTimeout(100); const held = await done(); await self.waitForTimeout(400);
+      check(`${id}: it starts by itself in view, and Pause holds it`, ran === "Pause" && await word() === "Play" && held > 0 && held === await done(), [ran, held].join());
+      await self.context().close();
+    }));
     /* The steps of a case: a click on a heading changes the picture, and so does scrolling */
-    for (const id of ["defender", "llmnr", "forensics", "phishing"]) {
+    for (const id of ["defender", "forensics"]) {
       const tour = await open({ to: at(id) }), steps = tour.locator("#steps .beats button"), bad = [];
       await tour.waitForSelector("#steps .beats button");
       const n = await steps.count(), now = () => tour.evaluate(() => [document.querySelector("#main .stage").dataset.on, [...document.querySelectorAll("#steps .beats li")].findIndex(x => x.matches(".on")), [...document.querySelectorAll("#steps .beats p")].every(p => p.checkVisibility({ visibilityProperty: true }) && p.getBoundingClientRect().height > 10)].join());
       for (let i = n - 1; i >= 0; i--) {
         await steps.nth(i).focus(); await tour.keyboard.press("Enter");
         if (!await until(tour, i => document.querySelector("#main .stage").dataset.on === "" + i, i, 3000)) bad.push(i);
-        await tour.waitForTimeout(id === "phishing" ? 60 : 500);
+        await tour.waitForTimeout(500);
         if (await now() !== `${i},${i},true`) bad.push(i + ":" + await now());
       }
-      check(`the ${n} steps of ${id} change its picture, and every text stays open`, n === { defender: 4, llmnr: 4, forensics: 5, phishing: 5 }[id] && !bad.length && await tour.$eval("#main .shot img", async i => { await i.decode(); return i.naturalWidth > 1000; }), bad.join(" "));
-      if (id !== "phishing") {
-        const seen = new Set(), inView = [];
-        await tour.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await tour.mouse.move(400, 500);
-        for (let y = 0; y < 26; y++) { await tour.mouse.wheel(0, 60); await tour.waitForTimeout(70); const [on] = (await now()).split(","); seen.add(on); inView.push(await tour.evaluate(on => { const p = document.querySelector("#main .shot").getBoundingClientRect(), l = document.querySelectorAll("#steps .beats li")[on].getBoundingClientRect(); return p.bottom > innerHeight * .5 && l.bottom > 60 && l.top < innerHeight; }, on)); }
-        check(`scrolling through ${id} shows its steps in order next to the picture`, [...seen].join() === [...Array(n).keys()].join() && inView.slice(0, 12).every(Boolean), [...seen].join() + " " + inView.join());
-      }
+      check(`the ${n} steps of ${id} change its picture, and every text stays open`, n === { defender: 4, forensics: 5 }[id] && !bad.length && await tour.$eval("#main .shot img", async i => { await i.decode(); return i.naturalWidth > 1000; }), bad.join(" "));
+      const seen = new Set(), inView = [];
+      await tour.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await tour.mouse.move(400, 500);
+      for (let y = 0; y < 26; y++) { await tour.mouse.wheel(0, 60); await tour.waitForTimeout(70); const [on] = (await now()).split(","); seen.add(on); inView.push(await tour.evaluate(on => { const p = document.querySelector("#main .shot").getBoundingClientRect(), l = document.querySelectorAll("#steps .beats li")[on].getBoundingClientRect(); return p.bottom > innerHeight * .5 && l.bottom > 60 && l.top < innerHeight; }, on)); }
+      check(`scrolling through ${id} shows its steps in order next to the picture`, [...seen].join() === [...Array(n).keys()].join() && inView.slice(0, 12).every(Boolean), [...seen].join() + " " + inView.join());
       await tour.context().close();
     }
     /* The fingerprint is a real SHA-256, checked here against the one Node works out */
@@ -288,6 +319,20 @@ function check(name, ok, info = "") {
     const calmly = await lit("#network path", "strokeDashoffset"), dim = await lit("#network", "borderColor");
     await page.hover("#network"); await page.waitForTimeout(1400);
     check("pointing at a card draws its lines and lights its border", calmly !== "0px" && await lit("#network path", "strokeDashoffset") === "0px" && await lit("#network", "borderColor") !== dim);
+    /* Each picture plays a short scene from its project, one at a time */
+    const runs = () => page.$$eval("#gallery .card.run", c => c.map(x => x.id).join()), frame = id => page.$eval(`#${id} .act`, c => c.toDataURL()), acts = [];
+    for (const [id] of pages) {
+      await page.locator("#" + id).scrollIntoViewIfNeeded(); await page.hover("#" + id);
+      const on = await until(page, id => document.querySelectorAll("#gallery .card.run").length === 1 && document.querySelector(`#${id}.run .pic.live`), id, 6000); await page.waitForTimeout(700);
+      if (id === "command-center") { acts.push(on && await until(page, () => document.querySelector(".glass.on i"))); continue; }
+      const one = await frame(id); await page.waitForTimeout(450); acts.push(on && one !== await frame(id));
+    }
+    check("pointing at a card plays its scene, and only that one", acts.length === 8 && acts.every(Boolean), acts.join());
+    await page.evaluate(() => document.getElementById("hold").click()); await page.waitForTimeout(150);
+    const was2 = await frame("forensics"); await page.waitForTimeout(500);
+    check("the pause button stops the scenes", was2 === await frame("forensics"));
+    await page.evaluate(() => document.getElementById("hold").click()); await page.mouse.move(5, 400); await page.locator("#cloudtrail").scrollIntoViewIfNeeded();
+    check("without the pointer the cards in view take turns", await until(page, () => { window.turns ??= new Set(); const r = document.querySelectorAll("#gallery .card.run"); if (r.length > 1) turns.add("two at once"); if (r.length) turns.add(r[0].id); return turns.size > 1; }, null, 20000) && !await page.evaluate(() => turns.has("two at once")), await page.evaluate(() => [...turns].join()));
     /* The filter */
     const shown = () => page.$$eval("#gallery .card", a => a.filter(x => x.offsetParent).map(x => x.id).join());
     for (const kind of ["software", "design", "operations", "forensics", ""]) {
@@ -309,6 +354,7 @@ function check(name, ok, info = "") {
     await page.context().close();
     const calmPage = await open({ reducedMotion: "reduce" }); await calmPage.waitForSelector("#kinds:not([hidden])"); await calmPage.click('#kinds [data-show="design"]');
     check("with reduced motion the filter changes at once", await calmPage.$$eval("#gallery .card", a => a.filter(x => x.offsetParent).length) === 2 && await calmPage.evaluate(() => document.getAnimations().length === 0));
+    check("and the pictures of the projects stand still", await calmPage.$$eval("#gallery .act, #gallery .glass, #gallery .run", all => all.length) === 0);
     await calmPage.context().close();
   }
 
@@ -578,9 +624,9 @@ function check(name, ok, info = "") {
     }
     await page.tap(".hub:nth-of-type(4)");
     check("a tap on an area opens its skills", (await page.$$eval(".rack b", b => b.map(x => x.textContent).join())).includes("Endpoint isolation"));
-    const desk = await open({ to: at("phishing"), ...devices["iPhone 13"], defaultBrowserType: undefined }); await desk.waitForSelector("#steps button");
-    const x = () => desk.$eval("#steps .shot", e => e.getBoundingClientRect().left), was = await x(); await desk.tap("#steps .beats li:nth-child(4) button"); await desk.waitForTimeout(900);
-    check("on a phone the wide picture moves to the picked stage", was - await x() > 100, Math.round(was - await x()) + "px");
+    const desk = await open({ to: at("phishing"), ...devices["iPhone 13"], defaultBrowserType: undefined }); await desk.waitForSelector("#replay.drawn");
+    await desk.tap("#steps .beats li:nth-child(4) button"); await desk.waitForTimeout(900);
+    check("on a phone a tap on a stage shows it in the replay", await desk.evaluate(() => document.querySelector("#steps .beats li:nth-child(4)").matches(".on") && document.querySelector("#events").getBoundingClientRect().height >= 340 && document.documentElement.scrollWidth <= innerWidth));
     await desk.context().close();
     await jump(page, "#network", 90); await page.waitForTimeout(1300);
     check("on a phone the cards are lit without pointing at them", await page.$eval("#network path", p => getComputedStyle(p).strokeDashoffset) === "0px");
@@ -591,7 +637,7 @@ function check(name, ok, info = "") {
       const low = await page.$$eval("a, button, select, input", all => all.filter(x => x.offsetParent && !x.closest(".skip")).map(x => [x.textContent.trim().slice(0, 24) || x.ariaLabel, Math.round(x.getBoundingClientRect().height)]).filter(x => x[1] < 24));
       check(`tap targets on ${id} are at least 24px tall`, !low.length, JSON.stringify(low.slice(0, 5)));
     }
-    await page.goto(url + at("llmnr")); await page.waitForSelector("#steps button"); await page.locator("#steps li").nth(2).scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
+    await page.goto(url + at("defender")); await page.waitForSelector("#steps button"); await page.locator("#steps li").nth(2).scrollIntoViewIfNeeded(); await page.waitForTimeout(400);
     check("on a phone the picture stays above the steps", await page.evaluate(() => { const p = document.querySelector(".tour > .stage").getBoundingClientRect(), bar = document.querySelector(".bar").getBoundingClientRect(); return Math.abs(p.top - bar.bottom) < 4 && p.bottom < innerHeight * .6; }));
     await page.tap("#menu"); check("the menu opens on a project page", await page.isVisible("#nav")); await page.tap("#nav a:nth-child(4)"); await page.waitForURL(url + "#skills"); await page.waitForSelector("#skillbox.ready", { state: "attached" });
     const small = await page.$$eval("a, button, summary", all => all.filter(x => x.offsetParent && !x.closest(".skip")).map(x => [x.textContent.trim().slice(0, 24) || x.ariaLabel, Math.round(x.getBoundingClientRect().height)]).filter(x => x[1] < 24));
@@ -609,7 +655,7 @@ function check(name, ok, info = "") {
     await jump(dash, ".space", 80); await dash.waitForTimeout(1300);
     check("the dashboard is flat and readable once in view", await dash.$eval("#deck", d => d.matches(".flat") && getComputedStyle(d).transform === "none" && getComputedStyle(d.querySelector("img")).filter === "none"));
     await dash.context().close();
-    const tour = await open({ to: at("llmnr") }); await tour.waitForSelector("#hold:not([hidden])"); await tour.waitForTimeout(700);
+    const tour = await open({ to: at("governance") }); await tour.waitForSelector("#hold:not([hidden])"); await jump(tour, "#response"); await tour.waitForTimeout(700);
     const running = p => p.evaluate(() => document.getAnimations().filter(a => a.playState === "running" && a.animationName).length), before = await running(tour);
     await tour.evaluate(() => document.getElementById("hold").click());
     check("Pause motion stops the moving lines on a project page", before > 0 && await running(tour) === 0 && await tour.getAttribute("#hold", "aria-pressed") === "true", before + " were moving");
@@ -681,6 +727,31 @@ function check(name, ok, info = "") {
     await bare.goto(url); await bare.waitForTimeout(1500);
     check("without WebGL the still picture stays and nothing breaks", await bare.evaluate(() => !document.querySelector("canvas.on") && document.querySelector(".room img").naturalWidth > 0 && !!document.querySelector(".board .hub")));
     await none.close();
+  }
+
+  /* One camera through the page: into the operations center, over the airfield, away from the Earth */
+  async function journey() {
+    const context = await browser.newContext({ viewport: { width: 640, height: 480 } }), page = await context.newPage(); page.on("pageerror", e => errors.push(e.message));
+    await page.addInitScript(() => { const name = new WeakMap(), P = WebGLRenderingContext.prototype, u = P.uniform1f, three = P.uniform3fv, find = P.getUniformLocation; window.sent = {};
+      P.getUniformLocation = function (p, n) { const at = find.call(this, p, n); if (at) name.set(at, n); return at; }; P.uniform1f = function (at, v) { if (at) sent[name.get(at)] = v; return u.call(this, at, v); }; P.uniform3fv = function (at, v) { if (at && name.get(at) === "eye") window.eye = [...v]; return three.call(this, at, v); };
+      /* The test browser draws slowly. This clock hides that, so the live scenes stay on. */
+      let now = 0; window.requestAnimationFrame = run => setTimeout(() => run(now += 16), 4); });
+    await card(page); await page.goto(url); const on = id => page.waitForSelector(`#${id}.on`, { timeout: 15000 }).then(() => true, () => false); await on("opscenter");
+    /* The camera follows the page: forward into the room, */
+    const flat = await page.evaluate(() => sent.push); await page.evaluate(() => scrollTo({ top: innerHeight * .5, behavior: "instant" }));
+    check("the camera goes forward into the room as the page scrolls", await until(page, was => sent.push > was + .4, flat), flat?.toFixed(2) + " to " + (await page.evaluate(() => sent.push)).toFixed(2));
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); check("and back again", await until(page, () => sent.push < .1));
+    /* in for a landing, out along the runway, */
+    /* Waits until the camera has arrived. It keeps drifting a little. */
+    const settle = async read => { let a = NaN; for (let i = 0; i < 40; i++) { await page.waitForTimeout(220); const b = await page.evaluate(read); if (Math.abs(b - a) < 1.5) return; a = b; } };
+    const part = async top => { await page.evaluate(top => scrollBy({ top: document.getElementById("experience").getBoundingClientRect().top - innerHeight * top, behavior: "instant" }), top); await on("airfield"); await settle(() => eye[2]); return page.evaluate(() => eye); };
+    const [high, low, out] = [await part(.6), await part(-.1), await part(-.55)];
+    check("the camera lands at the airfield and leaves along the runway", high[1] > low[1] + 100 && high[2] > low[2] + 300 && out[1] > low[1] + 5 && out[2] < low[2] - 40, [high, low, out].map(e => e.map(Math.round).join(" ")).join(" | "));
+    /* and away from the Earth */
+    await page.evaluate(() => scrollBy({ top: document.getElementById("contact").getBoundingClientRect().bottom - innerHeight * 1.6, behavior: "instant" }));
+    const planet = await on("horizon"); await settle(() => sent.radius); const close = await page.evaluate(() => sent.radius); await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" })); await until(page, () => sent.dawn > .97);
+    const whole = await page.evaluate(() => [sent.radius, sent.dawn]); check("the camera moves away from the Earth as the sun comes up", planet && close > whole[0] * 1.15 && whole[1] > .97, [close, ...whole].map(n => n?.toFixed(2)).join());
+    await context.close();
   }
 
   async function marks() {
@@ -807,7 +878,8 @@ function check(name, ok, info = "") {
     /* The same for the project pages */
     const works = { "command-center": ["Nine floor-wide performance indicators.", "183", "Synthetic"], network: ["172.20.10.0/24", "$616,000"], governance: ["Risk Assessment Matrix", "PCI DSS"], defender: ["Endpoint isolation", "Telemetry collection failure"], cloudtrail: ["4,032", "Unauthorized IAM account creation."], llmnr: ["Poisoned response", "UDP 5355"], phishing: ["Containment", "Reporting Deliverables"], forensics: ["Recovered deleted files", "10 pieces of potential forensic evidence"] };
     for (const [id] of pages) {
-      const plain = await open({ to: at(id), javaScriptEnabled: false }), words = await plain.innerText("main"), source = fs.readFileSync(path.join(root, at(id), "index.html"), "utf8");
+      const plain = await open({ to: at(id), javaScriptEnabled: false }); for (const s of await plain.locator(".more summary").all()) { await s.focus(); await plain.keyboard.press("Enter"); }
+      const words = await plain.innerText("main"), source = fs.readFileSync(path.join(root, at(id), "index.html"), "utf8");
       check(`${id} can be read without JavaScript, and has no notes about the site`, works[id].every(w => words.includes(w)) && await plain.locator("main button:visible").count() === 0 && !notes.test(words) && !first.test(words) && !/\u2014/.test(source) && (words.match(/synthetic/gi) || []).length === (id === "command-center" ? 1 : 0), works[id].filter(w => !words.includes(w)).join() + " " + (words.match(notes) || words.match(first) || [""])[0] + " " + await plain.locator("main button:visible").count());
       await plain.context().close();
     }
@@ -823,7 +895,7 @@ function check(name, ok, info = "") {
   /* The governance case study: its parts, and numbers that have to agree with each other */
   async function governance() {
     const page = await open({ to: at("governance") });
-    check("every part of the case study is on the page", (await page.$$eval("main > section[id] h2", h => h.map(x => x.textContent))).join() === "Overview,Risk Assessment Matrix,Security Governance Structure,Regulatory Compliance Mapping,Incident Response Lifecycle,Business Continuity Workflow,Proposed Security Roadmap,Board Report,Security Policies,Role-Based Training,Skills,References,Contact", (await page.$$eval("main > section[id] h2", h => h.map(x => x.textContent))).join());
+    check("every part of the case study is on the page", (await page.$$eval("main > section[id] h2", h => h.map(x => x.textContent))).join() === "Overview,Risk Assessment Matrix,Security Governance Structure,Regulatory Compliance Mapping,Incident Response Lifecycle,Business Continuity Workflow,Proposed Security Roadmap,Board Report,Security Policies,Role-Based Training,References,Skills,Contact", (await page.$$eval("main > section[id] h2", h => h.map(x => x.textContent))).join());
     const all = await page.evaluate(() => [...document.querySelectorAll("main > *:not(.related, .turn, #contact)")].map(e => e.textContent).join(" "));
     check("it is labeled once as a simulated case study of a fictional company with hypothetical figures", /Simulated case study/.test(await page.textContent(".sheet")) && /fictional.*All ratings, staffing, and recovery objectives are hypothetical\./.test(await page.textContent(".lead")) && all.match(/fictional|hypothetical|simulated case/gi).length === 3);
     check("it names no school, course or employer", !/WGU|Western Governors|course|grade|assessment task|university|Amazon/i.test(all));
@@ -862,6 +934,7 @@ function check(name, ok, info = "") {
     check("every recovery target is shorter than the longest outage allowed", plan.aims);
     check("eight public standards are linked", plan.refs === 8 && plan.links);
     /* The response plan and the continuity plan */
+    await page.click("#continuity .more summary");
     for (const [id, n] of [["response", 5], ["impact", 5]]) {
       const bad = []; for (let i = n - 1; i >= 0; i--) { await page.locator(`#${id} .beats button`).nth(i).click(); await page.waitForTimeout(60); if (await page.getAttribute(`#${id} .stage`, "data-on") !== "" + i) bad.push(i); }
       check(`the ${n} steps of the ${id} plan change its picture`, await page.locator(`#${id} .beats button`).count() === n && !bad.length, bad.join());
@@ -870,6 +943,27 @@ function check(name, ok, info = "") {
     const plain = await open({ to: at("governance"), javaScriptEnabled: false });
     check("without scripts both ratings of every risk are shown", await plain.locator("#risks .rate b:visible").count() === 16 && await plain.locator("main button:visible").count() === 0, [await plain.locator("#risks .rate b:visible").count(), await plain.locator("main button:visible").count()].join());
     await plain.close();
+  }
+
+  /* The two long pages show the main points first. The rest opens on request, and nothing is lost. */
+  async function drawers() {
+    const sizes = { network: [900, 6, ["Eleven VLANs with gateways on the firewalls.", "$616,000", "All risk ratings, traffic flows, schedules, and costs are illustrative."], ["172.20.220.0/27", "UDP 500, 4500", "Default deny enforced with documented rule owners.", "On-site vendor support during cutover.", "Immutable offsite backups", "RFC 1918"]], governance: [700, 7, ["Four of eight risks are rated critical.", "1 in place, 5 partial, 4 gaps", "All ratings, staffing, and recovery objectives are hypothetical."], ["Chief Information Security Officer", "Art. 39(1)(b)", "RPO 24 h, RTO 3 days, MTD 7 days", "Two-hour RTO for boarding", "Defined retention periods for all passenger data", "Cardholder data handling", "NIST SP 800-61"]] };
+    for (const [id, [most, least, first, later]] of Object.entries(sizes)) {
+      const page = await open({ to: at(id) }), read = () => page.innerText("main").then(x => x.replace(/\s+/g, " ")); await page.waitForTimeout(400);
+      const short = await read(), n = short.split(" ").length;
+      check(`${id} opens with the main points in fewer than ${most} words`, n < most && first.every(w => short.includes(w)) && later.every(w => !short.includes(w)), n + " words " + later.filter(w => short.includes(w)).concat(first.filter(w => !short.includes(w))).join(" | "));
+      const all = page.locator(".more summary"), count = await all.count();
+      for (const s of await all.all()) { await s.focus(); await page.keyboard.press("Enter"); }
+      await page.waitForTimeout(600); const long = await read();
+      check(`${id}: all ${count} details open with the keyboard`, count >= least && later.every(w => long.includes(w)), later.filter(w => !long.includes(w)).join(" | "));
+      check(`${id}: each button says how much is inside`, await page.$$eval(".more", all => all.map(d => { const say = d.querySelector("summary span").textContent, k = +say.match(/\d+/)[0], rows = d.querySelectorAll("tbody tr").length || d.querySelectorAll(".org h3").length || d.querySelectorAll("dl.points dt").length || d.querySelectorAll(".used li").length || d.querySelectorAll(".refs a").length || d.querySelectorAll(".beats li").length || d.querySelectorAll(".asks li").length; return rows === k ? "" : say + " but " + rows; }).join("")) === "");
+      for (const s of await all.all()) await s.click();
+      let left = 0; for (let i = 0; i < 20 && left !== n; i++) { await page.waitForTimeout(200); left = (await read()).split(" ").length; }
+      check(`${id}: and close again`, left === n, left + " words");
+      await page.evaluate(() => dispatchEvent(new Event("beforeprint"))); const paper = await page.$$eval(".more", all => all.every(d => d.open)); await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+      check(`${id}: everything is on the printed page`, paper && await page.$$eval(".more", all => all.every(d => !d.open)));
+      await page.context().close();
+    }
   }
 
   /* The network case study: the map, the panel beside it, and numbers that have to agree with each other */
@@ -1014,7 +1108,7 @@ function check(name, ok, info = "") {
     await phone.locator("[data-do=expand]").tap(); await phone.waitForTimeout(700);
     check("the full-screen map fills the width of a phone", await phone.evaluate(() => { const r = document.querySelector(".node[data-id=internet] rect").getBoundingClientRect(); return r.width > innerWidth * .85; }));
     await phone.close();
-    const plain = await open({ to: at("network"), javaScriptEnabled: false });
+    const plain = await open({ to: at("network"), javaScriptEnabled: false }); for (const s of await plain.locator(".more summary").all()) { await s.focus(); await plain.keyboard.press("Enter"); }
     check("without scripts every word of the network project can be read", await plain.locator("main .unit:visible").count() === 23 && await plain.locator("main .flow-case li:visible").count() === 36 && await plain.locator("main .finding:visible").count() === 10 && await plain.locator("#decisions tbody tr:visible").count() === 12 && await plain.locator("main button:visible").count() === 0, [await plain.locator("main .flow-case li").count(), await plain.locator("main button:visible").count()].join());
     await plain.close();
   }
@@ -1038,6 +1132,8 @@ function check(name, ok, info = "") {
     await page.click('#nav a[href="#contact"]'); check("Contact is on the resume page itself", await until(page, () => { const t = document.querySelector("#contact h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .8; }));
     await page.click('#nav a[href="../#skills"]'); await page.waitForURL(url + "#skills"); check("the menu on the resume page leads back to the homepage", true);
     await page.goto(url); await page.click(".bar .btn.main"); check("Resume in the header opens the page", await there());
+    /* The answer in the terminal is read before the resume opens */
+    await page.route(/\/resume\/$/, async r => { await new Promise(go => setTimeout(go, 500)); await r.continue(); });
     for (const [from, words] of [["", "resume"], [at("cloudtrail"), "cv"], [at("network"), "open resume"]]) {
       await page.goto(url + from); await page.click("#open-term"); await page.fill("#drawer .entry input", words); await page.keyboard.press("Enter");
       const links = await page.$$eval("#drawer .out > :last-child a", a => a.map(x => x.textContent + " " + x.getAttribute("href").split("/").slice(-2).join("/") + (x.hasAttribute("download") ? " download" : "")).join());
@@ -1056,7 +1152,7 @@ function check(name, ok, info = "") {
     const plain = await open({ to: "resume/", javaScriptEnabled: false }); check("the resume works without JavaScript", await plain.isVisible(".box") && await plain.isVisible(".over a[download]")); await plain.context().close();
   }
 
-  const groups = { resume, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, marks, facts, governance, network, network2, access };
+  const groups = { resume, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, journey, marks, facts, drawers, governance, network, network2, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

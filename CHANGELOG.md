@@ -6,7 +6,15 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 10.4 (December 28, 2026)
+## 11.0 (December 28, 2026)
+
+- The picture on each project card plays a short scene from its own project: traffic fills the four network zones, the eight risks move to their projected ratings, an infected computer is cut off and cleaned, a disk is read piece by piece, and a frame moves over the parts of the Command Center dashboard. The cards for CloudTrail, Wireshark and phishing play their replays. One card plays at a time.
+- The Wireshark and phishing pages have a replay like the one on the CloudTrail page. The stages are the steps that were already on those pages, and their texts always stay in view.
+- The network and governance pages show their main points first, with about half as many words. The other tables and lists open with a click on a line that says what is inside. Nothing was deleted, and all of it is on the printed page.
+- Scrolling down the homepage moves one camera from place to place: forward into the operations center, in for a landing at the airfield and out again along the runway, and away from the Earth as the sun comes up.
+- On phones, the month numbers above the roadmap of the network project no longer cover each other.
+
+## 10.4 (December 28, 2026, `4339668`)
 
 - All text is about 10% smaller, on every page and every screen size. The headings are smaller too, and the first sentence of About Me is much quieter.
 - There is more space between the project cards, inside them, and between the points of each job.

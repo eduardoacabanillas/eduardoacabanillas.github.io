@@ -35,7 +35,7 @@ export function createGallery(cards, calm) {
   if (buttons.some(b => b.dataset.show === history.state?.kind)) show(history.state.kind, true);
 
   /* The picture of the picked card moves into place on the next page, where the browser can do that */
-  const carry = (card, on) => { const p = card?.querySelector(".in img:last-of-type"); if (p) p.style.viewTransitionName = on ? "picture" : ""; };
+  const carry = (card, on) => { const p = card?.querySelector(on ? ".whole.live .act, .pic:not(.whole.live) .in img:last-of-type" : "[style*=view-transition-name]"); if (p) p.style.viewTransitionName = on ? "picture" : ""; };
   addEventListener("pageswap", e => { if (e.viewTransition) carry(cards.find(c => c.link.href === e.activation?.entry?.url)?.card, true); });
   addEventListener("pagereveal", async e => {
     for (const c of cards) carry(c.card, false);

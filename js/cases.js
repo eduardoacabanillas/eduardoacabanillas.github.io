@@ -30,19 +30,11 @@ export function steps(box) {
     if (p) { p.replaceWith(fold); fold.append(p); fold.id = `${box.id}-step-${i}`; b.setAttribute("aria-controls", fold.id); }
     return b;
   });
-  /* In the wide layout of the phishing case and the incident response plan every step stays open.
-     There the buttons only say which one is current. */
-  const wide = matchMedia("(min-width:1001px)"), open = () => box.matches(".desk, .spread") && wide.matches;
   const pick = i => {
     stage.dataset.on = i;
-    items.forEach((li, n) => {
-      const b = buttons[n]; li.classList.toggle("on", n === i);
-      if (open()) { b.removeAttribute("aria-expanded"); b.setAttribute("aria-current", n === i ? "step" : "false"); }
-      else { b.removeAttribute("aria-current"); b.setAttribute("aria-expanded", n === i); }
-    });
+    items.forEach((li, n) => { li.classList.toggle("on", n === i); buttons[n].setAttribute("aria-expanded", n === i); });
   };
   for (const part of stage.querySelectorAll("[data-step]")) part.onclick = () => pick(+part.dataset.step);
-  wide.addEventListener("change", () => pick(+stage.dataset.on));
   pick(0);
   live(stage);
 }

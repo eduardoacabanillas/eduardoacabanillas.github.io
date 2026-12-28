@@ -16,10 +16,16 @@ if (contents) {
   });
 }
 
+/* ---------- Details that open on request: on paper all of them are open ---------- */
+const folds = $$(".more");
+let shut = [];
+addEventListener("beforeprint", () => { shut = folds.filter(d => !d.open); for (const d of shut) d.open = true; });
+addEventListener("afterprint", () => { for (const d of shut) d.open = false; });
+
 /* ---------- The steps of a case and the picture next to them ---------- */
 load("cases").then(m => {
   for (const box of $$(".tour")) m.walk(box, onScroll, still);
-  for (const box of $$(".desk, .duo")) m.steps(box);
+  for (const box of $$(".duo")) m.steps(box);
   if ($("seal")) m.fingerprint($("seal"));
 });
 if ($("risks")) load("governance").then(m => m.ratings($("risks")));
@@ -98,26 +104,20 @@ function tests() {
 }
 if ($("cells")) tests();
 
-/* ---------- The attack replay over the CloudTrail events ----------
-   The names, findings, techniques and mitigations come from the text further down the page. */
-function replay() {
-  const canvas = $("events"), figure = $("replay"), play = $("play"), row = $("steps"), steps = [...row.children], read = $("read"), first = [...read.children];
-  const rows = $$("#findings tbody tr").map(tr => [...tr.cells].map(c => c.textContent.trim())), fixes = $$("#prevention dt").map(e => e.textContent);
-  const answers = rows.map(([, finding, technique], i) => [["Finding", finding], ["MITRE ATT&CK", technique], ["Mitigation", [[0], [1, 3], [2], [2]][i].map(n => fixes[n]).join(", ")]]);
-  answers.push([["Result", "Illustrated attack sequence across the full dataset, reconstructed from account compromise to persistent access."]]);
-  let field = null, ease = null, redraw = () => {}, t = 0, playing = false, now = -1, words = "", old = null, last = null, turn = 1, timer = 0, early = -1, fresh = true, inView = false, wait = 0;
+/* ---------- The replays ----------
+   One player for the three of them: CloudTrail, Wireshark and phishing. js/field.js, js/wire.js and js/mail.js draw the films.
+   steps: one button for each stage. make: loads the film. tell(k): stage k begins, or -1 before the start. mine: the visitor has pressed something. */
+function player({ steps, make, tell, mine = () => {}, alone = () => {} }) {
+  const canvas = $("events"), figure = $("replay"), play = $("play"), call = play.textContent.trim(), end = steps.length - 1;
+  let film = null, ease = null, redraw = () => {}, t = 0, playing = false, now = null, words = "", old = null, last = null, turn = 1, timer = 0, early = -1, fresh = true, inView = false, wait = 0;
+  canvas.hidden = play.hidden = false;
 
   /* The stage, its text and the button follow the time of the film */
   function show() {
-    const chapters = field?.chapters, k = !t || !chapters ? -1 : Math.min(4, chapters.findIndex((c, i) => t < chapters[i + 1] || i === 4));
+    const chapters = film?.chapters, k = !t || !chapters ? -1 : Math.min(end, chapters.findIndex((c, i) => t < chapters[i + 1] || i === end));
     if (chapters) steps.forEach((b, i) => b.style.setProperty("--done", t ? Math.max(0, Math.min(1, (t - chapters[i]) / (chapters[i + 1] - chapters[i]))) : 0));
-    if (k !== now) {
-      now = k;
-      steps.forEach((b, i) => b.setAttribute("aria-pressed", i === k));
-      read.replaceChildren(...k < 0 ? first : answers[k].map(([name, text]) => { const p = document.createElement("p"), b = document.createElement("b"); b.textContent = name; p.append(b, " ", text); return p; }));
-      const b = steps[Math.max(0, k)]; row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: still() ? "instant" : "smooth" });
-    }
-    const say = playing ? "Pause" : !t ? "Play Attack Replay" : field && t >= field.length ? "Play Again" : "Play";
+    if (k !== now) { now = k; steps.forEach((b, i) => b.setAttribute("aria-pressed", i === k)); tell(k); }
+    const say = playing ? "Pause" : !t ? call : film && t >= film.length ? "Play Again" : "Play";
     if (say === words) return;
     words = say; play.lastElementChild.textContent = say;
     play.querySelector("use").setAttribute("href", playing ? "#i-pause" : "#i-play");
@@ -129,22 +129,21 @@ function replay() {
   /* With reduced motion, or while motion is paused, the replay is a row of still pictures */
   function next() {
     clearTimeout(timer);
-    if (!playing || !field) return;
-    if (still()) { t = field.stops.find(s => s > t + .01) ?? field.length; if (t >= field.length) playing = false; else timer = setTimeout(next, 3200); }
+    if (!playing || !film) return;
+    if (still()) { t = film.stops.find(s => s > t + .01) ?? film.length; if (t >= film.length) playing = false; else timer = setTimeout(next, 3200); }
     redraw(); show();
   }
-  /* It starts by itself the first time most of it is in view, and plays once. As soon as the visitor presses something, it is theirs.
-     A screen reader reads the stages aloud only when the visitor asked for them. */
+  /* It starts by itself the first time most of it is in view, and plays once. As soon as the visitor presses something, it is theirs. */
   function auto() {
     clearTimeout(wait);
-    if (fresh && inView && field && !still()) wait = setTimeout(() => { if (still()) return; fresh = false; read.setAttribute("aria-live", "off"); playing = true; next(); }, 900);
+    if (fresh && inView && film && !still()) wait = setTimeout(() => { if (still()) return; fresh = false; alone(); playing = true; next(); }, 900);
   }
-  const touched = () => { fresh = false; clearTimeout(wait); read.removeAttribute("aria-live"); };
+  const touched = () => { fresh = false; clearTimeout(wait); mine(); };
   new IntersectionObserver(all => { inView = all.at(-1).isIntersecting; auto(); }, { threshold: .6 }).observe(canvas);
   function toggle() {
     touched();
     if (playing) return stop();
-    if (field && t >= field.length) jump(0);
+    if (film && t >= film.length) jump(0);
     playing = true;
     const r = figure.getBoundingClientRect(), bar = 64;
     if (r.top < bar || r.bottom > innerHeight) scrollBy({ top: Math.min(r.top - bar, r.top + r.height / 2 - (innerHeight + bar) / 2), behavior: still() ? "instant" : "smooth" });
@@ -154,24 +153,25 @@ function replay() {
   /* While it plays, a stage goes on from its start. Otherwise it shows the picture of that stage. */
   const pick = i => {
     touched();
-    if (!field) { early = i; return; }
-    clearTimeout(timer); jump(playing && !still() && i < 4 ? field.chapters[i] + .01 : field.stops[i]);
-    if (i === 4 || still()) playing = false;
+    if (!film) { early = i; return; }
+    const whole = film.stops[i] >= film.length;
+    clearTimeout(timer); jump(playing && !still() && !whole ? film.chapters[i] + .01 : film.stops[i]);
+    if (whole || still()) playing = false;
     redraw(); show();
   };
   steps.forEach((b, i) => b.onclick = () => pick(i));
   $("hold").addEventListener("click", () => { if (still() && playing) stop(); auto(); });
+  show();
 
   near(canvas, async () => {
-    const m = await load("field"); ease = m.ease;
-    field = m.createField(canvas, rows.map(([name, , technique]) => [name, technique.split(" ")[0]]));
+    ({ film, ease } = await make(canvas));
     redraw = animate(canvas, (time, gap) => {
       if (still()) turn = 1;
       if (turn < 1) turn = Math.min(1, turn + gap / 1200);
-      else if (playing && !still()) { t = Math.min(field.length, t + gap / 1000); if (t >= field.length) playing = false; }
-      const s = field.state(t);
+      else if (playing && !still()) { t = Math.min(film.length, t + gap / 1000); if (t >= film.length) playing = false; }
+      const s = film.state(t);
       if (turn < 1) { const q = ease(turn); s.forEach((v, i) => s[i] = old[i] + (v - old[i]) * q); }
-      last = s; field.draw(time, s); show();
+      last = s; film.draw(time, s); figure.classList.add("drawn"); show();
     });
     new ResizeObserver(redraw).observe(canvas);
     if (early >= 0) pick(early);
@@ -179,4 +179,40 @@ function replay() {
     auto();
   });
 }
-if ($("events")) replay();
+
+/* CloudTrail. The names, findings, techniques and mitigations come from the text further down the page.
+   A screen reader reads the stages aloud only when the visitor asked for them. */
+function trail() {
+  const row = $("steps"), steps = [...row.children], read = $("read"), first = [...read.children];
+  const rows = $$("#findings tbody tr").map(tr => [...tr.cells].map(c => c.textContent.trim())), fixes = $$("#prevention dt").map(e => e.textContent);
+  const answers = rows.map(([, finding, technique], i) => [["Finding", finding], ["MITRE ATT&CK", technique], ["Mitigation", [[0], [1, 3], [2], [2]][i].map(n => fixes[n]).join(", ")]]);
+  answers.push([["Result", "Illustrated attack sequence across the full dataset, reconstructed from account compromise to persistent access."]]);
+  player({
+    steps,
+    make: async canvas => { const [{ createField }, { ease }] = await Promise.all([load("field"), load("film")]); return { film: createField(canvas, rows.map(([name, , technique]) => [name, technique.split(" ")[0]])), ease }; },
+    tell: k => {
+      read.replaceChildren(...k < 0 ? first : answers[k].map(([name, text]) => { const p = document.createElement("p"), b = document.createElement("b"); b.textContent = name; p.append(b, " ", text); return p; }));
+      const b = steps[Math.max(0, k)]; row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: still() ? "instant" : "smooth" });
+    },
+    mine: () => read.removeAttribute("aria-live"),
+    alone: () => read.setAttribute("aria-live", "off")
+  });
+}
+
+/* Wireshark and phishing. The stages are the steps written under the film: their headings become the buttons, and their text always stays in view.
+   The second line of each name in the film. The phishing case ends with two reports. */
+const notes = {
+  wire: ["LLMNR, UDP 5355", "Rogue host", "SMB, TCP 445", "NTLM response captured"],
+  mail: [["Security alerts", "Elastic SIEM"], ["Root cause and scope", "Correlated alerts"], ["Containment", "Threat contained"], ["Verification", "Remediation verified"], ["Technical report", "Findings and residual risk"], ["Executive summary", "Incident and response"]]
+};
+function reel(box) {
+  const items = $$(".beats li", box), kind = box.dataset.film;
+  const steps = items.map(li => { const h = li.querySelector("h3"), b = document.createElement("button"); b.type = "button"; b.textContent = h.textContent; h.replaceChildren(b); return b; });
+  const names = notes[kind].map((note, i) => typeof note === "string" ? [steps[i].textContent, note] : note);
+  player({
+    steps,
+    make: async canvas => { const [m, { ease }] = await Promise.all([load(kind), load("film")]); return { film: (m.createWire ?? m.createMail)(canvas, names), ease }; },
+    tell: k => items.forEach((li, i) => li.classList.toggle("on", i === k))
+  });
+}
+if ($("findings") && $("events")) trail(); else if ($("events")) reel($("steps"));

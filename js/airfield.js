@@ -372,7 +372,7 @@ export function createAirfield(canvas, box) {
 
   return {
     /* Draws one frame. True once there is a picture, false while preparing, null if it can't work. */
-    draw({ time, sharp = 1, lean = [0, 0], spin = 0, rise = 0 }) {
+    draw({ time, sharp = 1, lean = [0, 0], spin = 0, land = 1, rise = 0 }) {
       if (gone || gl.isContextLost()) return null;
       if (!ready) {
         if (quiet && all.some(p => !gl.getProgramParameter(p.program, quiet.COMPLETION_STATUS_KHR))) return false;
@@ -383,9 +383,11 @@ export function createAirfield(canvas, box) {
       if (!W || !H) return true;
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
       gl.viewport(0, 0, W, H);
-      /* The camera drifts slowly, follows the pointer a little and climbs as the page scrolls */
-      const eye = [31 + Math.sin(time * .045) * 6 + lean[0] * 6, 58 + Math.sin(time * .031 + 1) * 4 - lean[1] * 5 + rise * 46, Math.sin(time * .026) * 12];
-      const yaw = Math.sin(time * .038) * .012 + spin, x = (b.left + b.width / 2 - a.left) * sharp, y = (a.bottom - b.top - b.height / 2) * sharp;
+      /* The camera comes in over the runway while land goes from 0 to 1, and climbs out along it with rise.
+         In between it drifts slowly and follows the pointer a little. */
+      const far = 1 - land;
+      const eye = [31 + far * far * 130 + Math.sin(time * .045) * 6 + lean[0] * 6, 58 + far * far * 330 + Math.sin(time * .031 + 1) * 4 - lean[1] * 5 + rise ** 1.5 * 120, far ** 1.5 * 1300 - rise ** 1.4 * 420 + Math.sin(time * .026) * 12];
+      const yaw = far * far * .055 + Math.sin(time * .038) * .012 + spin, x = (b.left + b.width / 2 - a.left) * sharp, y = (a.bottom - b.top - b.height / 2 + b.width * (far * far * .05 - rise * .26)) * sharp; /* the nose goes down, then up */
       const use = p => { gl.useProgram(p.program); gl.uniform2f(p.at.size, W, H); gl.uniform2f(p.at.center, x, y); gl.uniform1f(p.at.focal, b.width * sharp); gl.uniform1f(p.at.time, time); gl.uniform1f(p.at.yaw, yaw); gl.uniform3fv(p.at.eye, eye); gl.uniform3fv(p.at.beam, beam); };
 
       /* Two departures take turns */

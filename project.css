@@ -54,6 +54,33 @@ a.back:hover .i{translate:-4px 0}
 .body .i,.decide .i{display:inline-block;width:15px;height:15px;margin-left:3px;vertical-align:-2px}
 .body .result,.result{max-width:26em;font:400 clamp(19px,1.653vw,24px)/1.38 var(--title);font-stretch:109%;letter-spacing:-.018em;color:var(--ink)}
 .result+p{margin-top:20px!important}
+/* Details that open on request. The summary says what is inside. */
+.more{border-block:1px solid var(--rule)}
+.more+.more{border-top:0}
+.full>.more{margin-top:30px}
+.full>.more+.more{margin-top:0}
+.more summary{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;position:relative;min-height:60px;padding:10px 40px 10px 0;font:500 16px/1.4 var(--title);font-stretch:108%;letter-spacing:-.008em;cursor:pointer;list-style:none;transition:color .2s}
+.more summary::-webkit-details-marker{display:none}
+.more summary span{font:400 15px/1.4 var(--body);letter-spacing:0;color:var(--muted)}
+.more summary:hover{color:var(--ice)}
+.more summary::after{content:"";position:absolute;right:8px;top:50%;width:9px;height:9px;margin-top:-7px;border:solid var(--ice);border-width:0 2px 2px 0;rotate:45deg;transition:rotate .3s var(--ease),translate .3s var(--ease)}
+.more[open] summary::after{rotate:225deg;translate:0 5px}
+/* A section that is one drawer. Those that follow each other form a list. */
+.more summary h2{font-size:clamp(19px,1.600vw,23.500px)}
+.drawer-row>.more{margin-top:0}
+.drawer-row .more summary{min-height:74px}
+.drawer-row+.drawer-row{margin-top:0}
+.drawer-row+.drawer-row>.more{border-top:0}
+.more>div{padding:4px 0 28px}
+.more>div>:first-child{margin-top:0}
+.more .points,.more .points>div:last-child{border-bottom:0}
+.more .asks ol:last-child{margin-bottom:0}
+.hint{margin-bottom:22px;font-size:15px;color:var(--muted)}
+@supports(interpolate-size:allow-keywords){
+  .more{interpolate-size:allow-keywords}
+  .more::details-content{height:0;overflow:clip;overflow-clip-margin:8px;transition:height .4s var(--ease),content-visibility .4s allow-discrete}
+  .more[open]::details-content{height:auto}
+}
 .points{border-bottom:1px solid var(--rule)}
 .points>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.550fr);gap:4px clamp(24px,3vw,44px);padding:15px 0 16px;border-top:1px solid var(--rule)}
 .points dt{font:500 16px/1.4 var(--title);font-stretch:108%;letter-spacing:-.008em}
@@ -89,12 +116,22 @@ a.back:hover .i{translate:-4px 0}
 .js .walk .beats li:not(.on) p{color:#74839a}
 .walk .on p{color:#c3d0e2}
 
-/* Phishing: a wide desk, and the five stages under it */
-.desk{position:relative}
-.long .title{position:relative;z-index:1}
 /* CloudTrail: the events run to the edges of the window */
 .cloud .evidence{position:relative;margin-top:-1vw}
 .film{position:relative}
+/* Wireshark and phishing: a picture of the film until the film itself is there, and the stages under it */
+.reel .shot,.reel #events{width:calc(100% + 2*var(--gutter));height:clamp(360px,min(41vw,56svh),680px);margin:0 calc(0px - var(--gutter))}
+.reel .shot{display:grid;justify-content:center;transition:opacity .7s}
+.reel .shot img{width:auto;max-width:none;height:clamp(360px,min(41vw,56svh),680px)}
+.reel #events{position:absolute;top:0;left:0}
+.drawn .shot{opacity:0}
+.reel{position:relative;margin-top:6px}
+.reel .beats{position:relative;margin-top:26px;border:0}
+.reel .beats li{border-top:3px solid var(--rule)}
+.reel .beats li::before{display:none}
+.reel .beats button::before{content:"";position:absolute;inset:-3px 0 auto;height:3px;background:var(--blue);transform:scaleX(var(--done,0));transform-origin:0 0}
+.reel .beats p{margin-top:4px;transition:color .3s}
+.reel .on p{color:#c3d0e2}
 #events{width:calc(100% + 2*var(--gutter));margin:0 calc(0px - var(--gutter)) -20px;height:clamp(360px,min(41vw,56svh),680px);cursor:pointer;-webkit-mask:linear-gradient(#0000,#000 9%,#000 84%,#0000);mask:linear-gradient(#0000,#000 9%,#000 84%,#0000)}
 /* The button starts in the middle of the picture, and waits in the corner once the replay has begun */
 #play{position:absolute;left:50%;top:58%;translate:-50% -50%;white-space:nowrap}
@@ -128,7 +165,7 @@ a.back:hover .i{translate:-4px 0}
 .study>.last{padding-block:clamp(64px,7vw,108px)}
 .study>.last::after{display:none}
 /* The picture of the card becomes the picture of the page */
-.tour .shot img,.desk .shot img,.view img,.screen{view-transition-name:picture}
+.tour .shot img,.reel .shot img,.view img,.screen{view-transition-name:picture}
 /* The pictures fade out evenly, so no edge shows */
 .tour .shot img,.gov>.view img{-webkit-mask:radial-gradient(ellipse 60% 60%,#000 66%,#0000);mask:radial-gradient(ellipse 60% 60%,#000 66%,#0000)}
 
@@ -245,19 +282,13 @@ a.back:hover .i{translate:-4px 0}
 #response .shot{margin-top:-4%}
 #response .shot img{-webkit-mask:radial-gradient(closest-side,#000 72%,#0000);mask:radial-gradient(closest-side,#000 72%,#0000)}
 #response .s0{translate:-50% -88%}#response .s1{translate:-32% -62%}#response .s4{translate:-68% -62%}
-@media(min-width:1001px){
-  .spread .beats .fold{grid-template-rows:1fr;visibility:visible}
-  .spread .beats li{padding:15px 0 16px}
-  .spread .beats li:not(.on) p{color:#74839a}
-  .spread .beats p{transition:color .3s}
-}
 /* Continuity */
 .flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:26px}
 .flow li{padding:15px 14px 16px 30px;background:var(--raised);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);margin-right:-10px}
 .flow li:first-child{padding-left:18px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%)}
 .flow li:last-child{margin-right:0}
 .flow p{margin-top:4px;font-size:14.500px;line-height:1.4;color:var(--muted)}
-#impact{margin-top:34px;grid-template-rows:auto 1fr;gap:20px clamp(36px,4.500vw,76px)}
+#impact{margin-top:8px;grid-template-rows:auto 1fr;gap:20px clamp(36px,4.500vw,76px)}
 .tracks{position:relative;padding-bottom:30px}
 .track{position:relative;z-index:0;height:62px;cursor:pointer;border-bottom:1px solid var(--rule)}
 .track::before{content:"";position:absolute;inset:0;background:var(--raised);opacity:0;transition:opacity .25s}
@@ -292,10 +323,15 @@ a.back:hover .i{translate:-4px 0}
 .road p{grid-area:1/1;justify-self:end;padding-right:22px;font-size:14.500px;color:var(--muted)}
 .road i{position:relative;grid-row:1;grid-column:calc(var(--from) + 1)/calc(var(--to) + 1);height:18px;border-radius:2px;background:linear-gradient(90deg,#2a5cab,var(--blue))}
 /* Board report */
-.brief{display:grid;grid-template-columns:minmax(0,1.100fr) minmax(0,1fr);gap:40px clamp(40px,6vw,104px);margin-top:30px}
-.compare{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:36px}
+.brief{margin-top:30px}
+.brief>div{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px clamp(28px,4vw,64px)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .stack{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:12px 0 9px}
-.stack i{aspect-ratio:.62;border-radius:2px;background:color-mix(in srgb,var(--tone) 72%,var(--bg))}
+.status{margin-top:26px}
+.status .stack{grid-template-columns:repeat(10,1fr);max-width:560px;margin:0 0 9px}
+.status .stack i{aspect-ratio:auto;height:30px}
+.status p{font-size:15px;color:var(--muted)}
+.stack i{aspect-ratio:.9;border-radius:2px;background:color-mix(in srgb,var(--tone) 72%,var(--bg))}
 .compare p,.asks p{font-size:15px;line-height:1.5;color:var(--muted)}
 .asks ol{margin:12px 0 28px}
 .asks li{padding:13px 0;border-top:1px solid var(--rule);font-size:15px;line-height:1.5;color:var(--muted)}
@@ -305,7 +341,7 @@ a.back:hover .i{translate:-4px 0}
 .refs a{display:inline-flex;align-items:center;gap:4px;min-height:28px}
 .refs .i{width:16px;height:16px}
 @media(max-width:1000px){
-  .duo,.brief{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
+  .duo,.brief>div{grid-template-columns:minmax(0,1fr);grid-template-rows:none}
   .duo>:is(.stage,.beats,.key){grid-column:1;grid-row:auto}
   .matrix{max-width:none}
   #response .shot{margin-top:0}
@@ -522,7 +558,6 @@ html:has(.net-full[open]){overflow:hidden}
 .decide td a{padding-block:2px}
 .decide td:nth-of-type(2){color:#d3deed}
 /* Addresses and rules */
-.plans{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.750fr);gap:36px clamp(40px,5vw,84px);align-items:start}
 .net .map{font-size:15px}
 .net .map tbody th{width:auto}
 .net .map :is(th,td){padding:10px 16px 10px 0}
@@ -535,7 +570,6 @@ html:has(.net-full[open]){overflow:hidden}
 .net .road li::before{left:470px;background-size:20% 100%}
 .net .road p{padding-right:30px}
 .net .road h3{padding-right:140px}
-.net .road .done{grid-area:2/1;justify-self:start;font-size:15px;line-height:1.4}
 .net .road i{grid-row:1/3;align-self:center}
 /* Budget */
 .sum{font-size:16px;color:var(--muted)}
@@ -558,7 +592,6 @@ html:has(.net-full[open]){overflow:hidden}
   .net-say .text{display:inline-flex;flex:none;color:var(--ice)}
   .to-map{display:inline-flex;margin:8px 0 0 -6px;color:var(--ice)}
   .heat{max-width:560px}
-  .plans{grid-template-columns:minmax(0,1fr)}
   .net :is(.months,.road li){grid-template-columns:minmax(0,340px) repeat(15,minmax(0,1fr))}
   .net .road li::before{left:340px}
   .decide :is(th,td){padding-right:20px}
@@ -593,7 +626,6 @@ html:has(.net-full[open]){overflow:hidden}
   .net .map :is(th,td){padding:9px 8px 9px 0}
   /* A rule takes two lines: who and what, then where to and how */
   .net .rules,.net .rules tbody{display:block}
-  .net .rules caption{position:static;display:block;width:auto;height:auto;padding-bottom:6px;clip-path:none;text-align:left;font-size:14px;color:var(--muted)}
   .net .rules thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .net .rules tr{display:grid;grid-template:"n from act" "n to how"/28px minmax(0,1fr) fit-content(42%);gap:2px 16px;padding:10px 0;border-bottom:1px solid var(--rule)}
   .net .rules tbody :is(th,td){padding:0;border:0}
@@ -605,10 +637,9 @@ html:has(.net-full[open]){overflow:hidden}
   .net .rules td:nth-child(5){grid-area:act;text-align:right;white-space:nowrap}
   .net .rules td:last-child::before{display:inline-block;width:8px;height:8px;margin:0 7px 0 0}
   .net .road li{padding:12px 0 16px}
-  .net .study .months{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .net.study .months{grid-template-columns:repeat(5,minmax(0,1fr))}
   .net .road h3{padding-right:92px}
   .net .road p{top:12px;padding:0}
-  .net .road .done{position:static;margin-top:3px}
   .net .road i{margin-left:calc((var(--from) - 1)/15*100%);width:calc((var(--to) - var(--from))/15*100%)}
   .net .road li::before{left:0;bottom:10px}
   .costs>div{grid-template-columns:minmax(0,1fr)}
@@ -652,24 +683,6 @@ html:has(.net-full[open]){overflow:hidden}
 [data-project=defender] .stage:is([data-on="2"],[data-on="3"]) .off-go{display:none}
 [data-project=defender] .stage:is([data-on="2"],[data-on="3"]) .at-devices{color:var(--muted)}
 [data-project=defender] [data-on="0"] .at-laptop{color:#fecaca}
-/* Wireshark: 0 question, 1 false answer, 2 sign in, 3 captured */
-.at-a{left:15.500%;top:76%}.at-b{left:30%;top:18%}.at-r{left:81%;top:73%;color:#fecaca!important}
-[data-project=llmnr] .go{display:none}
-[data-project=llmnr] [data-on="0"] :is(.q),[data-project=llmnr] [data-on="1"] .w,[data-project=llmnr] [data-on="2"] .s{display:inline}
-[data-project=llmnr] .w{stroke:var(--red)}
-[data-project=llmnr] [data-on="1"] :is(.la,.lr){stroke:#a24a55}
-[data-project=llmnr] .rogue{stroke:var(--red);opacity:.85}
-[data-project=llmnr] [data-on="3"] .rogue{stroke-width:3;opacity:1}
-[data-project=llmnr] [data-on="0"] .ask,[data-project=llmnr] [data-on="2"] .ask{opacity:.9}
-[data-project=llmnr] [data-on="3"] .hurt{opacity:.9;stroke:#fecaca}
-/* Phishing: the line lights up as far as the picked stage */
-.long .beats{border:0}
-.long .stage{margin-inline:calc(0px - var(--gutter));margin-top:-3.500vw}
-.long .floor{stroke:#33507a}
-.long .way{stroke-dasharray:100 100;stroke-dashoffset:100}
-.long [data-on="0"] .shot{--at:6.2%}.long [data-on="1"] .shot{--at:28.0%}.long [data-on="2"] .shot{--at:50.2%}.long [data-on="3"] .shot{--at:71.6%}.long [data-on="4"] .shot{--at:93.4%}
-.long [data-on="0"] .way{stroke-dashoffset:93.3}.long [data-on="1"] .way{stroke-dashoffset:71.9}.long [data-on="2"] .way{stroke-dashoffset:50}.long [data-on="3"] .way{stroke-dashoffset:29}.long [data-on="4"] .way{stroke-dashoffset:0}
-.long .stage:is([data-on="2"],[data-on="3"],[data-on="4"]) .iso{opacity:.9}
 /* Forensics: the tracks of the disk, and ten marks */
 [data-project=forensics] .ring{opacity:.0}
 [data-project=forensics] [data-on="0"] .t0,[data-project=forensics] [data-on="1"] .t1,[data-project=forensics] [data-on="2"] .t2,[data-project=forensics] [data-on="3"] .t3{opacity:1;stroke-width:2.500}
@@ -687,11 +700,7 @@ html:has(.net-full[open]){overflow:hidden}
 
 /* ============ Smaller screens ============ */
 @media(min-width:1001px){
-  /* The five stages of the phishing case stand under the objects they are about */
-  .long .beats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 28px;margin-top:-6.500vw;border:0}
-  .long .beats .fold{grid-template-rows:1fr;visibility:visible}
-  .long .beats li:not(.on) p{color:#74839a}
-  .long .beats p{transition:color .3s}
+  .reel .beats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0 28px}
   .net .net-view{top:calc(var(--bar) + 46px)}
 }
 @media(max-width:1120px){.contents>div{margin-inline:calc(0px - var(--gutter));padding-inline:var(--gutter)}}
@@ -716,8 +725,6 @@ html:has(.net-full[open]){overflow:hidden}
   .walk{padding-top:26px}
   .walk .beats li{padding:clamp(18px,4.200vh,38px) 0}
   .shot{overflow:hidden}
-  .long .stage{margin:6px calc(0px - var(--gutter)) 0}
-  .long .beats{margin-top:0}
 }
 @media(max-width:760px){
   .sheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
@@ -736,13 +743,11 @@ html:has(.net-full[open]){overflow:hidden}
   .access li b{font-size:26px}
   .shot span{font-size:13.500px;padding:2px 8px}
   /* The desk is wider than the phone, so it moves to the stage that is picked */
-  .long .shot{width:230%;margin-block:-8vw;translate:clamp(-56.500%,calc(21.700% - var(--at,8%)),0%);transition:translate .7s var(--ease)}
-  .long .stage{overflow:hidden}
   .shot .go{stroke-width:5}
   .tour .stage{overflow:clip}
   .tour .shot{width:118%;max-width:none;margin-left:-9%}
-  .at-devices{left:26%}.at-net{left:74%}.at-a{left:19%}.at-r{left:80%}
-  #events{height:360px}
+  .at-devices{left:26%}.at-net{left:74%}
+  #events,.reel .shot,.reel .shot img{height:360px}
   #replay .steps button{flex:none}
   .read{grid-template-columns:1fr;gap:12px;min-height:236px}
   .cloud figcaption{display:block}

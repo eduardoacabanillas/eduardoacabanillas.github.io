@@ -111,6 +111,10 @@ canvas{display:block}
 .hero .scene::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(#070b1400,#070b1480 55%,var(--bg));pointer-events:none}
 /* The room always covers the first screen. The video wall begins 41% into the picture, and --wall is where it lands: clear of the text. */
 .room{--wall:max(43.500vw,calc(var(--gutter) + var(--text) + 36px));--w:max(106vw,calc(min(100svh,1080px)*1.885),min(var(--wall)/.41,2900px));position:absolute;aspect-ratio:2200/1238;width:var(--w);left:clamp(100vw - var(--w),var(--wall) - var(--w)*.41,0px);top:-3%}
+/* The camera goes forward as the page starts to scroll: the room stays longer than the text and its light goes down */
+.room{translate:0 calc(var(--go,0)*17svh)}
+.wall .room{scale:calc(1 + var(--go,0)*.11);transform-origin:64% 42%}
+.hero .scene{opacity:calc(1 - var(--go,0)*.75)}
 .room img{width:100%;height:100%}
 /* In a window that is narrow for its height, the picture gets smaller, so all eight screens fit. The floor then ends in the dark. */
 @media(min-width:1001px) and (max-width:1240px),(min-width:1001px) and (max-aspect-ratio:3/2){
@@ -139,6 +143,7 @@ canvas{display:block}
 .hero .intro,.hero .scene::before,.hero .scene::after{transition:opacity .35s}
 .dive .intro,.dive .hero .scene::before,.dive .hero .scene::after,.dive main>:not(.hero),.dive .bar{opacity:0;transition:opacity .35s}
 .dive :is(.wall,.reticle,.room img){visibility:hidden}
+.dive .hero .scene{opacity:1}
 .scene canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1s;touch-action:pan-y}
 .scene canvas.on{opacity:1;cursor:grab}
 /* The lights go down at the end of the flight, because the project page is dark */
@@ -314,12 +319,21 @@ h1 span{display:block;margin:.58em 0 0 var(--out);font-size:clamp(20.500px,0.348
 .in .second{position:absolute;inset:0;opacity:0}
 .in svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .in path{fill:none;stroke:var(--ice);stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100 100;stroke-dashoffset:101;opacity:0;transition:stroke-dashoffset 1.100s var(--ease),opacity .3s}
-.in .red{stroke:var(--red)}
 .of-network{--w:104%}.of-governance{--w:82%}.of-defender{--w:120%}.of-cloudtrail{--w:112%}.of-llmnr{--w:114%}.of-phishing{--w:103%}.of-forensics{--w:86%}
-.of-phishing path{stroke-width:2}
 :is(.of-governance,.of-forensics) .in{-webkit-mask:linear-gradient(90deg,#0000,#000 14% 86%,#0000);mask:linear-gradient(90deg,#0000,#000 14% 86%,#0000)}
 [data-view=operations] .of-phishing .in{-webkit-mask:linear-gradient(#0000,#000 26% 72%,#0000);mask:linear-gradient(#0000,#000 26% 72%,#0000)}
 [data-view=forensics] .of-llmnr{-webkit-mask:linear-gradient(#000 72%,#0000);mask:linear-gradient(#000 72%,#0000)}
+/* The scenes of the cards, from js/scenes.js: over the picture, or in its place. The card that plays is lit. */
+.act{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s}
+.pic.live .act{opacity:1}
+.pic.live svg{display:none}
+.pic.whole .in{transition:opacity .7s}
+.pic.whole.live .in{opacity:0}
+.card.run{--dim:1;--glow:1.5}
+.card.run .pic::after{opacity:1}
+.glass{position:absolute;inset:0;overflow:hidden;border-radius:5px;opacity:0;transition:opacity .6s}
+.glass.on{opacity:1}
+.glass i{position:absolute;left:0;top:0;width:100%;height:100%;border:2px solid var(--ice);border-radius:5px;box-shadow:0 0 0 2000px #070b1494;transition:left .9s var(--ease),top .9s var(--ease),width .9s var(--ease),height .9s var(--ease)}
 .about{flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:26px 30px 30px}
 .card h3{font-size:clamp(18px,1.392vw,20.500px);line-height:1.22;letter-spacing:-.018em;font-stretch:113%}
 .card[data-kind=design] h3{font-size:clamp(19.500px,1.610vw,23px)}

@@ -230,7 +230,8 @@ export function createGlobe(canvas, box, { map, sun = [.86, .44, .02], dawn = 0,
 
   return {
     /* Draws one frame. True once there is a picture, false while preparing, null if it can't work. */
-    draw({ time, sharp = 1, lean = [0, 0], spin = 0 }) {
+    /* near: 1 is close to the edge of the planet, before sunrise. 0 is the whole view. */
+    draw({ time, sharp = 1, lean = [0, 0], spin = 0, near = 0 }) {
       if (gone || gl.isContextLost()) return null;
       if (!ready) {
         if (!image || quiet && all.some(p => !gl.getProgramParameter(p.program, quiet.COMPLETION_STATUS_KHR))) return false;
@@ -242,16 +243,18 @@ export function createGlobe(canvas, box, { map, sun = [.86, .44, .02], dawn = 0,
       if (!W || !H) return true;
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
       gl.viewport(0, 0, W, H);
-      const x = (b.left + b.width / 2 - a.left) * sharp, y = (a.bottom - b.top - b.height / 2) * sharp, radius = b.width / 2 * sharp;
-      const turn = matrix(yaw + time * .016 + spin + lean[0] * .22, pitch + lean[1] * .14);
+      /* Seen from closer, the planet is larger. The place where the sun comes up stays where it is. */
+      const whole = b.width / 2 * sharp, radius = whole * (1 + near ** 1.5 * 1.7), [u, v] = light.map(n => n / Math.hypot(light[0], light[1]));
+      const x = (b.left + b.width / 2 - a.left) * sharp + u * (whole - radius), y = (a.bottom - b.top - b.height / 2) * sharp + v * (whole - radius);
+      const turn = matrix(yaw + near * .55 + time * .016 + spin + lean[0] * .22, pitch + lean[1] * .14);
       const use = p => {
         gl.useProgram(p.program);
         gl.uniform2f(p.at.size, W, H); gl.uniform2f(p.at.center, x, y);
-        gl.uniform1f(p.at.radius, radius); gl.uniform1f(p.at.dist, dist); gl.uniform1f(p.at.time, time);
+        gl.uniform1f(p.at.radius, radius); gl.uniform1f(p.at.dist, dist - (dist - 1.7) * near); gl.uniform1f(p.at.time, time);
         gl.uniformMatrix3fv(p.at.turn, false, turn);
       };
       gl.disable(gl.BLEND);
-      use(sphere); gl.uniform1f(sphere.at.dawn, dawn); gl.uniform3fv(sphere.at.sun, light); gl.uniform1i(sphere.at.map, 0);
+      use(sphere); gl.uniform1f(sphere.at.dawn, dawn * (1 - near * .8)); gl.uniform3fv(sphere.at.sun, light); gl.uniform1i(sphere.at.map, 0);
       feed([["full", 2]]); gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.enable(gl.BLEND);
       use(ribbons); gl.uniform1f(ribbons.at.wide, Math.max(2.6, Math.min(3.6, radius / sharp * .009)) * sharp);

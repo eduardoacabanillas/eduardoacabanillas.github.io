@@ -7,7 +7,7 @@
 <meta property="og:image:alt" content="Enterprise Secure Network Architecture and Modernization. Two firewalls and two core switches above four separate network zones.">
 <!-- shared:head -->
 <meta name="author" content="Eduardo Cabanillas">
-<meta name="version" content="10.4">
+<meta name="version" content="11.0">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070b14">
@@ -19,19 +19,19 @@
 <meta property="og:title" content="Enterprise Secure Network Architecture &amp; Modernization">
 <meta property="og:description" content="Simulated case study: enterprise network redesign with eleven VLANs, default-deny firewall policies, redundant core infrastructure, and Zero Trust access.">
 <meta property="og:url" content="https://eduardoacabanillas.github.io/projects/secure-network-architecture/">
-<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/secure-network-architecture/share.jpg?v=10.4">
+<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/secure-network-architecture/share.jpg?v=11.0">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../../brand/icon-16.png?v=10.4" type="image/png" sizes="16x16">
-<link rel="icon" href="../../brand/icon-32.png?v=10.4" type="image/png" sizes="32x32">
-<link rel="icon" href="../../icon.svg?v=10.4" type="image/svg+xml" sizes="any">
-<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=10.4">
+<link rel="icon" href="../../brand/icon-16.png?v=11.0" type="image/png" sizes="16x16">
+<link rel="icon" href="../../brand/icon-32.png?v=11.0" type="image/png" sizes="32x32">
+<link rel="icon" href="../../icon.svg?v=11.0" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=11.0">
 <link rel="preload" href="../../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../style.css?v=10.4">
-<link rel="stylesheet" href="../../project.css?v=10.4">
-<link rel="modulepreload" href="../../js/app.js?v=10.4">
-<script type="module" src="../../js/project.js?v=10.4"></script>
+<link rel="stylesheet" href="../../style.css?v=11.0">
+<link rel="stylesheet" href="../../project.css?v=11.0">
+<link rel="modulepreload" href="../../js/app.js?v=11.0">
+<script type="module" src="../../js/project.js?v=11.0"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"Enterprise Secure Network Architecture & Modernization","description":"Simulated case study: enterprise network redesign with eleven VLANs, default-deny firewall policies, redundant core infrastructure, and Zero Trust access.","url":"https://eduardoacabanillas.github.io/projects/secure-network-architecture/","image":"https://eduardoacabanillas.github.io/projects/secure-network-architecture/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"Enterprise Secure Network Architecture & Modernization","item":"https://eduardoacabanillas.github.io/projects/secure-network-architecture/"}]}]}</script>
 <!-- /shared:head -->
 </head>
@@ -194,21 +194,26 @@
     <table class="decide"><caption class="hide">Engineering decisions</caption><thead><tr><th scope="col">Decision</th><th scope="col">Problem</th><th scope="col">Solution</th><th scope="col">Expected benefit</th></tr></thead><tbody>
       <tr><th scope="row">VLAN segmentation</th><td data-as="Problem">Unrestricted device-to-device communication.</td><td data-as="Solution">Eleven VLANs with gateways on the firewalls.</td><td data-as="Expected benefit">Reduced lateral movement.</td></tr>
       <tr><th scope="row">Firewall access control</th><td data-as="Problem">Accumulated rules with no lifecycle management.</td><td data-as="Solution">Default deny with rule ownership and review dates.</td><td data-as="Expected benefit">Removal of obsolete rules.</td></tr>
+      <tr><th scope="row">Secure remote connectivity</th><td data-as="Problem">Internet-exposed RDP.</td><td data-as="Solution">IKEv2 VPN with device certificates and application-level restrictions.</td><td data-as="Expected benefit">No internal services exposed to the internet.</td></tr>
+      <tr><th scope="row">High availability</th><td data-as="Problem">Dock operations dependent on a single core switch.</td><td data-as="Solution">Redundant firewalls, core switches, and ISPs.</td><td data-as="Expected benefit">Service continuity through a component failure.</td></tr>
+    </tbody></table>
+    <details class="more"><summary>Additional decisions<span>8 decisions</span></summary>
+      <div><table class="decide"><caption class="hide">Additional decisions</caption><thead><tr><th scope="col">Decision</th><th scope="col">Problem</th><th scope="col">Solution</th><th scope="col">Expected benefit</th></tr></thead><tbody>
       <tr><th scope="row">DMZ isolation</th><td data-as="Problem">Public web server hosted alongside internal servers.</td><td data-as="Solution">Dedicated DMZ VLAN with one permitted internal path.</td><td data-as="Expected benefit">Containment of a web server compromise.</td></tr>
       <tr><th scope="row">Secure protocols</th><td data-as="Problem">Cleartext credentials over Telnet and HTTP.</td><td data-as="Solution">SSH, TLS, and SNMPv3, with legacy protocols disabled.</td><td data-as="Expected benefit">Protection against credential interception.</td></tr>
       <tr><th scope="row">Role-based access control</th><td data-as="Problem">Customer records readable by every office account.</td><td data-as="Solution">Role-based permissions with quarterly access reviews.</td><td data-as="Expected benefit">Reduced exposure from a compromised account.</td></tr>
       <tr><th scope="row">Multifactor authentication</th><td data-as="Problem">Password-only remote access.</td><td data-as="Solution">Hardware security keys for administrators and remote users.</td><td data-as="Expected benefit">Resistance to credential theft.</td></tr>
-      <tr><th scope="row">Secure remote connectivity</th><td data-as="Problem">Internet-exposed RDP.</td><td data-as="Solution">IKEv2 VPN with device certificates and application-level restrictions.</td><td data-as="Expected benefit">No internal services exposed to the internet.</td></tr>
       <tr><th scope="row">Endpoint hardening</th><td data-as="Problem">Local administrator rights for all users.</td><td data-as="Solution">Standard user accounts, disk encryption, and a CIS baseline.</td><td data-as="Expected benefit">Restricted malware privileges.</td></tr>
       <tr><th scope="row">Vulnerability management</th><td data-as="Problem">No defined patch schedule.</td><td data-as="Solution">Monthly scanning, with known exploited vulnerabilities prioritized.</td><td data-as="Expected benefit">Faster remediation of high-risk vulnerabilities.</td></tr>
       <tr><th scope="row">Network monitoring</th><td data-as="Problem">No visibility into internal traffic.</td><td data-as="Solution">Core IDS/IPS sensor and centralized logging.</td><td data-as="Expected benefit">Earlier threat detection.</td></tr>
-      <tr><th scope="row">High availability</th><td data-as="Problem">Dock operations dependent on a single core switch.</td><td data-as="Solution">Redundant firewalls, core switches, and ISPs.</td><td data-as="Expected benefit">Service continuity through a component failure.</td></tr>
       <tr><th scope="row">Zero Trust principles</th><td data-as="Problem">Implicit trust based on network location.</td><td data-as="Solution">User, device, and destination verification for every request.</td><td data-as="Expected benefit">No access granted by location alone.</td></tr>
-    </tbody></table>
+    </tbody></table></div>
+    </details>
   </section>
   <section class="block full" id="addresses">
     <div class="say"><h2>IP Addressing and Firewall Policies</h2></div>
-    <div class="plans"><table class="map"><caption class="hide">IP addressing</caption><thead><tr><th scope="col">VLAN</th><th scope="col">Zone</th><th scope="col">Subnet</th><th scope="col">Hosts</th></tr></thead><tbody>
+    <details class="more"><summary>IP addressing<span>11 VLANs</span></summary>
+      <div><table class="map"><caption class="hide">IP addressing</caption><thead><tr><th scope="col">VLAN</th><th scope="col">Zone</th><th scope="col">Subnet</th><th scope="col">Hosts</th></tr></thead><tbody>
       <tr><td>10</td><th scope="row">Management</th><td>172.20.10.0/24</td><td>254</td></tr>
       <tr><td>20</td><th scope="row">Security</th><td>172.20.20.0/24</td><td>254</td></tr>
       <tr><td>30</td><th scope="row">DMZ</th><td>172.20.30.0/26</td><td>62</td></tr>
@@ -220,7 +225,10 @@
       <tr><td>220</td><th scope="row">Databases</th><td>172.20.220.0/27</td><td>30</td></tr>
       <tr><td>230</td><th scope="row">Identity</th><td>172.20.230.0/27</td><td>30</td></tr>
       <tr><td>240</td><th scope="row">Backups</th><td>172.20.240.0/28</td><td>14</td></tr>
-    </tbody></table><table class="map rules"><caption class="hide">Firewall policies</caption><thead><tr><th scope="col">Rule</th><th scope="col">Source</th><th scope="col">Destination</th><th scope="col">Service</th><th scope="col">Action</th></tr></thead><tbody>
+    </tbody></table></div>
+    </details>
+    <details class="more"><summary>Firewall policies<span>13 rules, default deny</span></summary>
+      <div><table class="map rules"><caption class="hide">Firewall policies</caption><thead><tr><th scope="col">Rule</th><th scope="col">Source</th><th scope="col">Destination</th><th scope="col">Service</th><th scope="col">Action</th></tr></thead><tbody>
       <tr><td>1</td><th scope="row">Internet</th><td>WAF</td><td>TCP 443</td><td class="ok">Allow, inspect</td></tr>
       <tr><td>2</td><th scope="row">Internet</th><td>VPN gateway</td><td>UDP 500, 4500</td><td class="ok">Allow</td></tr>
       <tr><td>3</td><th scope="row">Web server</th><td>Applications</td><td>TCP 8443</td><td class="ok">Allow</td></tr>
@@ -235,19 +243,23 @@
       <tr><td>12</td><th scope="row">Guests, workstations</th><td>Internet</td><td>TCP 443 and DNS</td><td class="ok">Allow, filter</td></tr>
       <tr><td>13</td><th scope="row">Any</th><td>Any</td><td>Any</td><td class="no">Deny, log</td></tr>
     </tbody></table></div>
+    </details>
   </section>
   <section class="block full" id="roadmap">
     <div class="say"><h2>Proposed Modernization Roadmap</h2></div>
     <div class="months" aria-hidden="true"><span>Month 1</span><span>4</span><span>7</span><span>10</span><span>13</span></div><ol class="road">
-      <li><h3>Infrastructure assessment</h3><p><span class="hide">Months 1 to 2. Exit criteria: </span></p><p class="done">Complete asset inventory with assigned owners.</p><i class="m1-2" aria-hidden="true"></i></li>
-      <li><h3>Critical vulnerability remediation</h3><p>Risks 1, 3, 8<span class="hide">, months 1 to 3. Exit criteria: </span></p><p class="done">Internet RDP access closed and offsite backup established.</p><i class="m1-3" aria-hidden="true"></i></li>
-      <li><h3>Network segmentation</h3><p>Risks 2, 4<span class="hide">, months 3 to 7. Exit criteria: </span></p><p class="done">Device classes isolated by VLAN.</p><i class="m3-7" aria-hidden="true"></i></li>
-      <li><h3>Firewall and access control</h3><p>Risks 5, 6<span class="hide">, months 5 to 9. Exit criteria: </span></p><p class="done">Default deny enforced with documented rule owners.</p><i class="m5-9" aria-hidden="true"></i></li>
-      <li><h3>Infrastructure hardening</h3><p>Risks 3, 7<span class="hide">, months 7 to 10. Exit criteria: </span></p><p class="done">Telnet disabled and device baselines met.</p><i class="m7-10" aria-hidden="true"></i></li>
-      <li><h3>Monitoring</h3><p>Risk 10<span class="hide">, months 9 to 12. Exit criteria: </span></p><p class="done">Centralized logging with assigned alert ownership.</p><i class="m9-12" aria-hidden="true"></i></li>
-      <li><h3>Resilience</h3><p>Risk 9<span class="hide">, months 11 to 14. Exit criteria: </span></p><p class="done">Firewall and core switch failover tested.</p><i class="m11-14" aria-hidden="true"></i></li>
-      <li><h3>Security validation</h3><p>All risks<span class="hide">, months 13 to 15. Exit criteria: </span></p><p class="done">Independent segmentation test completed and findings closed.</p><i class="m13-15" aria-hidden="true"></i></li>
+      <li><h3>Infrastructure assessment</h3><p><span class="hide">Months 1 to 2</span></p><i class="m1-2" aria-hidden="true"></i></li>
+      <li><h3>Critical vulnerability remediation</h3><p>Risks 1, 3, 8<span class="hide">, months 1 to 3</span></p><i class="m1-3" aria-hidden="true"></i></li>
+      <li><h3>Network segmentation</h3><p>Risks 2, 4<span class="hide">, months 3 to 7</span></p><i class="m3-7" aria-hidden="true"></i></li>
+      <li><h3>Firewall and access control</h3><p>Risks 5, 6<span class="hide">, months 5 to 9</span></p><i class="m5-9" aria-hidden="true"></i></li>
+      <li><h3>Infrastructure hardening</h3><p>Risks 3, 7<span class="hide">, months 7 to 10</span></p><i class="m7-10" aria-hidden="true"></i></li>
+      <li><h3>Monitoring</h3><p>Risk 10<span class="hide">, months 9 to 12</span></p><i class="m9-12" aria-hidden="true"></i></li>
+      <li><h3>Resilience</h3><p>Risk 9<span class="hide">, months 11 to 14</span></p><i class="m11-14" aria-hidden="true"></i></li>
+      <li><h3>Security validation</h3><p>All risks<span class="hide">, months 13 to 15</span></p><i class="m13-15" aria-hidden="true"></i></li>
     </ol>
+    <details class="more"><summary>Exit criteria<span>8 phases</span></summary>
+      <div><dl class="points"><div><dt>Infrastructure assessment</dt><dd>Complete asset inventory with assigned owners.</dd></div><div><dt>Critical vulnerability remediation</dt><dd>Internet RDP access closed and offsite backup established.</dd></div><div><dt>Network segmentation</dt><dd>Device classes isolated by VLAN.</dd></div><div><dt>Firewall and access control</dt><dd>Default deny enforced with documented rule owners.</dd></div><div><dt>Infrastructure hardening</dt><dd>Telnet disabled and device baselines met.</dd></div><div><dt>Monitoring</dt><dd>Centralized logging with assigned alert ownership.</dd></div><div><dt>Resilience</dt><dd>Firewall and core switch failover tested.</dd></div><div><dt>Security validation</dt><dd>Independent segmentation test completed and findings closed.</dd></div></dl></div>
+    </details>
   </section>
   <section class="block full" id="budget">
     <div class="say"><h2>Estimated Budget</h2></div>
@@ -257,13 +269,10 @@
       <div class="c2"><dt>Licensing and support</dt><dd><b>$74,000</b> <span>12%</span><i aria-hidden="true"></i><small>First-year subscriptions and vendor support</small></dd></div>
       <div class="c3"><dt>Implementation</dt><dd><b>$138,000</b> <span>22%</span><i aria-hidden="true"></i><small>Engineering labor, weekend change windows, testing, and training</small></dd></div>
       <div class="c4"><dt>Contingency</dt><dd><b>$56,000</b> <span>9%</span><i aria-hidden="true"></i><small>10% of the categories above</small></dd></div>
-    </dl></div><div class="asks"><h3>Cost variables</h3><ol><li><b>Asset inventory.</b> Additional switches or cabling identified during the assessment.</li><li><b>Freezer controller migration.</b> On-site vendor support during cutover.</li><li><b>Support contract terms.</b> Higher upfront cost and lower annual cost for longer terms.</li></ol></div></div>
-  </section>
-  <section class="block" id="controls">
-    <h2>Proposed Security Controls</h2>
-    <div class="body">
-      <ul class="used"><li>Network segmentation</li><li>Default-deny firewall policy</li><li>DMZ</li><li>WAF</li><li>IPsec VPN</li><li>MFA</li><li>RBAC</li><li>Endpoint hardening</li><li>IDS/IPS</li><li>Centralized logging</li><li>Immutable offsite backups</li><li>Automatic failover</li></ul>
-    </div>
+    </dl></div></div>
+    <details class="more"><summary>Cost variables<span>3 factors</span></summary>
+      <div><div class="asks"><ol><li><b>Asset inventory.</b> Additional switches or cabling identified during the assessment.</li><li><b>Freezer controller migration.</b> On-site vendor support during cutover.</li><li><b>Support contract terms.</b> Higher upfront cost and lower annual cost for longer terms.</li></ol></div></div>
+    </details>
   </section>
   <section class="block" id="skills">
     <h2>Skills</h2>
@@ -271,11 +280,15 @@
       <ul class="used"><li>Network engineering</li><li>Network security</li><li>TCP/IP</li><li>VLANs</li><li>Firewall architecture</li><li>Infrastructure security</li><li>Zero Trust</li><li>Vulnerability management</li><li>Network monitoring</li><li>Security architecture</li><li>Risk management</li></ul>
     </div>
   </section>
-  <section class="block" id="sources">
-    <h2>References</h2>
-    <div class="body">
-      <ul class="refs"><li><a href="https://csrc.nist.gov/pubs/sp/800/207/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-207, Zero Trust Architecture<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/41/r1/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-41 Rev. 1, Firewalls and Firewall Policy<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/77/r1/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-77 Rev. 1, Guide to IPsec VPNs<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/82/r3/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-82 Rev. 3, Operational Technology Security<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/40/r4/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-40 Rev. 4, Enterprise Patch Management Planning<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/94/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-94, Intrusion Detection and Prevention Systems<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://www.cisecurity.org/controls" target="_blank" rel="noopener" aria-describedby="new-tab">CIS Critical Security Controls<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://www.rfc-editor.org/rfc/rfc1918" target="_blank" rel="noopener" aria-describedby="new-tab">RFC 1918, Address Allocation for Private Internets<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li></ul>
-    </div>
+  <section class="block full drawer-row" id="controls">
+    <details class="more"><summary><h2>Proposed Security Controls</h2><span>12 controls</span></summary>
+      <div><ul class="used"><li>Network segmentation</li><li>Default-deny firewall policy</li><li>DMZ</li><li>WAF</li><li>IPsec VPN</li><li>MFA</li><li>RBAC</li><li>Endpoint hardening</li><li>IDS/IPS</li><li>Centralized logging</li><li>Immutable offsite backups</li><li>Automatic failover</li></ul></div>
+    </details>
+  </section>
+  <section class="block full drawer-row" id="sources">
+    <details class="more"><summary><h2>References</h2><span>8 references</span></summary>
+      <div><ul class="refs"><li><a href="https://csrc.nist.gov/pubs/sp/800/207/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-207, Zero Trust Architecture<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/41/r1/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-41 Rev. 1, Firewalls and Firewall Policy<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/77/r1/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-77 Rev. 1, Guide to IPsec VPNs<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/82/r3/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-82 Rev. 3, Operational Technology Security<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/40/r4/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-40 Rev. 4, Enterprise Patch Management Planning<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://csrc.nist.gov/pubs/sp/800/94/final" target="_blank" rel="noopener" aria-describedby="new-tab">NIST SP 800-94, Intrusion Detection and Prevention Systems<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://www.cisecurity.org/controls" target="_blank" rel="noopener" aria-describedby="new-tab">CIS Critical Security Controls<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li><li><a href="https://www.rfc-editor.org/rfc/rfc1918" target="_blank" rel="noopener" aria-describedby="new-tab">RFC 1918, Address Allocation for Private Internets<svg class="i" aria-hidden="true"><use href="#i-out"/></svg></a></li></ul></div>
+    </details>
   </section>
 
 <!-- shared:end -->
@@ -293,7 +306,7 @@
       </div>
     </li>
     <li class="card">
-      <div class="pic of-llmnr" aria-hidden="true"><div class="in"><img src="../../case-llmnr.webp" width="1600" height="1067" alt="" loading="lazy"><svg viewBox="0 0 1000 667"><path pathLength="100" d="M301.7 416.4L336.6 410.6L370.9 404.8L404.7 399.2L416.1 396.7L425.4 393.3L432.8 389.1L438.1 384L441.6 378.1L443.1 371.5L444.3 356.2"/><path pathLength="100" d="M647.1 398.7L602.7 395.5L591.2 394.1L581.6 391.5L574.1 388L568.5 383.4L564.9 377.8L563.2 371.3L561.7 356"/><path class="red" pathLength="100" d="M955.7 448.4L955.4 440.7L953.6 432.9L950.3 425L945.5 417.1L939.4 409.3L932.1 401.7L923.6 394.3M712.1 341.4L701.3 343.6L691.3 346.3L682.1 349.6L673.8 353.5L666.5 357.9L660.3 362.9L655.2 368.4L651.3 374.3L648.6 380.7L647.3 387.4L647.3 394.5L648.8 401.9L651.7 409.5L656 417.3L661.8 425.2L669.1 433.1L677.8 440.9L687.9 448.6L699.3 456L712 463.1L725.7 469.8L740.4 475.9L755.9 481.4L772 486.2L788.6 490.3L805.4 493.5L822.2 495.9L838.7 497.3L854.9 497.7L870.4 497.2L885.1 495.8L898.8 493.4L911.2 490.2L922.3 486.1L931.9 481.3L940 475.7L946.4 469.6L951.2 462.9L954.2 455.8L955.7 448.4"/></svg></div></div>
+      <div class="pic of-llmnr" aria-hidden="true"><div class="in"><img src="../../case-wire.webp" width="1600" height="1067" alt="" loading="lazy"></div></div>
       <div class="about">
         <h3>Network Traffic Analysis with Wireshark</h3>
         <p class="tag"><b>Network Forensics</b> · Packet Analysis</p>

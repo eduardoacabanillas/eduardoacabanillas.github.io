@@ -49,16 +49,25 @@ $$(".wall a").forEach((a, i) => {
 /* Back from a project, the browser may show this page as it was left */
 addEventListener("pageshow", () => { left = 0; over = -1; root.classList.remove("dive"); scene.style.height = ""; });
 
-/* ---------- The live scenes: the operations center, the airfield behind Experience, and the sunrise at the end ---------- */
+/* ---------- The live scenes ----------
+   One camera, moved by the page: forward into the operations center, in for a landing at the airfield behind Experience
+   and out again along the runway, and last away from the Earth as the sun comes up. */
+const part = n => Math.max(0, Math.min(1, n));
+/* The camera follows the page softly, not in steps */
+const soft = () => { let at; return goal => at = at === undefined || Math.abs(goal - at) < 1e-4 ? goal : at + (goal - at) * .14; };
+onScroll(() => { if (!still() && scrollY < innerHeight * 1.2) scene.parentNode.style.setProperty("--go", part(scrollY / scene.offsetHeight).toFixed(4)); });
 function scenes() {
   if (calm.matches || navigator.connection?.saveData) return;
-  /* The camera moves into the room as the first screen scrolls away */
-  stage("opscenter", async (canvas, box) => (await load("opscenter")).createRoom(canvas, box), () => ({ rise: Math.min(1, scrollY / innerHeight), over, dive: flight() }), .30);
-  /* The camera starts low over the runway and climbs as the section moves up */
-  const work = $("experience");
-  near(work, () => stage("airfield", async (canvas, box) => (await load("airfield")).createAirfield(canvas, box), () => ({ rise: Math.max(0, Math.min(1, .35 - work.getBoundingClientRect().top / innerHeight)) }), .30), "300px");
-  /* The sun rises behind the planet */
-  near($("contact"), () => stage("horizon", async (canvas, box) => (await load("globe")).createGlobe(canvas, box, { map: innerWidth < 760 ? "earth-small.webp" : "earth.webp", dawn: 1, sun: [-.20, .42, -.90], pitch: .75, yaw: 1.5 }), () => ({})));
+  const [into, land, rise, away] = [soft(), soft(), soft(), soft()], work = $("experience"), last = $("contact");
+  stage("opscenter", async (canvas, box) => (await load("opscenter")).createRoom(canvas, box), () => ({ rise: into(part(scrollY / scene.offsetHeight)), over, dive: flight() }), .30);
+  near(work, () => stage("airfield", async (canvas, box) => (await load("airfield")).createAirfield(canvas, box), () => {
+    const top = work.getBoundingClientRect().top / innerHeight;
+    return { land: land(part((.72 - top) / .8)), rise: rise(part(-.12 - top)) };
+  }, .30), "300px");
+  near(last, () => stage("horizon", async (canvas, box) => (await load("globe")).createGlobe(canvas, box, { map: innerWidth < 760 ? "earth-small.webp" : "earth.webp", dawn: 1, sun: [-.20, .42, -.90], pitch: .75, yaw: 1.5 }), () => {
+    const { bottom, height } = last.getBoundingClientRect();
+    return { near: away(part((bottom - innerHeight) / Math.min(height, innerHeight) / (innerWidth < 760 ? .45 : .8))) };
+  }));
 }
 if (document.readyState === "complete") setTimeout(scenes, 60); else addEventListener("load", () => setTimeout(scenes, 60));
 
@@ -73,6 +82,8 @@ onScroll(() => {
 
 /* ---------- Projects ---------- */
 load("gallery").then(m => m.createGallery(cards, calm));
+/* Each picture plays a short scene from its project */
+if (!calm.matches && !navigator.connection?.saveData) soon(async () => (await load("scenes")).createScenes(cards, { animate, still, near }));
 
 /* ---------- The timeline lights up as you read it ---------- */
 const line = document.querySelector(".log"), stops = [...line.children];

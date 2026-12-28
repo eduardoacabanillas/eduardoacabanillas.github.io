@@ -16,13 +16,14 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `js/globe.js`: the sunrise over Earth in Contact, also WebGL with no libraries
 - `js/terminal.js`: the terminal and its list of commands. It never runs code. On a project page it reads the homepage first, so the answers are the same everywhere.
 - `js/topology.js`: the skills map. `js/icons.js` holds its icons.
-- `js/field.js`: the 4,032 CloudTrail dots and the attack replay. It is drawn from the time of the replay, so it can stop at any moment and jump to a stage. `js/project.js` runs the buttons, and takes the names, findings and mitigations from the text of the page.
+- `js/field.js`, `js/wire.js` and `js/mail.js`: the replays of the CloudTrail, Wireshark and phishing projects. Each one is drawn from its time, so it can stop at any moment and jump to a stage. `js/film.js` holds what they share: the camera, light, lines and the names in the picture. `js/project.js` runs the buttons, and takes the names of the stages from the text of the page.
+- `js/scenes.js`: the short scenes on the project cards. Five are drawn over the picture of the card. The other three are the replays above. One card plays at a time: the one under the pointer, or else the cards in view take turns.
 - `js/reticle.js`: the corner marks around the button under the pointer
 - `earth.webp` and `earth-small.webp` (phones): the maps for the globe in one picture: relief, city lights, coastlines and the tone of the land. Made from NASA images (public domain).
 - `room.webp` and `room-small.webp` (phones): the operations center. `room-depth.webp` holds two gray pictures: how near everything is, and the lights on the racks. `room-mask.webp` marks the screens (red), the floor (green) and the desks (blue). All of them come from the same 3D model as the numbers at the top of `js/opscenter.js`, so replace them together.
 - `wall.webp` and `wall-small.webp` (phones): the eight project screens of the video wall from close by, two rows of four in the order of the cards. `room.webp` already shows them. These keep them sharp when the camera flies in. The links over the screens are in `index.html`, and their places are in `style.css` under `.wall`. A new project order or name means new pictures of the wall and the room.
 - `brand/` and `icon.svg`: the symbol for the browser tab, phones and the skills map. See "Name and symbol" below.
-- `case-*.webp`: the pictures for the investigations. The lines, rings and labels on them are SVG in the page of the project and in its card, in the same coordinates as the pictures.
+- `case-*.webp`: the pictures for the investigations. `case-wire.webp` and `case-mail.webp` are stills from the replays, for browsers that don't play them. The lines, rings and labels on them are SVG in the page of the project and in its card, in the same coordinates as the pictures.
 - `airfield.webp` and `dawn.webp`, with smaller copies: still pictures of the airfield and the sunrise. They show first, and stay if the live version can't run.
 - `resume/`: the page that shows the resume. `Eduardo-Cabanillas-Resume.pdf` is the file behind the download buttons. See "Resume" below.
 - `command-center.webp` and `shift-report.webp`: Command Center screenshots. If you replace one, check the zoom positions in the `views` list and the `pieces` list in `js/project.js`, and make a new `card.webp` and `report.webp` for the card.
@@ -100,6 +101,14 @@ To add a project:
 4. Replace the pictures. `share.jpg` is 1200 by 630 pixels.
 5. Run `node tools/pages.js`.
 6. Add the project to the `pages` list at the top of `tests/site.test.js` and run the tests.
+
+### The camera on the homepage
+
+Scrolling moves the camera of the three live scenes. `js/home.js` works out how far the page has moved and hands it to each scene: `rise` for the operations center, `land` and `rise` for the airfield, and `near` for the Earth. The room also moves a little by itself (`--go` in `style.css`), and the links over its screens move with it. With reduced motion, the still pictures stay.
+
+### Details that open on request
+
+On the network and governance pages, `<details class="more">` holds what is not needed at first sight. The line on it names what is inside and how much, such as "IP addressing, 11 VLANs". The tests compare that number with the contents. These parts work without scripts, and they are all open on paper.
 
 ### The governance case study
 

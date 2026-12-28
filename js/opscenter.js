@@ -285,7 +285,7 @@ export function createRoom(canvas, box) {
       if (!W || !H) return false;
       if (W !== w || H !== h) { canvas.width = w = W; canvas.height = h = H; gl.viewport(0, 0, w, h); }
       /* The camera drifts by itself, follows the pointer, and turns further when it is dragged */
-      const move = [(Math.sin(time * .13) * .40 + lean[0] * .95) * .020 - spin * .16, (Math.sin(time * .17 + 1) * .28 + lean[1] * .75) * .012], push = rise * .9 + .012 + Math.sin(time * .09) * .012;
+      const move = [(Math.sin(time * .13) * .40 + lean[0] * .95) * .020 - spin * .16, (Math.sin(time * .17 + 1) * .28 + lean[1] * .75) * .012], push = rise * 1.9 + .012 + Math.sin(time * .09) * .012;
       if (over !== lit[0]) { if (lit[1] > .02) { lit[2] = lit[0]; lit[3] = lit[1]; } lit[0] = over; lit[1] = 0; }
       lit[1] += ((over < 0 ? 0 : 1) - lit[1]) * .16; lit[3] *= .84;
       if (sharper && crisp < 1) crisp = Math.min(1, crisp + .04);
