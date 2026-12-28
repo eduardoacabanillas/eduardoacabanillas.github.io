@@ -104,8 +104,8 @@ function replay() {
   const canvas = $("events"), figure = $("replay"), play = $("play"), row = $("steps"), steps = [...row.children], read = $("read"), first = [...read.children];
   const rows = $$("#findings tbody tr").map(tr => [...tr.cells].map(c => c.textContent.trim())), fixes = $$("#prevention dt").map(e => e.textContent);
   const answers = rows.map(([, finding, technique], i) => [["Finding", finding], ["MITRE ATT&CK", technique], ["Mitigation", [[0], [1, 3], [2], [2]][i].map(n => fixes[n]).join(", ")]]);
-  answers.push([["Result", "Attack sequence reconstructed from account compromise to persistent access."]]);
-  let field = null, ease = null, redraw = () => {}, t = 0, playing = false, now = -1, words = "", old = null, last = null, turn = 1, timer = 0, early = -1;
+  answers.push([["Result", "Illustrated attack sequence across the full dataset, reconstructed from account compromise to persistent access."]]);
+  let field = null, ease = null, redraw = () => {}, t = 0, playing = false, now = -1, words = "", old = null, last = null, turn = 1, timer = 0, early = -1, fresh = true, inView = false, wait = 0;
 
   /* The stage, its text and the button follow the time of the film */
   function show() {
@@ -133,7 +133,16 @@ function replay() {
     if (still()) { t = field.stops.find(s => s > t + .01) ?? field.length; if (t >= field.length) playing = false; else timer = setTimeout(next, 3200); }
     redraw(); show();
   }
+  /* It starts by itself the first time most of it is in view, and plays once. As soon as the visitor presses something, it is theirs.
+     A screen reader reads the stages aloud only when the visitor asked for them. */
+  function auto() {
+    clearTimeout(wait);
+    if (fresh && inView && field && !still()) wait = setTimeout(() => { if (still()) return; fresh = false; read.setAttribute("aria-live", "off"); playing = true; next(); }, 900);
+  }
+  const touched = () => { fresh = false; clearTimeout(wait); read.removeAttribute("aria-live"); };
+  new IntersectionObserver(all => { inView = all.at(-1).isIntersecting; auto(); }, { threshold: .6 }).observe(canvas);
   function toggle() {
+    touched();
     if (playing) return stop();
     if (field && t >= field.length) jump(0);
     playing = true;
@@ -144,13 +153,14 @@ function replay() {
   play.onclick = canvas.onclick = toggle;
   /* While it plays, a stage goes on from its start. Otherwise it shows the picture of that stage. */
   const pick = i => {
+    touched();
     if (!field) { early = i; return; }
     clearTimeout(timer); jump(playing && !still() && i < 4 ? field.chapters[i] + .01 : field.stops[i]);
     if (i === 4 || still()) playing = false;
     redraw(); show();
   };
   steps.forEach((b, i) => b.onclick = () => pick(i));
-  $("hold").addEventListener("click", () => { if (still() && playing) stop(); });
+  $("hold").addEventListener("click", () => { if (still() && playing) stop(); auto(); });
 
   near(canvas, async () => {
     const m = await load("field"); ease = m.ease;
@@ -166,6 +176,7 @@ function replay() {
     new ResizeObserver(redraw).observe(canvas);
     if (early >= 0) pick(early);
     if (playing) next();
+    auto();
   });
 }
 if ($("events")) replay();

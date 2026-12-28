@@ -194,10 +194,9 @@ function check(name, ok, info = "") {
     const trail = await open({ to: at("cloudtrail") });
     /* The replay names only what the page itself says: each stage has its finding, its technique and its mitigation */
     const told = () => trail.$$eval("#read p", all => all.map(p => p.textContent)), facts = await trail.evaluate(() => [[...document.querySelectorAll("#findings tbody tr")].map(r => [...r.cells].map(c => c.textContent.trim())), [...document.querySelectorAll("#prevention dt")].map(d => d.textContent)]);
-    check("the replay waits for the visitor", (await told()).join() === "Illustrated attack sequence across the full dataset, queried in Splunk Enterprise with SPL." && (await trail.textContent("#play")).trim() === "Play Attack Replay" && !await trail.$("#steps [aria-pressed=true]"));
     for (let i = 0; i < 5; i++) {
       await trail.click(`#steps button:nth-child(${i + 1})`); await trail.waitForFunction(i => document.querySelector(`#steps button:nth-child(${i + 1})`).getAttribute("aria-pressed") === "true", i, { timeout: 5000 }).catch(() => {});
-      const say = await told(), [name, finding, technique] = facts[0][i] ?? [], good = i === 4 ? say.join() === "Result Attack sequence reconstructed from account compromise to persistent access." : await trail.textContent(`#steps button:nth-child(${i + 1})`) === name && say[0] === "Finding " + finding && say[1] === "MITRE ATT&CK " + technique && say[2].startsWith("Mitigation ") && say[2].slice(11).split(", ").every(m => facts[1].includes(m));
+      const say = await told(), [name, finding, technique] = facts[0][i] ?? [], good = i === 4 ? say.join() === "Result Illustrated attack sequence across the full dataset, reconstructed from account compromise to persistent access." : await trail.textContent(`#steps button:nth-child(${i + 1})`) === name && say[0] === "Finding " + finding && say[1] === "MITRE ATT&CK " + technique && say[2].startsWith("Mitigation ") && say[2].slice(11).split(", ").every(m => facts[1].includes(m));
       check(`replay stage ${i + 1}`, good && await trail.locator("#steps [aria-pressed=true]").count() === 1, say.join(" / "));
     }
     check("the last stage ends the replay", (await trail.textContent("#play")).trim() === "Play Again");
@@ -209,9 +208,18 @@ function check(name, ok, info = "") {
     await trail.keyboard.press("Enter"); await trail.waitForTimeout(700); check("and Play goes on from the same place", await at2() > kept && await word() === "Pause");
     await trail.context().close();
     const calm = await open({ to: at("cloudtrail"), reducedMotion: "reduce" }), shot = () => calm.$eval("#events", c => c.toDataURL()); await calm.waitForTimeout(900);
+    await calm.locator("#events").scrollIntoViewIfNeeded(); await calm.waitForTimeout(1500);
+    check("with reduced motion the replay waits for the visitor", await calm.$$eval("#read p", all => all.map(p => p.textContent).join()) === "Illustrated attack sequence across the full dataset, queried in Splunk Enterprise with SPL." && (await calm.textContent("#play")).trim() === "Play Attack Replay" && !await calm.$("#steps [aria-pressed=true]"));
     const flat = await shot(); await calm.click("#play"); await calm.waitForTimeout(400); const one = await shot(); await calm.waitForTimeout(500);
     check("with reduced motion the replay is a row of still pictures", flat !== one && one === await shot() && await calm.getAttribute("#steps button:nth-child(1)", "aria-pressed") === "true");
     await calm.waitForTimeout(2900); check("and goes on to the next one by itself", one !== await shot() && await calm.getAttribute("#steps button:nth-child(2)", "aria-pressed") === "true");
+    /* It starts by itself, but only once it is in view, and it leaves the page where it is */
+    const self = await open({ to: at("cloudtrail"), viewport: { width: 390, height: 640 } }), state = () => self.evaluate(() => [document.querySelector("#play").textContent.trim(), !!document.querySelector("#steps [aria-pressed=true]"), document.querySelector("#read").getAttribute("aria-live"), Math.round(scrollY)].join());
+    await self.waitForTimeout(1800); const before = await state(); await self.evaluate(() => { const r = document.querySelector("#events").getBoundingClientRect(); scrollBy({ top: r.top - 100, behavior: "instant" }); }); const y = await self.evaluate(() => Math.round(scrollY));
+    await self.waitForFunction(() => document.querySelector("#play").textContent.trim() === "Pause", null, { timeout: 8000 }).catch(() => {}); await self.waitForTimeout(400); const after = await state();
+    check("the replay starts by itself once it is in view", before === "Play Attack Replay,false,,0" && after === `Pause,true,off,${y}`, before + " / " + after);
+    await self.click("#play"); await self.waitForTimeout(1500); check("and stays paused once the visitor pauses it", await state() === `Play,true,,${y}`, await state());
+    await self.context().close();
     /* In the last picture no name covers another, and none leaves the picture */
     const names = await calm.evaluate(async () => {
       await document.fonts.ready; const { createField } = await import("/js/field.js"), bad = [];
