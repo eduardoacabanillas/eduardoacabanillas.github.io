@@ -29,11 +29,31 @@ onScroll(() => {
   for (const [a] of links) if (a) a === now ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current");
 });
 
+/* ---------- The video wall ----------
+   Every screen is a link to a project. In the live room it lights up under the pointer, and the camera flies into it on the way to the project. */
+let over = -1, left = 0;
+const flight = () => { if (!left) return 0; const t = Math.min(1, (performance.now() - left) / 780); return Math.max(1e-4, t * t * (3 - 2 * t)); };
+const scene = $("opscenter").parentNode;
+$$(".wall a").forEach((a, i) => {
+  for (const [type, now] of [["pointerenter", i], ["focus", i], ["pointerleave", -1], ["blur", -1]]) a.addEventListener(type, () => { if (!left) over = now; });
+  a.addEventListener("click", e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || still() || !$("opscenter").classList.contains("on")) return;
+    e.preventDefault();
+    if (left) return;
+    over = i; left = performance.now(); root.classList.add("dive");
+    /* The room fills the window during the flight, also on phones, where it is only a strip */
+    scene.style.height = innerHeight - scene.getBoundingClientRect().top + "px";
+    setTimeout(() => location.href = a.href, 700);
+  });
+});
+/* Back from a project, the browser may show this page as it was left */
+addEventListener("pageshow", () => { left = 0; over = -1; root.classList.remove("dive"); scene.style.height = ""; });
+
 /* ---------- The live scenes: the operations center, the airfield behind Experience, and the sunrise at the end ---------- */
 function scenes() {
   if (calm.matches || navigator.connection?.saveData) return;
   /* The camera moves into the room as the first screen scrolls away */
-  stage("opscenter", async (canvas, box) => (await load("opscenter")).createRoom(canvas, box), () => ({ rise: Math.min(1, scrollY / innerHeight) }), .30);
+  stage("opscenter", async (canvas, box) => (await load("opscenter")).createRoom(canvas, box), () => ({ rise: Math.min(1, scrollY / innerHeight), over, dive: flight() }), .30);
   /* The camera starts low over the runway and climbs as the section moves up */
   const work = $("experience");
   near(work, () => stage("airfield", async (canvas, box) => (await load("airfield")).createAirfield(canvas, box), () => ({ rise: Math.max(0, Math.min(1, .35 - work.getBoundingClientRect().top / innerHeight)) }), .30), "300px");

@@ -128,6 +128,18 @@ function check(name, ok, info = "") {
     const wide = []; for (const [width, height] of [[761, 1000], [768, 1024], [820, 1180], [1000, 768], [1001, 768], [1101, 768], [1366, 768], [1440, 900], [1920, 1080]]) { await page.setViewportSize({ width, height }); await page.waitForTimeout(80); const c = await cards(); if (!c.every(x => !x.cut && x.top === c[0].top && x.height === c[0].height && x.height < 170)) wide.push(width + " " + JSON.stringify(c)); }
     check("the credential cards stand side by side from a tablet up, equally tall and compact", !wide.length, wide.join(" | "));
     for (const [i, id] of [[0, "education"], [1, "education"], [2, "certifications"]]) { await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await page.click(`.creds li:nth-child(${i + 1}) a`); const there = await until(page, id => { const y = document.querySelector("#" + id + " h2").getBoundingClientRect().top; return location.hash === "#" + id && y > 0 && y < innerHeight * .6; }, id, 4000); check(`credential card ${i + 1} leads to ${id}`, there); }
+    /* The video wall: one screen for each project, in the order of the cards, free to be clicked at every size */
+    const wall = await page.evaluate(() => { const to = s => [...document.querySelectorAll(s)].map(a => a.getAttribute("href")).join(); return { same: to(".wall a") === to("#gallery .card a"), names: [...document.querySelectorAll(".wall a")].map(a => a.textContent).join() }; });
+    check("the video wall has a screen for each project, in the order of the cards", wall.same && wall.names === "Command Center,Network Architecture,Risk Management,Endpoint Response,CloudTrail in Splunk,Wireshark Analysis,Phishing Response,Windows Forensics", wall.names);
+    const blocked = [];
+    for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1001, 768], [1024, 768], [1100, 900], [1180, 820], [1280, 720], [1280, 1024], [1366, 768], [1366, 1024], [1440, 900], [1512, 982], [1920, 1080], [2560, 1440]]) {
+      await page.setViewportSize({ width, height }); await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await page.waitForTimeout(120);
+      const free = () => page.$$eval(".wall a", all => all.filter(a => { const r = a.getBoundingClientRect(); return r.width < 24 || r.height < 24 || r.left < 0 || r.right > innerWidth || document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) !== a; }).map(a => a.textContent));
+      /* The step before may still be scrolling */
+      let bad = await free(); for (let k = 0; k < 20 && bad.length; k++) { await page.waitForTimeout(100); await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); bad = await free(); }
+      if (bad.length) blocked.push(width + ": " + bad.join());
+    }
+    check("every screen of the wall can be clicked at every size", !blocked.length, blocked.join(" | "));
     await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await page.waitForTimeout(150);
     check("both main buttons fit the first screen on a phone", await page.$$eval(".hero .actions .btn", b => b.length === 2 && b.every(x => x.getBoundingClientRect().bottom < innerHeight)));
     await page.context().close();
@@ -579,6 +591,7 @@ function check(name, ok, info = "") {
     /* What appears only once must not stay invisible */
     await page.waitForSelector("#term-here .answer"); await jump(page, ".split"); await page.fill("#term-here input", "whoami"); await page.press("#term-here input", "Enter"); await page.hover(".feats li:nth-child(1) a"); await page.waitForTimeout(700);
     check("terminal answers and icons can be seen while paused", await page.evaluate(() => [...document.querySelectorAll("#term-here .answer:last-child > *")].every(e => getComputedStyle(e).opacity === "1") && [...document.querySelectorAll(".feats .draw")].every(e => parseFloat(getComputedStyle(e).strokeDashoffset) === 0)));
+    check("the screens of the wall are plain links without the live room", await (async () => { const [a] = await Promise.all([page.waitForRequest(r => /projects\/aws-cloudtrail\/$/.test(r.url()), { timeout: 5000 }).catch(() => null), page.click(".wall a:nth-child(5)")]); const flew = await page.evaluate(() => !!document.querySelector(".dive")).catch(() => false); await page.waitForURL(/aws-cloudtrail/); await page.goBack(); await page.waitForSelector(".wall"); return !!a && !flew; })());
     check("without a graphics card the still picture stays", await page.evaluate(() => !document.getElementById("opscenter").matches(".on") && document.querySelector(".room img").naturalWidth > 0));
     await page.context().close();
   }
@@ -586,15 +599,23 @@ function check(name, ok, info = "") {
   async function scenes() {
     const context = await browser.newContext({ viewport: { width: 820, height: 560 } });
     const page = await context.newPage();
-    page.on("pageerror", e => errors.push(e.message));
+    page.on("pageerror", e => /ViewTransition opt-in disabled/.test(e.message) || errors.push(e.message));
     /* Keep the direction of the camera that is sent to the graphics card, to compare before and after a drag */
     await page.addInitScript(() => { const name = new WeakMap(), P = WebGLRenderingContext.prototype, u = P.uniform1f, find = P.getUniformLocation; P.getUniformLocation = function (p, n) { const at = find.call(this, p, n); if (at) name.set(at, n); return at; }; P.uniform1f = function (at, v) { if (at && name.get(at) === "yaw") window.turn = v; return u.call(this, at, v); };
+      const four = P.uniform4f; P.uniform4f = function (at, ...v) { if (at && name.get(at) === "lit") window.lit = v; return four.call(this, at, ...v); };
       window.draws = {}; const d = P.drawArrays; P.drawArrays = function (...a) { draws[this.canvas.id] = (draws[this.canvas.id] || 0) + 1; return d.apply(this, a); }; });
     await card(page); await page.goto(url);
     const on = id => page.waitForSelector(`#${id}.on`, { timeout: 15000 }).then(() => true, () => false);
     const count = async (id, wait = 500) => { await page.evaluate(() => { window.draws = {}; }); await page.waitForTimeout(wait); return page.evaluate(id => draws[id] || 0, id); };
     check("with a graphics card the live operations center takes over", await on("opscenter"));
     check("the airfield does not load until the visitor gets close to it", await page.evaluate(() => !performance.getEntriesByType("resource").some(r => /airfield\.js/.test(r.name))));
+    await page.hover(".wall a:nth-child(7)"); const bright = await until(page, () => window.lit?.[0] === 6 && lit[1] > .8);
+    await page.hover("h1"); check("a screen of the wall lights up under the pointer, and goes back after it", bright && await until(page, () => lit[0] === -1 && lit[3] < .1));
+    /* Into a screen and back */
+    await page.focus(".wall a:nth-child(2)"); await page.keyboard.press("Enter");
+    const flying = await until(page, () => document.querySelector(".dive")), landed = await page.waitForURL(/secure-network-architecture/, { timeout: 8000 }).then(() => true, () => false);
+    await page.goBack(); await page.waitForSelector(".wall");
+    check("the camera flies into a screen, opens the project, and the room is itself again on the way back", flying && landed && await until(page, () => !document.querySelector(".dive")) && await on("opscenter"));
     const busy = await count("opscenter");
     await page.evaluate(() => document.getElementById("hold").click()); await page.waitForTimeout(300);
     const paused = await count("opscenter"); await page.evaluate(() => document.getElementById("hold").click());
@@ -611,6 +632,13 @@ function check(name, ok, info = "") {
     await jump(page, "#education"); await page.waitForTimeout(400);
     check("the airfield stops drawing when it is off the screen", await count("airfield") === 0);
     await context.close();
+    /* A slow computer goes back to the still picture. The canvas must fade out before it is switched off, because then it turns white. */
+    const slow = await browser.newContext({ viewport: { width: 820, height: 560 } }), late = await slow.newPage();
+    late.on("pageerror", e => errors.push(e.message)); await card(late);
+    await late.addInitScript(() => { const raf = requestAnimationFrame.bind(window); let t = 0; window.requestAnimationFrame = f => raf(() => f(t += 45)); const end = WebGLRenderingContext.prototype.getExtension; WebGLRenderingContext.prototype.getExtension = function (n) { const e = end.call(this, n); if (n !== "WEBGL_lose_context" || !e) return e; return { loseContext: () => { if (this.canvas.id === "opscenter") window.seen = getComputedStyle(this.canvas); if (window.seen) window.seen = seen.opacity + " " + seen.visibility; e.loseContext(); } }; }; });
+    await late.goto(url);
+    check("a slow computer goes back to the still picture without a white flash", await until(late, () => window.seen === "0 hidden", null, 20000), await late.evaluate(() => String(window.seen)));
+    await slow.close();
     /* A browser that can't do WebGL at all */
     const none = await browser.newContext({ viewport: { width: 1366, height: 768 } }), bare = await none.newPage();
     bare.on("pageerror", e => errors.push(e.message));

@@ -1,9 +1,12 @@
 /* The operations center at the top of the page.
-   The room is a picture (room.webp). On top of it, this draws what moves, in the right perspective:
-   traffic on the map and in the network, charts, monitors that change, and their reflections in the desks and the floor.
+   The room is a picture (room.webp). The video wall has eight screens, one for each project, in the order of the cards.
+   On top of the picture, this draws what moves, in the right perspective: the traffic on those screens, charts,
+   monitors that change, and their reflections in the desks and the floor.
+   A screen lights up under the pointer. When it is opened, the camera flies into it.
    The camera drifts, follows the pointer and can be dragged.
    room-depth.webp: how near everything is, and next to it the lights on the server racks.
-   room-mask.webp: red is a screen, green is the floor, blue is a desk. It keeps chairs in front of the screens. */
+   room-mask.webp: red is a screen, green is the floor, blue is a desk. It keeps chairs in front of the screens.
+   wall.webp: the eight screens from close by, in two rows of four. Phones load wall-small.webp. */
 /* Where things are in the room, in meters, from the 3D model the picture was made with.
    camera: turns a place in the room into a place in the picture. */
 const camera = [
@@ -12,7 +15,7 @@ const camera = [
   [.064473, .996405, -.054949, .83013]
 ];
 const wall = { x: 2.6, y: 1.2, r: 15.2, w: 10.9, h: 2.7, z: 1.18 }, desk = .7525, eye = 2.35;
-/* Every monitor: what it shows (0 the Command Center, 1 charts, 2 the map, 3 text), its middle, and which way it faces */
+/* Every monitor: what it shows (0 the Command Center, 1 charts, 2 the network, 3 text), its middle, and which way it faces */
 const monitors = [
   [3, -1.055, 9.964, .972, .49], [0, -.491, 10.223, .972, .33], [2, .114, 10.365, .972, .17], [1, 1.096, 10.592, .972, .216], [3, 1.719, 10.67, .972, .036],
   [2, 2.727, 10.695, .972, .081], [0, 3.348, 10.708, .972, -.079], [3, 3.959, 10.598, .972, -.239], [3, 4.951, 10.416, .972, -.193], [0, 5.554, 10.241, .972, -.373],
@@ -21,25 +24,19 @@ const monitors = [
   [1, 2.131, 4.203, .972, .11], [0, 2.752, 4.234, .972, -.05], [3, 3.366, 4.141, .972, -.21], [2, 4.076, 3.856, .972, -.552], [1, 4.585, 3.499, .972, -.712],
   [0, 5.012, 3.049, .972, -.872]
 ];
-/* On the video wall, across and down from 0 to 1. A link on the map: start, bend, end. */
-const arcs = [
-  [.3025, .3235, .3378, .2284, .3732, .2721], [.3025, .3235, .2628, .2325, .2231, .2955], [.3025, .3235, .2993, .252, .2961, .2279], [.3732, .2721, .4326, .119, .492, .1985],
-  [.3732, .2721, .3619, .2466, .3507, .2647], [.3732, .2721, .3683, .2991, .3635, .3824], [.3635, .3824, .3683, .4213, .3732, .5368], [.3732, .5368, .3948, .5749, .4165, .7426],
-  [.4165, .7426, .4566, .543, .4968, .5294], [.492, .1985, .4992, .1881, .5064, .2059], [.492, .1985, .4888, .2186, .4855, .2794], [.5064, .2059, .5434, .2138, .5803, .3897],
-  [.5064, .2059, .5289, .1391, .5514, .1618], [.5209, .1397, .5136, .1516, .5064, .2059], [.4968, .5294, .5169, .5785, .5369, .7647], [.5803, .3897, .5947, .3819, .6092, .4338],
-  [.6092, .4338, .6341, .4423, .659, .5662], [.659, .5662, .667, .4488, .675, .4118], [.675, .4118, .6959, .313, .7168, .3088], [.659, .5662, .6967, .5992, .7344, .8235],
-  [.3025, .3235, .2628, .3709, .2231, .6314], [.5369, .7647, .5586, .4779, .5803, .3897], [.3025, .3235, .333, .2923, .3635, .3824], [.4855, .2794, .451, .3813, .4165, .7426],
-  [.2961, .2279, .2596, .1431, .2231, .2]
-];
-const cities = [[.3025, .3235], [.3732, .2721], [.3507, .2647], [.3635, .3824], [.4165, .7426], [.3732, .5368], [.492, .1985], [.5064, .2059], [.4855, .2794], [.4968, .5294], [.5369, .7647], [.5803, .3897], [.6092, .4338], [.659, .5662], [.675, .4118], [.7168, .3088], [.7344, .8235], [.2961, .2279], [.5209, .1397], [.5514, .1618]];
-/* The network next to the map: its cables and its devices */
-const cables = [
-  [.8889, .1, .8444, .29], [.8889, .1, .9333, .29], [.8444, .29, .8444, .5], [.8444, .29, .9333, .5], [.9333, .29, .8444, .5], [.9333, .29, .9333, .5],
-  [.8444, .5, .9333, .5], [.8444, .5, .8056, .71], [.9333, .5, .8056, .71], [.8444, .5, .8611, .71], [.9333, .5, .8611, .71], [.8444, .5, .9167, .71],
-  [.9333, .5, .9167, .71], [.8444, .5, .9722, .71], [.9333, .5, .9722, .71], [.8056, .71, .7917, .9], [.8056, .71, .8194, .9], [.8611, .71, .8472, .9],
-  [.8611, .71, .875, .9], [.9167, .71, .9028, .9], [.9167, .71, .9306, .9], [.9722, .71, .9583, .9], [.9722, .71, .9861, .9]
-];
-const devices = [[.8889, .1], [.8444, .29], [.9333, .29], [.8444, .5], [.9333, .5], [.8056, .71], [.8611, .71], [.9167, .71], [.9722, .71], [.7917, .9], [.8194, .9], [.8472, .9], [.875, .9], [.9028, .9], [.9306, .9], [.9583, .9], [.9861, .9]];
+/* A point on one of the eight screens, each 1080 by 536, as a place on the video wall, across and down from 0 to 1 */
+const at = (screen, x, y) => [(screen % 4 + x / 1080) / 4, ((screen >> 2) + y / 536) / 2];
+/* Where light travels. The network: two firewalls, two core switches and eleven VLANs. */
+const firewalls = [[372, 176], [708, 176]], cores = [[372, 300], [708, 300]], vlans = Array.from({ length: 11 }, (_, i) => [90 + i * 90, 446]);
+const cables = [...firewalls.flatMap(a => cores.map(b => [a, b])), cores, ...vlans.map((v, i) => [cores[+(i > 4)], v])].map(([a, b]) => [...at(1, ...a), ...at(1, ...b)]);
+/* Traffic that the isolated endpoint no longer gets, the packets in the capture, and the five steps of the phishing response */
+const streams = [
+  [3, 190, 322, 345, 322], [3, 890, 322, 735, 322],
+  [5, 960, 177, 770, 177], [5, 960, 272, 770, 272], [5, 770, 367, 960, 367], [5, 770, 462, 960, 462],
+  [6, 150, 330, 930, 330]
+].map(([s, a, b, c, d]) => [...at(s, a, b), ...at(s, c, d)]);
+/* The ten pieces of evidence on the disk */
+const evidence = Array.from({ length: 10 }, (_, i) => { const a = i * 2.399 + .6, r = 78 + i * 37 % 104; return at(7, 540 + Math.cos(a) * r * 1.85, 332 + Math.sin(a) * r * .88); });
 /* From a point on the screen to a point in the picture. Near things move more than far things. n: how near. */
 const where = `precision highp float; uniform vec4 box; uniform vec2 size, move; uniform float push, time;
 vec2 at() { return (vec2(gl_FragCoord.x, whole.y - gl_FragCoord.y) / whole * size - box.xy) / box.zw; }
@@ -53,7 +50,7 @@ const place = `uniform vec4 box; uniform vec2 size, move; uniform float push;
 vec2 put(vec2 p, float n) { float k = push * (.03 + n * .22); p = (p - move * (n - .16) - vec2(.64, .42) * k) / (1. - k); vec2 s = (box.xy + p * box.zw) / size; return vec2(s.x * 2. - 1., 1. - s.y * 2.); }
 `;
 const roomSpot = `attribute vec2 spot; void main() { gl_Position = vec4(spot, 0., 1.); }`;
-const roomPaint = where + `uniform sampler2D room, depth, mask;
+const roomPaint = where + `uniform sampler2D room, depth, mask; uniform float dark;
 float near(vec2 p) { return texture2D(depth, vec2(clamp(p.x, .002, .998) * .5, clamp(p.y, .002, .998))).r; }
 void main() {
   /* A few steps find which part of the picture lands here */
@@ -73,6 +70,8 @@ void main() {
     float led = texture2D(depth, vec2(.5 + q.x * .5, q.y)).r, r = hash(floor(p * vec2(820., 430.)));
     color += led * vec3(.34, .60, .95) * mix(-.42, .30, step(.62, fract(time * (.25 + r * .9) + r * 7.))) * step(.35, r);
   }
+  /* Where the picture is smaller than the window, the floor ends in the dark instead of at an edge */
+  if (dark > 0.) color = mix(color, vec3(.027, .043, .078), smoothstep(.62, .92, a.y));
   color += (hash(gl_FragCoord.xy) - .5) / 255.;
   gl_FragColor = vec4(max(color, 0.), 1.);
 }`;
@@ -80,7 +79,7 @@ void main() {
 const screenSpot = place + `attribute vec4 spot; attribute vec4 what; varying vec2 uv, sort; varying float n;
 void main() { uv = what.xy; sort = what.zw; n = spot.w; gl_Position = vec4(put(spot.xy, n) * spot.z, 0., spot.z); }`;
 const screenPaint = `#extension GL_OES_standard_derivatives : enable
-` + where + `uniform sampler2D room, mask; varying vec2 uv, sort; varying float n;
+` + where + `uniform sampler2D room, mask, wall; uniform vec4 lit; uniform float crisp; varying vec2 uv, sort; varying float n;
 const vec3 ICE = vec3(.490, .827, .988), BLUE = vec3(.231, .510, .965);
 float one(float k) { return fract(sin(k * 12.9898) * 43758.5453); }
 float bar(vec2 p, vec2 a, vec2 b, vec2 w) { vec2 s = smoothstep(a - w, a + w, p) * (1. - smoothstep(b - w, b + w, p)); return s.x * s.y; }
@@ -89,7 +88,7 @@ float drift(float k, float t) { float i = floor(t), f = smoothstep(0., .45, frac
 float wave(float x, float a) { return .5 + .17 * sin(x * 9. + a) + .10 * sin(x * 21. + a * 1.7) + .05 * sin(x * 47. - a * .6); }
 float line(float y, float slope, float thick, float w) { float t = max(thick, w * .75) * sqrt(1. + slope * slope); return clamp(1. - abs(y) / t, 0., 1.) * min(1., thick / (w * .75) + .25); }
 vec3 charts(vec2 p, float t) {
-  vec2 w = max(fwidth(uv) * (sort.x > 3.5 && sort.x < 4.5 ? vec2(4.5, 2.) : vec2(1.)) * .6, .0006);
+  vec2 w = max(fwidth(uv) * .6, .0006);
   vec3 c = vec3(.010, .026, .058);
   c += BLUE * .35 * bar(p, vec2(.04, .905), vec2(.96, .909), w) + ICE * .75 * bar(p, vec2(.04, .935), vec2(.17, .955), w) + BLUE * .7 * bar(p, vec2(.80, .940), vec2(.96, .950), w);
   for (int k = 0; k < 5; k++) { float y = .44 + float(k) * .105; c += BLUE * .20 * bar(p, vec2(.04, y), vec2(.96, y + .0035), w); }
@@ -122,13 +121,15 @@ void main() {
   else if (kind < 1.5) c = expose(charts(uv, t + own * 60.), 3.2) * bright;
   else if (kind < 3.5) c *= bright;
   else if (kind < 4.5) {
-    vec2 tile = floor(uv * vec2(9., 4.));
-    float even = 1. + .028 * sin(t * (.21 + .2 * one(tile.x + tile.y * 9.)) + one(tile.y + tile.x * 5.) * 6.3);
-    if (uv.x < 2. / 9.) {
-      if (uv.y < .5) c = mix(c, expose(charts(uv * vec2(4.5, 2.), t), 4.2), bar(uv, vec2(.002, .008), vec2(.2205, .492), fwidth(uv)));
-      else c *= 1. + .20 * bell((fract(t / 4.) - .14) * 9.) * step(uv.y, .93);
-    } else if (uv.x < 7. / 9.) c *= 1. + .34 * (mist(uv * vec2(26., 9.) + vec2(-t * .10, t * .04)) - .45);
-    c *= even;
+    vec2 tile = floor(vec2(uv.x, 1. - uv.y) * vec2(4., 2.)), in4 = fract(vec2(uv.x, 1. - uv.y) * vec2(4., 2.)); float id = tile.x + tile.y * 4.;
+    /* From close by, the screens come from their own picture, which is sharper. The colors are not exposed like the room, because red, amber and blue mean something here. */
+    if (crisp > 0.) c = mix(c, vec3(.016, .030, .058) + texture2D(wall, vec2(uv.x, 1. - uv.y)).rgb * .95, crisp);
+    if (id < .5) c *= 1. + .16 * bell((fract(t / 5.) * 1.4 - .2 - in4.x) * 7.);
+    else if (id > 3.5 && id < 4.5) c *= 1. + .50 * (mist(in4 * vec2(7., 4.) + vec2(-t * .22, t * .07)) - .42);
+    /* Every few seconds another screen is a little brighter. The one under the pointer stands out from the others. */
+    float turn = mod(floor(t / 3.4) * 3., 8.), rest = fract(t / 3.4), own4 = max(1. - step(.5, abs(id - lit.x)), 0.) * lit.y + max(1. - step(.5, abs(id - lit.z)), 0.) * lit.w;
+    c *= .94 + .14 * (1. - step(.5, abs(id - turn))) * smoothstep(0., .25, rest) * (1. - smoothstep(.7, 1., rest)) * (1. - max(lit.y, lit.w));
+    c *= 1. + .16 * own4 - .48 * max(lit.y, lit.w) * (1. - own4);
   } else {
     /* In the desk: the picture already holds the reflection, so only what changed is added */
     if (kind > 10.5 && kind < 11.5) {
@@ -177,6 +178,8 @@ export function createRoom(canvas, box) {
   /* A mirror image is as near as the surface it shows in */
   const mirrored = (x, y, z, plane) => { const [a, b, w] = see(x, y, 2 * plane - z); return [a, b, w, near(w * (eye - plane) / (eye + z - 2 * plane))]; };
   const onWall = (u, v) => { const a = (u - .5) * wall.w / wall.r; return [wall.x + Math.sin(a) * wall.r, wall.y + Math.cos(a) * wall.r, wall.z + (1 - v) * wall.h]; };
+  /* The middle of a screen on the wall, and its width, as parts of the picture */
+  const middle = i => { const [a, b, c, d] = [[0, .5], [1, .5], [.5, 0], [.5, 1]].map(([x, y]) => see(...onWall((i % 4 + x) / 4, ((i >> 2) + y) / 2))); return [(a[0] + b[0]) / 2, (c[1] + d[1]) / 2, b[0] - a[0]]; };
   const mesh = [], corner = (p, u, v, kind, own) => mesh.push(p[0], p[1], p[2], p[3] ?? near(p[2]), u, v, kind, own);
   const quad = (put, kind, own, u0 = 0, u1 = 1) => { for (const [u, v] of [[u0, 0], [u1, 0], [u1, 1], [u0, 0], [u1, 1], [u0, 1]]) corner(put(u, v), u, v, kind, own); };
   for (let i = 0; i < 24; i++) quad((u, v) => see(...onWall(u, 1 - v)), 4, 0, i / 24, (i + 1) / 24);
@@ -202,22 +205,28 @@ export function createRoom(canvas, box) {
   };
   const fetched = src => { const i = new Image(); i.src = src; return i; };
   [box.querySelector("img"), fetched("room-depth.webp"), fetched("room-mask.webp")].forEach((image, unit) => image.decode().then(() => texture(unit, image), () => {}));
+  /* The sharper picture of the screens comes last. It is seen from near and from far, so it needs smaller copies of itself. */
+  let crisp = 0, sharper = false;
+  const wide = innerWidth > 760;
+  if (gl.getParameter(gl.MAX_TEXTURE_SIZE) >= (wide ? 4096 : 2048)) {
+    const image = fetched(wide ? "wall.webp" : "wall-small.webp"), smooth = gl.getExtension("EXT_texture_filter_anisotropic");
+    image.decode().then(() => {
+      if (gone) return;
+      texture(3, image); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      if (smooth) gl.texParameterf(gl.TEXTURE_2D, smooth.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+      ready--; sharper = true;
+    }, () => {});
+  }
   canvas.addEventListener("webglcontextlost", () => gone = true);
 
   /* ---- The lights that travel. Each one: place, how near, strength, size, shape ----
      The paths are worked out once, in 64 steps, and read from a list after that. */
   const steps = 64, path = f => { const list = new Float32Array((steps + 1) * 3); for (let i = 0; i <= steps; i++) { const [x, y, w, n] = f(i / steps); list.set([x, y, n ?? near(w)], i * 3); } return list; };
-  const bend = (a, t) => [0, 1].map(k => (1 - t) ** 2 * a[k] + 2 * (1 - t) * t * a[k + 2] + t * t * a[k + 4]);
   const straight = (c, t) => [c[0] + (c[2] - c[0]) * t, c[1] + (c[3] - c[1]) * t];
-  const maps = monitors.filter(m => m[0] === 2);
-  const routes = arcs.map(a => ({
-    pace: .034 / Math.max(.10, Math.hypot(a[4] - a[0], (a[5] - a[1]) * .25)),
-    wall: path(t => see(...onWall(...bend(a, t)))), floor: path(t => mirrored(...onWall(...bend(a, t)), 0)),
-    desks: maps.map(m => path(t => { const [u, v] = bend(a, t); return see(...onMonitor(m, (u - 2 / 9) * 1.8, 1 - v)); }))
-  }));
-  const wires = cables.map(c => ({ wall: path(t => see(...onWall(...straight(c, t)))), floor: path(t => mirrored(...onWall(...straight(c, t)), 0)) }));
+  const both = c => ({ wall: path(t => see(...onWall(...straight(c, t)))), floor: path(t => mirrored(...onWall(...straight(c, t)), 0)) });
+  const wires = cables.map(both), flows = streams.map(both);
   const spots = list => list.map(p => path(() => see(...onWall(...p))));
-  const towns = spots(cities), boxes = spots(devices);
+  const boxes = spots([...firewalls, ...cores].map(p => at(1, ...p))), finds = spots(evidence);
   const data = new Float32Array(1600 * 6);
   let count = 0;
   const add = (list, at, power, size, shape = 0) => {
@@ -229,21 +238,19 @@ export function createRoom(canvas, box) {
   const ends = q => Math.min(1, q * 9, (1 - q) * 9);
   function lights(time) {
     count = 0;
-    routes.forEach((r, i) => {
-      /* Long links take longer. Every light runs its link, then waits a moment. */
-      const rest = 1.35 + (i * .37 % .5), t = (time * r.pace + i * .381) % rest - .05, back = i % 3 === 0;
-      for (let k = 0; k < 10; k++) {
-        const q = t - k * .016, at = back ? 1 - q : q; if (q < 0 || q > 1) continue;
-        const fade = (1 - k / 10) ** 1.6 * ends(q);
-        add(r.wall, at, fade * .95, k ? 4.4 - k * .2 : 6.2);
-        if (k === 0) add(r.floor, at, fade * .30, 46, 2);
-        if (k < 3) for (const d of r.desks) add(d, at, fade * .55, 2.2);
+    flows.forEach((r, i) => {
+      /* The long line has more light on it. Light that runs into the isolated endpoint goes out before it gets there. */
+      const long = i > 5, t = (time * (long ? .16 : .42) + i * .381) % (long ? 1.25 : 1.7) - .05;
+      for (let k = 0; k < 9; k++) {
+        const q = t - k * (long ? .012 : .045); if (q < 0 || q > 1) continue;
+        const fade = (1 - k / 9) ** 1.6 * ends(q);
+        add(r.wall, q, fade * .95, k ? 4.4 - k * .2 : 6);
+        if (k === 0) add(r.floor, q, fade * .30, 46, 2);
       }
     });
-    towns.forEach((town, i) => {
-      const t = (time * .19 + i * .618) % 1;
-      add(town, 0, .28 + .30 * (.5 + .5 * Math.sin(time * .9 + i * 2.1)), 9);
-      add(town, 0, (1 - t) ** 1.5 * Math.min(1, t * 6) * .55, 5 + t * 17, 1);
+    finds.forEach((find, i) => {
+      const t = (time * .22 + i * .1) % 1;
+      add(find, 0, (1 - t) ** 1.5 * Math.min(1, t * 6) * .7, 6 + t * 15, 1);
     });
     wires.forEach((r, i) => {
       const t = (time * .34 + i * .618) % 2.1 - .1, back = i % 4 === 3;
@@ -254,10 +261,12 @@ export function createRoom(canvas, box) {
         if (k === 0) add(r.floor, at, fade * .22, 40, 2);
       }
     });
-    boxes.forEach((box, i) => add(box, 0, .10 + .16 * (.5 + .5 * Math.sin(time * .8 + i * 1.9)) ** 2, i ? 17 : 24));
+    boxes.forEach((box, i) => add(box, 0, .10 + .16 * (.5 + .5 * Math.sin(time * .8 + i * 1.9)) ** 2, 20));
     return count;
   }
 
+  /* The screen under the pointer, and the one before it, which fades out */
+  const lit = [-1, 0, -1, 0];
   let w = 0, h = 0;
   const fields = (o, buffer, list) => {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -266,7 +275,8 @@ export function createRoom(canvas, box) {
     return () => { for (const [name] of list) gl.disableVertexAttribArray(o.in[name]); };
   };
   return {
-    draw({ time, sharp, lean, spin = 0, rise = 0 }) {
+    /* over: the number of the screen under the pointer, or -1. dive: from 0 to 1, how far the camera has flown into it. */
+    draw({ time, sharp, lean, spin = 0, rise = 0, over = -1, dive = 0 }) {
       if (gone || gl.isContextLost()) return null;
       if (ready < 3 || !linked && quiet && all.some(o => !gl.getProgramParameter(o.program, quiet.COMPLETION_STATUS_KHR))) return false;
       if (!linked) { if (all.some(o => !gl.getProgramParameter(o.program, gl.LINK_STATUS))) return null; all.forEach(finish); linked = true; }
@@ -276,13 +286,25 @@ export function createRoom(canvas, box) {
       if (W !== w || H !== h) { canvas.width = w = W; canvas.height = h = H; gl.viewport(0, 0, w, h); }
       /* The camera drifts by itself, follows the pointer, and turns further when it is dragged */
       const move = [(Math.sin(time * .13) * .40 + lean[0] * .95) * .020 - spin * .16, (Math.sin(time * .17 + 1) * .28 + lean[1] * .75) * .012], push = rise * .9 + .012 + Math.sin(time * .09) * .012;
+      if (over !== lit[0]) { if (lit[1] > .02) { lit[2] = lit[0]; lit[3] = lit[1]; } lit[0] = over; lit[1] = 0; }
+      lit[1] += ((over < 0 ? 0 : 1) - lit[1]) * .16; lit[3] *= .84;
+      if (sharper && crisp < 1) crisp = Math.min(1, crisp + .04);
+      const at = [r.left - area.left, r.top - area.top, r.width, r.height];
+      if (dive && over >= 0) {
+        /* The place on the page that stays where it is while everything around it grows, so the flight is straight */
+        const [x, y, wide] = middle(over), full = area.width / (wide * r.width) * .97, size = full ** dive;
+        [area.width / 2 - x * r.width * full, innerHeight / 2 - area.top - y * r.height * full].forEach((goal, k) => { const fixed = (goal - at[k] * full) / (1 - full); at[k] = fixed + (at[k] - fixed) * size; });
+        at[2] *= size; at[3] *= size; move[0] *= 1 - dive; move[1] *= 1 - dive;
+      }
       const use = o => {
         gl.useProgram(o.program);
-        gl.uniform4f(o.at.box, r.left - area.left, r.top - area.top, r.width, r.height); gl.uniform2f(o.at.size, area.width, area.height); gl.uniform2f(o.at.whole, W, H);
+        gl.uniform4f(o.at.box, ...at); gl.uniform2f(o.at.size, area.width, area.height); gl.uniform2f(o.at.whole, W, H);
         gl.uniform2f(o.at.move, ...move); gl.uniform1f(o.at.push, push);
         if (o.at.time) gl.uniform1f(o.at.time, time);
         if (o.at.sharp) gl.uniform1f(o.at.sharp, sharp);
-        ["room", "depth", "mask"].forEach((name, unit) => o.at[name] && gl.uniform1i(o.at[name], unit));
+        if (o.at.dark) gl.uniform1f(o.at.dark, dive || at[1] + at[3] < area.height - 1 ? 1 : 0);
+        if (o.at.lit) { gl.uniform4f(o.at.lit, ...lit); gl.uniform1f(o.at.crisp, crisp); }
+        ["room", "depth", "mask", "wall"].forEach((name, unit) => o.at[name] && gl.uniform1i(o.at[name], unit));
       };
       gl.disable(gl.BLEND);
       use(room); let done = fields(room, full, [["spot", 2]]); gl.drawArrays(gl.TRIANGLES, 0, 3); done();

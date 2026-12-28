@@ -68,17 +68,22 @@ export async function stage(id, make, scene, limit) {
   const canvas = $(id), g = await make(canvas, $(id + "-box"));
   if (!g) return;
   let slow = 0, fast = 0, odd = false, spin = 0, push = 0, held2 = null, begin = null;
-  const stop = () => { g.dispose(); acts.delete(canvas); watch.unobserve(canvas); canvas.classList.remove("on"); };
+  /* Back to the still picture. A canvas that is switched off turns white, so it fades out first. */
+  const stop = lost => {
+    acts.delete(canvas); watch.unobserve(canvas); canvas.classList.remove("on");
+    const off = () => { canvas.style.visibility = "hidden"; g.dispose(); };
+    lost ? off() : setTimeout(off, 1100);
+  };
   animate(canvas, (time, gap) => {
-    /* Half the frames on phones, to save battery */
-    if (innerWidth < 760 && !still() && (odd = !odd)) return;
+    /* Half the frames on phones, to save battery, but all of them during the flight into a screen */
+    if (innerWidth < 760 && !still() && !root.matches(".dive") && (odd = !odd)) return;
     begin ??= time;
     lean[0] += (pointer[0] - lean[0]) * .045; lean[1] += (pointer[1] - lean[1]) * .045;
     if (held2 === null) { spin += push; push *= .95; if (limit) spin *= .985; }
     if (limit) spin = Math.max(-limit, Math.min(limit, spin));
     const { width: w, height: h } = canvas.getBoundingClientRect();
     const done = g.draw({ time: time - begin, sharp: Math.min(sharp, Math.sqrt(2.4e6 / (w * h || 1))), lean, spin, ...scene() });
-    if (done === null) return stop();
+    if (done === null) return stop(true);
     if (!done) { begin = time; return; }
     if (!canvas.classList.contains("on")) canvas.classList.add("on");
     /* Slower computers get fewer pixels first, then the still picture */

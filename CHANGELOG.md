@@ -6,7 +6,15 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 9.3 (December 28, 2026)
+## 10.0 (December 28, 2026)
+
+- The video wall on the first screen shows my eight projects in place of a world map, one on each screen: the Command Center, eleven VLANs, eight rated risks, 4,032 events and so on. The room was rendered again with their light.
+- Every screen is a link. It lights up under the pointer, and the camera flies into it on the way to the project.
+- All eight screens fit in every window, also in squarer ones, like a tablet held sideways.
+- Fixed: on slow computers the room turned white for a second before the still picture came back.
+- New preview image for links to the homepage.
+
+## 9.3 (December 28, 2026, `8104422`)
 
 - The headline is "Cybersecurity Graduate Seeking IT Support & SOC Roles", also on the preview image for links to the homepage.
 - The browser tab says "Eduardo Cabanillas | Cybersecurity Portfolio", and the projects section is called "My Projects".

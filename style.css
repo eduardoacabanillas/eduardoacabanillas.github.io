@@ -112,12 +112,37 @@ canvas{display:block}
 /* The room always covers the first screen. The video wall begins 41% into the picture, and --wall is where it lands: clear of the text. */
 .room{--wall:max(43.500vw,calc(var(--gutter) + var(--text) + 36px));--w:max(106vw,calc(min(100svh,1080px)*1.885),min(var(--wall)/.41,2900px));position:absolute;aspect-ratio:2200/1238;width:var(--w);left:clamp(100vw - var(--w),var(--wall) - var(--w)*.41,0px);top:-3%}
 .room img{width:100%;height:100%}
+/* In a window that is narrow for its height, the picture gets smaller, so all eight screens fit. The floor then ends in the dark. */
+@media(min-width:1001px) and (max-width:1240px),(min-width:1001px) and (max-aspect-ratio:3/2){
+  .room{--w:min(calc((100vw - var(--wall) - 16px)/.435),max(106vw,calc(min(100svh,1080px)*1.885)))}
+  .room img{-webkit-mask:linear-gradient(#000 62%,#0000 92%);mask:linear-gradient(#000 62%,#0000 92%)}
+}
 .globe{position:absolute;aspect-ratio:1}
 .globe img{position:absolute;left:-20%;top:-25%;width:140%;max-width:none;height:auto}
 /* Keeps the room dark behind the text */
-@media(min-width:1001px){.hero .scene::before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(#070b14e6 44px,#070b1494 84px,#070b1400 180px),radial-gradient(ellipse 50% 96% at 11% 57%,#070b14f2,#070b14e6 42%,#070b14b3 64%,#070b1452 84%,#070b1400);pointer-events:none}}
+@media(min-width:1001px){.hero .scene::before{content:"";position:absolute;z-index:1;inset:0;background:linear-gradient(#070b14e6 44px,#070b1494 84px,#070b1400 180px),radial-gradient(ellipse 43% 96% at 9% 57%,#070b14f2,#070b14e6 46%,#070b14b3 68%,#070b1452 86%,#070b1400);pointer-events:none}}
+/* The eight screens of the video wall are links to the projects. Their places come from the 3D model, like the numbers in js/opscenter.js. */
+.wall{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.wall a{position:absolute;overflow:hidden;color:#0000;font-size:0;pointer-events:auto;-webkit-tap-highlight-color:#0000}
+.wall a:hover{background:#7dd3fc14}
+.wall a:focus-visible{outline:0;background:#7dd3fc26;box-shadow:inset 0 0 0 4px var(--ice)}
+.wall a:nth-child(1){left:40.93%;top:32.05%;width:10.57%;height:9.90%;clip-path:polygon(0% 0%,50.7% 3.4%,100% 6%,99.9% 100%,50.9% 99.7%,0.4% 99.2%)}
+.wall a:nth-child(2){left:51.75%;top:32.66%;width:10.27%;height:9.34%;clip-path:polygon(0.1% 0%,50.1% 1.8%,100% 2.7%,99.5% 100%,49.8% 99.9%,0% 99.6%)}
+.wall a:nth-child(3){left:62.22%;top:32.87%;width:10.56%;height:9.12%;clip-path:polygon(0.5% 0.4%,49.6% 0.6%,100% 0%,99.1% 99.9%,49% 100%,0% 100%)}
+.wall a:nth-child(4){left:72.95%;top:32.52%;width:11.43%;height:9.46%;clip-path:polygon(0.8% 3.6%,49.2% 2.2%,100% 0%,98.7% 99.5%,48.1% 99.8%,0% 100%)}
+.wall a:nth-child(5){left:40.97%;top:42.26%;width:10.52%;height:9.73%;clip-path:polygon(0% 0%,50.7% 0.4%,100% 0.6%,99.9% 95.5%,50.9% 97.4%,0.4% 100%)}
+.wall a:nth-child(6){left:51.74%;top:42.33%;width:10.22%;height:9.22%;clip-path:polygon(0.1% 0%,50.1% 0.2%,100% 0.3%,99.5% 97.9%,49.8% 98.7%,0% 100%)}
+.wall a:nth-child(7){left:62.17%;top:42.35%;width:10.51%;height:9.03%;clip-path:polygon(0.5% 0%,49.6% 0.1%,100% 0%,99.1% 100%,49% 99.5%,0% 99.7%)}
+.wall a:nth-child(8){left:72.85%;top:42.31%;width:11.38%;height:9.33%;clip-path:polygon(0.8% 0.4%,49.2% 0.2%,100% 0%,98.7% 100%,48.1% 98.3%,0% 97.2%)}
+.intro{position:relative;z-index:1}
+/* The camera flies into a screen: everything in front of the room steps aside */
+.hero .intro,.hero .scene::before,.hero .scene::after{transition:opacity .35s}
+.dive .intro,.dive .hero .scene::before,.dive .hero .scene::after,.dive main>:not(.hero),.dive .bar{opacity:0;transition:opacity .35s}
+.dive :is(.wall,.reticle,.room img){visibility:hidden}
 .scene canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1s;touch-action:pan-y}
 .scene canvas.on{opacity:1;cursor:grab}
+/* The lights go down at the end of the flight, because the project page is dark */
+.dive #opscenter{opacity:.2;transition:opacity .36s .40s}
 .scene canvas.drag{cursor:grabbing}
 /* The lights of the room come up. Text is readable from the first moment. */
 @media(prefers-reduced-motion:no-preference){.hero .scene{animation:intro-lights 2.200s cubic-bezier(.3,0,.2,1) backwards}}
@@ -660,4 +685,4 @@ html:not(.js) .tools-bar button{visibility:hidden}
 .held *,.held *::before,.held *::after{animation-play-state:paused!important}
 /* What only appears once is there right away. Paused, it would stay invisible. */
 .held :is(.term .answer>*,.draw,.view path,.cells i){animation:none!important}
-@media print{.bar,.scene,.drawer,#term-here,.views,.steps,.filter{display:none!important}}
+@media print{.bar,.scene,.wall,.drawer,#term-here,.views,.steps,.filter{display:none!important}}

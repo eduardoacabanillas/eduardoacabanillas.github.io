@@ -9,7 +9,7 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `js/app.js`: what every page has: the menu, the pop-up terminal and the pause button. `js/home.js` starts the homepage and `js/project.js` starts a project page. They load the files below when they are needed.
 - `js/gallery.js`: the project filter, and the picture that moves from a card to its page
 - `tools/pages.js`: copies the header, the footer, the contact section, the related cards and the version from `index.html` into every project page and the resume. It also writes `404.html` and `sitemap.xml`.
-- `js/opscenter.js`: the operations center at the top of the page. The room is a picture. On top of it, this file draws what moves, with WebGL and no libraries: traffic on the map and in the network, the charts, monitors that change in brightness, their reflections in the desks and the floor, and the lights on the racks. It pauses when it is off the screen, draws less on slow devices, and leaves the still picture in place where it can't run.
+- `js/opscenter.js`: the operations center at the top of the page. The room is a picture. On top of it, this file draws what moves, with WebGL and no libraries: traffic on the eight project screens, the charts, monitors that change in brightness, their reflections in the desks and the floor, and the lights on the racks. It also lights up the screen under the pointer and flies the camera into it. It pauses when it is off the screen, draws less on slow devices, and leaves the still picture in place where it can't run.
 - `js/cases.js`: the steps that change the case pictures, and the event with a SHA-256 fingerprint
 - `js/governance.js` and `js/network.js`: the interactive parts of the two case studies
 - `js/airfield.js`: the cargo airfield at night behind Experience, also WebGL with no libraries. The runway, buildings, planes and lights are built from simple shapes in this file.
@@ -20,6 +20,7 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `js/reticle.js`: the corner marks around the button under the pointer
 - `earth.webp` and `earth-small.webp` (phones): the maps for the globe in one picture: relief, city lights, coastlines and the tone of the land. Made from NASA images (public domain).
 - `room.webp` and `room-small.webp` (phones): the operations center. `room-depth.webp` holds two gray pictures: how near everything is, and the lights on the racks. `room-mask.webp` marks the screens (red), the floor (green) and the desks (blue). All of them come from the same 3D model as the numbers at the top of `js/opscenter.js`, so replace them together.
+- `wall.webp` and `wall-small.webp` (phones): the eight project screens of the video wall from close by, two rows of four in the order of the cards. `room.webp` already shows them. These keep them sharp when the camera flies in. The links over the screens are in `index.html`, and their places are in `style.css` under `.wall`. A new project order or name means new pictures of the wall and the room.
 - `brand/` and `icon.svg`: the symbol for the browser tab, phones and the skills map. See "Name and symbol" below.
 - `case-*.webp`: the pictures for the investigations. The lines, rings and labels on them are SVG in the page of the project and in its card, in the same coordinates as the pictures.
 - `airfield.webp` and `dawn.webp`, with smaller copies: still pictures of the airfield and the sunrise. They show first, and stay if the live version can't run.
@@ -166,7 +167,7 @@ Linux Essentials and ITIL 4 Foundation have no Verify link because I haven't add
 
 These notes stay here. Each project page says under Type what kind of project it is, and the Command Center lists its demo data as synthetic.
 
-- The operations center at the top is a 3D scene, not a real workplace. Its screens show the Command Center screenshots, a world map, a network diagram and charts. The charts and the traffic are made up by a formula. They show no live or measured data.
+- The operations center at the top is a 3D scene, not a real workplace. Its video wall shows the eight projects, with the facts from their pages. The monitors on the desks show the Command Center screenshots, a network diagram and charts. The charts and the traffic are made up by a formula. They show no live or measured data.
 - The airfield behind Experience. It is not a real airport or an Amazon building, and the planes and network connections are made up.
 - The pictures of the investigations are 3D illustrations, not photos or evidence. The ten marks on the hard drive stand for the ten pieces of potential evidence. Their positions are illustrative.
 - The event in the SHA-256 demo is a sample. The fingerprint is real and is worked out in the browser.
