@@ -813,6 +813,17 @@ function check(name, ok, info = "") {
       const plain = await open({ to: at(id), viewport: { width: 1366, height: 768 }, javaScriptEnabled: false }), bare = await plain.locator(".film").evaluate(e => e.offsetHeight / innerHeight).catch(() => null), seen = (await plain.locator(".film").boundingBox()).height / 768;
       check(`${id}: the title, then the replay with its stages, and one screen without scripts`, top && v && seen <= 1.01, [top, v, bare, seen].join());
       await page.context().close(); await plain.context().close();
+      /* Part of the way there, the scene stands below the title, never behind it: the highest red point of the picture, against the lower edge of the title */
+      for (const [width, height] of [[393, 780], [1366, 768]]) for (const reducedMotion of ["reduce", "no-preference"]) {
+        const half = await open({ to: at(id), viewport: { width, height }, reducedMotion }), out = []; await half.waitForSelector("#replay.drawn");
+        await half.locator("#steps button").nth(id === "phishing" ? 2 : 3).evaluate(b => b.click()); /* a stage with red in it */
+        for (const rest of [Math.round(height * .29), 90]) {
+          await half.evaluate(rest => scrollTo({ top: document.querySelector(".cinema > .title").offsetHeight - rest, behavior: "instant" }), rest); await half.waitForTimeout(reducedMotion === "reduce" ? 250 : 2200);
+          out.push(await half.$eval("#events", (c, rest) => { const copy = Object.assign(document.createElement("canvas"), { width: c.width, height: c.height }), pen = copy.getContext("2d", { willReadFrequently: true }); pen.drawImage(c, 0, 0); const d = pen.getImageData(0, 0, c.width, c.height).data; let y = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 180 && d[i + 1] < 140 && d[i + 3] > 180) { y = Math.floor(i / 4 / c.width); break; } return Math.round(y * c.clientHeight / c.height) - Math.max(rest, document.querySelector(".bar").offsetHeight); }, rest));
+        }
+        check(`${id} at ${width}px${reducedMotion === "reduce" ? " with reduced motion" : ""}: the title never covers the replay`, out.every(n => n > 0 && n < height * .6), out.join());
+        await half.context().close();
+      }
     }));
   }
 

@@ -6,7 +6,11 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 12.0 (December 28, 2026)
+## 12.1 (December 28, 2026)
+
+- The replays of CloudTrail, Wireshark and phishing stay clear of the text above them. When the page was scrolled only part of the way, mostly on phones, the project facts covered the top of the replay and cut it off in a hard line. Now the scene stands below the facts and moves up with the page, and the dark ground of the title ends softly.
+
+## 12.0 (December 28, 2026, `eaedc43`)
 
 - The homepage has an opening. The operations center starts in the dark, the eight project screens come on one after another, their light spreads over the desks and the floor, and the camera goes back until the whole room is there. It takes under four seconds and never covers the text. It plays on a first visit only, and any input finishes it quickly.
 - Every project page opens with one picture from edge to edge and the title on top of it. The camera moves into the picture as the page scrolls. Command Center, network, governance, Defender and forensics have new pictures for it, wide for computers and tall for phones.

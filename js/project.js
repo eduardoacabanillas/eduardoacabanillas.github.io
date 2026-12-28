@@ -124,17 +124,17 @@ function player({ steps, make, tell, mine = () => {}, alone = () => {} }) {
   let film = null, ease = null, redraw = () => {}, t = 0, playing = false, now = null, words = "", old = null, last = null, turn = 1, timer = 0, early = -1, fresh = true, inView = false, wait = 0;
   canvas.hidden = play.hidden = false;
   /* The film starts behind the title and is by itself one screen further down. part: how far the page is on the way there. go: the same, but softer.
-     above and below: the header, and the stages in front of the film. */
+     above and below: the header, and the stages in front of the film. rest: how much of the window the title still covers. */
   const title = document.querySelector(".cinema > .title"), foot = steps[0].closest("figcaption, ol"), set = canvas.parentNode, ready = () => still() ? Math.round(there) : there;
-  let there = 0, go = 0, above = 0, below = 0;
+  let there = 0, go = 0, above = 0, below = 0, rest = 0;
   function measure() {
-    const r = figure.getBoundingClientRect(), first = title.offsetHeight, was = inView, step = Math.round(there);
+    const r = figure.getBoundingClientRect(), first = title.offsetHeight, was = inView, before = [Math.round(there), rest].join();
     figure.style.setProperty("--first", first + "px");
     above = document.querySelector(".bar").offsetHeight; below = Math.max(0, Math.round(r.top + first + set.offsetHeight - foot.getBoundingClientRect().top));
     figure.style.setProperty("--low", below + "px");
-    there = part(-r.top / first); inView = there > .62 && r.bottom > innerHeight * .55;
+    there = part(-r.top / first); rest = Math.max(0, r.top + first); inView = rest < innerHeight * .36 && r.bottom > innerHeight * .55;
     if (inView !== was) auto();
-    if (still() && step !== Math.round(there)) redraw();
+    if (still() && before !== [Math.round(there), rest].join()) redraw();
   }
 
   /* The stage, its text and the button follow the time of the film */
@@ -199,7 +199,9 @@ function player({ steps, make, tell, mine = () => {}, alone = () => {} }) {
       /* Behind the title, the scene stands to the side of it, or above it on a phone */
       const goal = ready(), lens = film.film; go = still() || Math.abs(goal - go) < 5e-4 ? goal : go + (goal - go) * .16;
       const k = ease(go), tall = innerWidth / innerHeight < .8, shot = k < 1 ? s.map((v, i) => i < 6 ? film.first[i] + (v - film.first[i]) * k : v) : s;
-      lens.above = above; lens.below = below; lens.side = tall ? 0 : .15 * (1 - k); lens.drop = (tall ? -.12 : .04) * (1 - k);
+      /* As long as the title covers a part of the window, the scene stands below it and moves up with the page */
+      const down = k * (rest + Math.min(44, rest * .5)); lens.above = above + down; lens.below = below - down; lens.named = part((k - .55) / .35);
+      lens.side = tall ? 0 : .15 * (1 - k); lens.drop = (tall ? -.12 : .04) * (1 - k);
       figure.style.setProperty("--go", k.toFixed(3));
       film.draw(time, shot); figure.classList.add("drawn"); show();
     });

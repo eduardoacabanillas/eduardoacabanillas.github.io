@@ -35,6 +35,8 @@ export function studio(canvas, lens = w => Math.max(w * .62, 420)) {
     middle: .5, roof: 0,
     /* above and below: parts of the canvas, in pixels, that something else stands in front of. side and drop: how far the scene is moved out of the middle. */
     above: 0, below: 0, side: 0, drop: 0,
+    /* named: how visible the names are */
+    named: 1,
     measure() { s.w = canvas.clientWidth; s.h = canvas.clientHeight - s.above - s.below; s.lens = lens(s.w, s.h); s.thick = Math.max(1, Math.min(1.700, s.w / 900)); return s.w > 0 && s.h > 0; },
     /* An empty picture in the right size. False when the canvas is not on the page. */
     begin() {
@@ -123,6 +125,7 @@ export function createTags(s, names, ends) {
     all() { s.measure(); arrange(); return places.filter(Boolean); },
     /* p: the top of the column. show: how visible. all: how much of the last picture is there. */
     draw(n, p, show, all, color = red) {
+      show *= s.named;
       if (show < .02 || !p) return;
       arrange();
       const [wide, tall, pad] = box(n), move = places[n] ?? { side: 0, up: 0 }, left = Math.max(6, Math.min(s.w - wide - 6, p[0] - wide / 2 + move.side * all)), up = Math.max(6 + s.roof * s.h, p[1] - 20 - move.up * all - tall);
@@ -133,6 +136,6 @@ export function createTags(s, names, ends) {
       pen.fillStyle = slate; pen.font = type(500, small() ? 1 : 2); pen.fillText(names[n][1], left + pad, up + tall * .70);
     },
     /* A small word next to a point */
-    word(text, p, alpha, color = slate) { if (!p || alpha < .02) return; pen.globalAlpha = alpha; pen.fillStyle = color; pen.font = type(500, small() ? 1 : 1); pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillText(text, p[0], p[1]); }
+    word(text, p, alpha, color = slate) { alpha *= s.named; if (!p || alpha < .02) return; pen.globalAlpha = alpha; pen.fillStyle = color; pen.font = type(500, small() ? 1 : 1); pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillText(text, p[0], p[1]); }
   };
 }
