@@ -49,6 +49,24 @@ $$(".wall a").forEach((a, i) => {
 /* Back from a project, the browser may show this page as it was left */
 addEventListener("pageshow", () => { left = 0; over = -1; root.classList.remove("dive"); scene.style.height = ""; });
 
+/* ---------- The opening ----------
+   On a first visit the room is dark. The screens come on one after another, their light spreads over the desks and the floor, and the camera
+   goes back until the whole room is there (js/opscenter.js). The text is readable the whole time, and any input finishes it quickly.
+   Until the live room is ready the still picture waits in the dark, but not for long: without a live room its lights just come up. */
+const lights = scene.getAnimations().find(a => a.animationName === "intro-lights"), inside = document.referrer.startsWith(location.origin + "/");
+let hurry = 1, wait = 0;
+if (lights && (inside || location.hash || scrollY > 30 || performance.getEntriesByType("navigation")[0]?.type === "back_forward")) lights.finish();
+else if (lights?.currentTime < 600) { lights.pause(); wait = setTimeout(() => lights.play(), 1900); }
+const dark = () => lights?.playState === "paused", lit = () => { if (dark()) lights.play(); };
+function begin() {
+  if (!dark()) return false;
+  clearTimeout(wait); lights.finish(); root.classList.add("opens"); setTimeout(() => root.classList.remove("opens"), 4200);
+  return true;
+}
+const skip = () => { hurry = 6; for (const a of document.getAnimations()) if (/^intro/.test(a.animationName)) a.finish(); };
+for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(type, skip, { once: true, passive: true });
+$("hold").addEventListener("click", skip);
+
 /* ---------- The live scenes ----------
    One camera, moved by the page: forward into the operations center, in for a landing at the airfield behind Experience
    and out again along the runway, and last away from the Earth as the sun comes up. */
@@ -57,9 +75,10 @@ const part = n => Math.max(0, Math.min(1, n));
 const soft = () => { let at; return goal => at = at === undefined || Math.abs(goal - at) < 1e-4 ? goal : at + (goal - at) * .14; };
 onScroll(() => { if (!still() && scrollY < innerHeight * 1.2) scene.parentNode.style.setProperty("--go", part(scrollY / scene.offsetHeight).toFixed(4)); });
 function scenes() {
-  if (calm.matches || navigator.connection?.saveData) return;
+  if (calm.matches || navigator.connection?.saveData) return lit();
   const [into, land, rise, away] = [soft(), soft(), soft(), soft()], work = $("experience"), last = $("contact");
-  stage("opscenter", async (canvas, box) => (await load("opscenter")).createRoom(canvas, box), () => ({ rise: into(part(scrollY / scene.offsetHeight)), over, dive: flight() }), .30);
+  stage("opscenter", async (canvas, box) => (await load("opscenter")).createRoom(canvas, box, dark()), () => ({ rise: into(part(scrollY / scene.offsetHeight)), over, dive: flight(), begin, hurry: still() ? 0 : hurry }), .30)
+    .then(again => again ? $("hold").addEventListener("click", again) : lit());
   near(work, () => stage("airfield", async (canvas, box) => (await load("airfield")).createAirfield(canvas, box), () => {
     const top = work.getBoundingClientRect().top / innerHeight;
     return { land: land(part((.72 - top) / .8)), rise: rise(part(-.12 - top)) };
@@ -114,7 +133,3 @@ soon(async () => {
 /* ---------- The terminal in the overview ---------- */
 $("term-here").hidden = false;
 soon(async () => $("term-here").append((await load("terminal")).createTerminal({ first: "help" }).el));
-
-/* The opening animation never blocks anything, and any input finishes it */
-const skip = () => { for (const a of document.getAnimations()) if (/^intro/.test(a.animationName)) a.finish(); };
-for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(type, skip, { once: true, passive: true });

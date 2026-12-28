@@ -151,7 +151,9 @@ canvas{display:block}
 .scene canvas.drag{cursor:grabbing}
 /* The lights of the room come up. Text is readable from the first moment. */
 @media(prefers-reduced-motion:no-preference){.hero .scene{animation:intro-lights 2.200s cubic-bezier(.3,0,.2,1) backwards}}
-@keyframes intro-lights{from{opacity:.25;filter:brightness(.45)}}
+@keyframes intro-lights{from{opacity:.08}}
+/* The live room takes over in the dark, at once */
+.opens #opscenter.on{opacity:1;transition:none}
 /* The name and the buttons stand beside the video wall. The credentials run along the floor of the room, below the screens. */
 .intro{flex:1;display:flex;flex-direction:column;align-items:flex-start;padding:clamp(20px,3.500svh,48px) 0 clamp(28px,5.200svh,60px);pointer-events:none}
 .intro :is(h1,.actions,a){pointer-events:auto}
@@ -698,5 +700,5 @@ html:not(.js) .tools-bar button{visibility:hidden}
 }
 .held *,.held *::before,.held *::after{animation-play-state:paused!important}
 /* What only appears once is there right away. Paused, it would stay invisible. */
-.held :is(.term .answer>*,.draw,.view path,.cells i){animation:none!important}
+.held :is(.term .answer>*,.draw,.cells i){animation:none!important}
 @media print{.bar,.scene,.wall,.drawer,#term-here,.views,.steps,.filter{display:none!important}}

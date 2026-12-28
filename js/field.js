@@ -82,7 +82,7 @@ export function createField(canvas, names) {
       const n = owner[i];
       if (n && s[RISE + n - 1] > .02) continue;
       const x = X(i), z = Z(i), y = high(x, z), p = put(x, y, z);
-      if (!p || p[0] < -8 || p[0] > w + 8 || p[1] < -8 || p[1] > h + 8) continue;
+      if (!p || p[0] < -8 || p[0] > w + 8 || p[1] < -8 - film.above || p[1] > h + 8 + film.below) continue;
       const near = clamp((116 - p[3]) / 80), idle = Math.max(0, 1 - Math.abs(x - band) / 7), past = clamp((sweep - x) / 4 + .5), lit = blend(idle, Math.max(0, 1 - Math.abs(x - sweep) / 5) * s[SHEER], on);
       const size = Math.min(6, Math.max(1, p[2] * (.13 + lit * .08)));
       pen.globalAlpha = Math.min(1, blend(.42 + near * .5, blend(.10 + near * .14, .28 + near * .40, past), on) + lit * .45) * clamp((p[3] - 5) / 13);
@@ -162,5 +162,6 @@ export function createField(canvas, names) {
     tags && stages.forEach((a, n) => tags.draw(n, put(...top(n)), s[LABEL + n], s[LABEL + (n + 1) % 4]));
     pen.globalAlpha = 1;
   }
-  return { state, draw, length, stops, labels: () => tags.all(), chapters: [0, ...leave, length] };
+  /* first: where the camera is behind the title */
+  return { state, draw, film, first: [-34, 8.500, -47, 10, 1, 4], length, stops, labels: () => tags.all(), chapters: [0, ...leave, length] };
 }

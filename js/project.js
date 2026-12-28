@@ -1,5 +1,17 @@
 /* The project pages. Each part only runs on a page that has it. */
-const { $, $$, calm, load, near, still, animate, onScroll } = await import("./app.js" + new URL(import.meta.url).search);
+const { $, $$, calm, load, near, soon, still, animate, stage, onScroll } = await import("./app.js" + new URL(import.meta.url).search);
+
+/* ---------- The picture that fills the first screen ----------
+   The page slides over it while the camera goes forward. Without a graphics card the picture just grows a little. */
+const part = n => Math.max(0, Math.min(1, n)), page = document.querySelector("main");
+if ($("poster")) {
+  const box = $("poster-box"), picture = box.querySelector("img"); let gone = 0, at = 0;
+  onScroll(() => { gone = part(scrollY / box.offsetHeight); if (!still() && gone < 1) box.style.setProperty("--go", gone.toFixed(4)); });
+  if (!calm.matches && !navigator.connection?.saveData) soon(async () => {
+    const [{ createPoster }, { paths }] = await Promise.all([load("poster"), load("paths")]);
+    stage("poster", canvas => createPoster(canvas, picture, paths[page.dataset.project]), () => ({ go: at += Math.abs(gone - at) < 5e-4 ? gone - at : (gone - at) * .16 }), .30);
+  });
+}
 
 /* ---------- The list of parts under the header ---------- */
 const contents = document.querySelector(".contents");
@@ -111,6 +123,19 @@ function player({ steps, make, tell, mine = () => {}, alone = () => {} }) {
   const canvas = $("events"), figure = $("replay"), play = $("play"), call = play.textContent.trim(), end = steps.length - 1;
   let film = null, ease = null, redraw = () => {}, t = 0, playing = false, now = null, words = "", old = null, last = null, turn = 1, timer = 0, early = -1, fresh = true, inView = false, wait = 0;
   canvas.hidden = play.hidden = false;
+  /* The film starts behind the title and is by itself one screen further down. part: how far the page is on the way there. go: the same, but softer.
+     above and below: the header, and the stages in front of the film. */
+  const title = document.querySelector(".cinema > .title"), foot = steps[0].closest("figcaption, ol"), set = canvas.parentNode, ready = () => still() ? Math.round(there) : there;
+  let there = 0, go = 0, above = 0, below = 0;
+  function measure() {
+    const r = figure.getBoundingClientRect(), first = title.offsetHeight, was = inView, step = Math.round(there);
+    figure.style.setProperty("--first", first + "px");
+    above = document.querySelector(".bar").offsetHeight; below = Math.max(0, Math.round(r.top + first + set.offsetHeight - foot.getBoundingClientRect().top));
+    figure.style.setProperty("--low", below + "px");
+    there = part(-r.top / first); inView = there > .62 && r.bottom > innerHeight * .55;
+    if (inView !== was) auto();
+    if (still() && step !== Math.round(there)) redraw();
+  }
 
   /* The stage, its text and the button follow the time of the film */
   function show() {
@@ -139,14 +164,13 @@ function player({ steps, make, tell, mine = () => {}, alone = () => {} }) {
     if (fresh && inView && film && !still()) wait = setTimeout(() => { if (still()) return; fresh = false; alone(); playing = true; next(); }, 900);
   }
   const touched = () => { fresh = false; clearTimeout(wait); mine(); };
-  new IntersectionObserver(all => { inView = all.at(-1).isIntersecting; auto(); }, { threshold: .6 }).observe(canvas);
   function toggle() {
     touched();
     if (playing) return stop();
     if (film && t >= film.length) jump(0);
     playing = true;
-    const r = figure.getBoundingClientRect(), bar = 64;
-    if (r.top < bar || r.bottom > innerHeight) scrollBy({ top: Math.min(r.top - bar, r.top + r.height / 2 - (innerHeight + bar) / 2), behavior: still() ? "instant" : "smooth" });
+    const far = figure.getBoundingClientRect().top + title.offsetHeight;
+    if (Math.abs(far) > innerHeight * .12) scrollBy({ top: far, behavior: still() ? "instant" : "smooth" });
     next(); show();
   }
   play.onclick = canvas.onclick = toggle;
@@ -161,7 +185,7 @@ function player({ steps, make, tell, mine = () => {}, alone = () => {} }) {
   };
   steps.forEach((b, i) => b.onclick = () => pick(i));
   $("hold").addEventListener("click", () => { if (still() && playing) stop(); auto(); });
-  show();
+  show(); onScroll(measure);
 
   near(canvas, async () => {
     ({ film, ease } = await make(canvas));
@@ -171,9 +195,15 @@ function player({ steps, make, tell, mine = () => {}, alone = () => {} }) {
       else if (playing && !still()) { t = Math.min(film.length, t + gap / 1000); if (t >= film.length) playing = false; }
       const s = film.state(t);
       if (turn < 1) { const q = ease(turn); s.forEach((v, i) => s[i] = old[i] + (v - old[i]) * q); }
-      last = s; film.draw(time, s); figure.classList.add("drawn"); show();
+      last = s;
+      /* Behind the title, the scene stands to the side of it, or above it on a phone */
+      const goal = ready(), lens = film.film; go = still() || Math.abs(goal - go) < 5e-4 ? goal : go + (goal - go) * .16;
+      const k = ease(go), tall = innerWidth / innerHeight < .8, shot = k < 1 ? s.map((v, i) => i < 6 ? film.first[i] + (v - film.first[i]) * k : v) : s;
+      lens.above = above; lens.below = below; lens.side = tall ? 0 : .15 * (1 - k); lens.drop = (tall ? -.12 : .04) * (1 - k);
+      figure.style.setProperty("--go", k.toFixed(3));
+      film.draw(time, shot); figure.classList.add("drawn"); show();
     });
-    new ResizeObserver(redraw).observe(canvas);
+    new ResizeObserver(() => { measure(); redraw(); }).observe(foot); new ResizeObserver(redraw).observe(canvas);
     if (early >= 0) pick(early);
     if (playing) next();
     auto();

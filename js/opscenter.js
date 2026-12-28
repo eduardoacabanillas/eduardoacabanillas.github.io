@@ -6,7 +6,9 @@
    The camera drifts, follows the pointer and can be dragged.
    room-depth.webp: how near everything is, and next to it the lights on the server racks.
    room-mask.webp: red is a screen, green is the floor, blue is a desk. It keeps chairs in front of the screens.
-   wall.webp: the eight screens from close by, in two rows of four. Phones load wall-small.webp. */
+   wall.webp: the eight screens from close by, in two rows of four. Phones load wall-small.webp.
+   room-light.webp: ten small pictures of the room. Each one says how much of the light at a place comes from one lamp:
+   the eight screens, the monitors and the lights in the ceiling. With them the room can start in the dark. */
 /* Where things are in the room, in meters, from the 3D model the picture was made with.
    camera: turns a place in the room into a place in the picture. */
 const camera = [
@@ -30,6 +32,7 @@ const at = (screen, x, y) => [(screen % 4 + x / 1080) / 4, ((screen >> 2) + y / 
 const firewalls = [[372, 176], [708, 176]], cores = [[372, 300], [708, 300]], vlans = Array.from({ length: 11 }, (_, i) => [90 + i * 90, 446]);
 const cables = [...firewalls.flatMap(a => cores.map(b => [a, b])), cores, ...vlans.map((v, i) => [cores[+(i > 4)], v])].map(([a, b]) => [...at(1, ...a), ...at(1, ...b)]);
 /* Traffic that the isolated endpoint no longer gets, the packets in the capture, and the five steps of the phishing response */
+const homes = [3, 3, 5, 5, 5, 5, 6]; /* the screen each of them is on */
 const streams = [
   [3, 190, 322, 345, 322], [3, 890, 322, 735, 322],
   [5, 960, 177, 770, 177], [5, 960, 272, 770, 272], [5, 770, 367, 960, 367], [5, 770, 462, 960, 462],
@@ -37,6 +40,10 @@ const streams = [
 ].map(([s, a, b, c, d]) => [...at(s, a, b), ...at(s, c, d)]);
 /* The ten pieces of evidence on the disk */
 const evidence = Array.from({ length: 10 }, (_, i) => { const a = i * 2.399 + .6, r = 78 + i * 37 % 104; return at(7, 540 + Math.cos(a) * r * 1.85, 332 + Math.sin(a) * r * .88); });
+/* The opening, in seconds: when each lamp comes on, and how long that takes. The screens go from left to right, then the monitors and the ceiling. */
+const turns = [[.55, .34], [.91, .34], [1.27, .34], [1.63, .34], [.37, .34], [.73, .34], [1.09, .34], [1.45, .34], [1.55, .80], [1.95, 1.05]];
+export const opening = 3.6;
+const smooth = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
 /* From a point on the screen to a point in the picture. Near things move more than far things. n: how near. */
 const where = `precision highp float; uniform vec4 box; uniform vec2 size, move; uniform float push, time;
 vec2 at() { return (vec2(gl_FragCoord.x, whole.y - gl_FragCoord.y) / whole * size - box.xy) / box.zw; }
@@ -44,6 +51,15 @@ vec2 shift(vec2 a, float n) { return a + move * (n - .16) - (a - vec2(.64, .42))
 float bell(float x) { return exp(-x * x); }
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float mist(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+/* How bright the room is at a place while its lamps come on one after another. off: how much each of them still has to go. */
+uniform sampler2D light; uniform float off[10], early;
+vec3 lamps(vec3 c, vec2 p) {
+  if (early < .5) return c;
+  float k = 1.; vec2 t = clamp(p, .004, .996);
+  for (int i = 0; i < 10; i++) { float n = float(i), f = texture2D(light, (vec2(mod(n, 5.), floor(n / 5.)) + t) / vec2(5., 2.)).r; k -= off[i] * f * f; }
+  const vec3 dark = vec3(.027, .043, .078);
+  return min(c, dark) + max(c - dark, 0.) * pow(clamp((k - .03) / .97, .0005, 1.), .4545);
+}
 `.replace("size, move", "size, move, whole");
 /* The other way around, for things that have a place in the picture */
 const place = `uniform vec4 box; uniform vec2 size, move; uniform float push;
@@ -56,14 +72,14 @@ void main() {
   /* A few steps find which part of the picture lands here */
   vec2 a = at(), p = a; float n = 0.;
   for (int i = 0; i < 6; i++) { n = near(p); p = shift(a, n); }
-  vec3 color = texture2D(room, p).rgb, m = texture2D(mask, p).rgb;
+  vec3 color = lamps(texture2D(room, p).rgb, p), m = texture2D(mask, p).rgb;
   /* The floor and the desks answer to the screens: their light slowly rises and falls */
   float swell = sin(time * .43 + p.x * 9.) * .5 + sin(time * .71 - p.x * 14. + 2.) * .3 + sin(time * 1.13 + p.y * 11.) * .2;
   color *= 1. + (m.g * .13 + m.b * .07) * swell;
   /* A thin haze in front of the video wall catches its light */
   float far = 1. - smoothstep(.12, .62, n), air = mist(p * vec2(7., 4.) + vec2(time * .035, -time * .02)) * .65 + mist(p * vec2(15., 9.) - vec2(time * .05, 0.)) * .35;
   float glow = exp(-dot((p - vec2(.63, .42)) * vec2(2.7, 4.2), (p - vec2(.63, .42)) * vec2(2.7, 4.2)));
-  color += vec3(.016, .046, .100) * (air - .32) * glow * far;
+  color += vec3(.016, .046, .100) * (air - .32) * glow * far * (1. - off[9]);
   /* The lights on the server racks */
   vec2 q = (p - vec2(.80, .20)) / vec2(.20, .60);
   if (q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) {
@@ -114,7 +130,7 @@ vec3 expose(vec3 c, float light) {
 }
 void main() {
   vec2 p = shift(at(), n); vec3 m = texture2D(mask, p).rgb, c = texture2D(room, p).rgb;
-  float kind = sort.x, own = sort.y, t = time;
+  float kind = sort.x, own = sort.y, t = time, lamp = 1. - off[8];
   /* Someone opens another window now and then, and no two monitors are equally bright */
   float bright = .93 + .13 * drift(own * 31., t / (6. + own * 7.) + own * 9.) + .012 * sin(t * (.8 + own) + own * 40.);
   if (kind < .5) c *= bright * (1. + .16 * bell((fract(t / 4. + own) - .14) * 9.) * step(uv.y, .84));
@@ -123,6 +139,7 @@ void main() {
   else if (kind < 4.5) {
     vec2 tile = floor(vec2(uv.x, 1. - uv.y) * vec2(4., 2.)), in4 = fract(vec2(uv.x, 1. - uv.y) * vec2(4., 2.)); float id = tile.x + tile.y * 4.;
     /* From close by, the screens come from their own picture, which is sharper. The colors are not exposed like the room, because red, amber and blue mean something here. */
+    lamp = 1.; for (int i = 0; i < 8; i++) if (abs(id - float(i)) < .5) lamp -= off[i];
     if (crisp > 0.) c = mix(c, vec3(.016, .030, .058) + texture2D(wall, vec2(uv.x, 1. - uv.y)).rgb * .95, crisp);
     if (id < .5) c *= 1. + .16 * bell((fract(t / 5.) * 1.4 - .2 - in4.x) * 7.);
     else if (id > 3.5 && id < 4.5) c *= 1. + .50 * (mist(in4 * vec2(7., 4.) + vec2(-t * .22, t * .07)) - .42);
@@ -137,7 +154,10 @@ void main() {
       c = pow(was + max(change, -.35 * was), vec3(.4545));
     }
     c *= 1. + (bright - .99) * 1.1; m.r = m.b;
+    c = lamps(c, p); lamp = 1.;
   }
+  /* A screen that is off is dark glass */
+  c = mix(vec3(.020, .033, .061), c, lamp);
   gl_FragColor = vec4(c, m.r);
 }`;
 /* Lights on the wall. shape: 0 a point, 1 a ring, 2 a reflection in the floor */
@@ -152,7 +172,7 @@ void main() {
   gl_FragColor = vec4(tint * core * power * (shape > 1.5 ? m.g : m.r), 0.);
 }`;
 
-export function createRoom(canvas, box) {
+export function createRoom(canvas, box, open) {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
   if (!gl) return null;
   const info = gl.getExtension("WEBGL_debug_renderer_info"), card = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : "";
@@ -195,7 +215,7 @@ export function createRoom(canvas, box) {
   gl.bindBuffer(gl.ARRAY_BUFFER, glass); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh), gl.STATIC_DRAW);
 
   /* The picture that is already on the page is the first texture, so it is not loaded twice */
-  let ready = 0, gone = false, linked = false;
+  let ready = 0, gone = false, linked = false, lamp = null, since = opening, last = 0;
   const texture = (unit, image) => {
     if (gone) return;
     gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -217,6 +237,8 @@ export function createRoom(canvas, box) {
       ready--; sharper = true;
     }, () => {});
   }
+  /* Only for the opening. Without it the room is simply lit from the start. */
+  if (open) { const image = fetched("room-light.webp"); image.decode().then(() => { texture(4, image); ready--; lamp = true; }, () => lamp = false); }
   canvas.addEventListener("webglcontextlost", () => gone = true);
 
   /* ---- The lights that travel. Each one: place, how near, strength, size, shape ----
@@ -236,32 +258,33 @@ export function createRoom(canvas, box) {
     data[to + 3] = power; data[to + 4] = size; data[to + 5] = shape;
   };
   const ends = q => Math.min(1, q * 9, (1 - q) * 9);
-  function lights(time) {
+  /* off: how much each lamp still has to go */
+  function lights(time, off) {
     count = 0;
     flows.forEach((r, i) => {
       /* The long line has more light on it. Light that runs into the isolated endpoint goes out before it gets there. */
       const long = i > 5, t = (time * (long ? .16 : .42) + i * .381) % (long ? 1.25 : 1.7) - .05;
       for (let k = 0; k < 9; k++) {
         const q = t - k * (long ? .012 : .045); if (q < 0 || q > 1) continue;
-        const fade = (1 - k / 9) ** 1.6 * ends(q);
+        const fade = (1 - k / 9) ** 1.6 * ends(q) * (1 - off[homes[i]]);
         add(r.wall, q, fade * .95, k ? 4.4 - k * .2 : 6);
         if (k === 0) add(r.floor, q, fade * .30, 46, 2);
       }
     });
     finds.forEach((find, i) => {
       const t = (time * .22 + i * .1) % 1;
-      add(find, 0, (1 - t) ** 1.5 * Math.min(1, t * 6) * .7, 6 + t * 15, 1);
+      add(find, 0, (1 - t) ** 1.5 * Math.min(1, t * 6) * .7 * (1 - off[7]), 6 + t * 15, 1);
     });
     wires.forEach((r, i) => {
       const t = (time * .34 + i * .618) % 2.1 - .1, back = i % 4 === 3;
       for (let k = 0; k < 7; k++) {
         const q = t - k * .05, at = back ? 1 - q : q; if (q < 0 || q > 1) continue;
-        const fade = (1 - k / 7) ** 1.5 * ends(q);
+        const fade = (1 - k / 7) ** 1.5 * ends(q) * (1 - off[1]);
         add(r.wall, at, fade * .9, k ? 3.8 - k * .2 : 5.2);
         if (k === 0) add(r.floor, at, fade * .22, 40, 2);
       }
     });
-    boxes.forEach((box, i) => add(box, 0, .10 + .16 * (.5 + .5 * Math.sin(time * .8 + i * 1.9)) ** 2, 20));
+    boxes.forEach((box, i) => add(box, 0, (.10 + .16 * (.5 + .5 * Math.sin(time * .8 + i * 1.9)) ** 2) * (1 - off[1]), 20));
     return count;
   }
 
@@ -275,21 +298,31 @@ export function createRoom(canvas, box) {
     return () => { for (const [name] of list) gl.disableVertexAttribArray(o.in[name]); };
   };
   return {
-    /* over: the number of the screen under the pointer, or -1. dive: from 0 to 1, how far the camera has flown into it. */
-    draw({ time, sharp, lean, spin = 0, rise = 0, over = -1, dive = 0 }) {
+    /* over: the number of the screen under the pointer, or -1. dive: from 0 to 1, how far the camera has flown into it.
+       begin(): called once, just before the first picture. True when the room should start in the dark. hurry: how fast the opening goes, or 0 to end it. */
+    draw({ time, sharp, lean, spin = 0, rise = 0, over = -1, dive = 0, begin, hurry = 1 }) {
       if (gone || gl.isContextLost()) return null;
       if (ready < 3 || !linked && quiet && all.some(o => !gl.getProgramParameter(o.program, quiet.COMPLETION_STATUS_KHR))) return false;
       if (!linked) { if (all.some(o => !gl.getProgramParameter(o.program, gl.LINK_STATUS))) return null; all.forEach(finish); linked = true; }
+      /* The opening waits a moment for its picture */
+      if (open && lamp === null) return false;
+      if (open) { open = false; since = begin?.() && lamp ? 0 : opening; last = time; }
+      since = hurry ? Math.min(opening, since + (time - last) * hurry) : opening; last = time;
+      const early = since < opening, off = turns.map(([at, long]) => early ? 1 - smooth((since - at) / long) : 0);
+      /* The camera begins close to the video wall and goes back until the whole room is there */
+      const close = early ? 1 - smooth(since / opening) : 0;
       const area = canvas.getBoundingClientRect(), r = box.getBoundingClientRect();
       const W = Math.round(area.width * sharp), H = Math.round(area.height * sharp);
       if (!W || !H) return false;
       if (W !== w || H !== h) { canvas.width = w = W; canvas.height = h = H; gl.viewport(0, 0, w, h); }
       /* The camera drifts by itself, follows the pointer, and turns further when it is dragged */
-      const move = [(Math.sin(time * .13) * .40 + lean[0] * .95) * .020 - spin * .16, (Math.sin(time * .17 + 1) * .28 + lean[1] * .75) * .012], push = rise * 1.9 + .012 + Math.sin(time * .09) * .012;
+      const move = [(Math.sin(time * .13) * .40 + lean[0] * .95) * .020 - spin * .16, (Math.sin(time * .17 + 1) * .28 + lean[1] * .75) * .012], push = rise * 1.9 + .012 + Math.sin(time * .09) * .012 + close * .35;
       if (over !== lit[0]) { if (lit[1] > .02) { lit[2] = lit[0]; lit[3] = lit[1]; } lit[0] = over; lit[1] = 0; }
       lit[1] += ((over < 0 ? 0 : 1) - lit[1]) * .16; lit[3] *= .84;
       if (sharper && crisp < 1) crisp = Math.min(1, crisp + .04);
       const at = [r.left - area.left, r.top - area.top, r.width, r.height];
+      /* It stays beside the text: the left edge of the wall does not move, or its middle on a phone */
+      if (close) { const more = close * .5; at[0] -= r.width * (innerWidth > 1000 ? .41 : .63) * more; at[1] -= r.height * .42 * more; at[2] *= 1 + more; at[3] *= 1 + more; }
       if (dive && over >= 0) {
         /* The place on the page that stays where it is while everything around it grows, so the flight is straight */
         const [x, y, wide] = middle(over), full = area.width / (wide * r.width) * .97, size = full ** dive;
@@ -304,13 +337,14 @@ export function createRoom(canvas, box) {
         if (o.at.sharp) gl.uniform1f(o.at.sharp, sharp);
         if (o.at.dark) gl.uniform1f(o.at.dark, dive || at[1] + at[3] < area.height - 1 ? 1 : 0);
         if (o.at.lit) { gl.uniform4f(o.at.lit, ...lit); gl.uniform1f(o.at.crisp, crisp); }
-        ["room", "depth", "mask", "wall"].forEach((name, unit) => o.at[name] && gl.uniform1i(o.at[name], unit));
+        if (o.at["off[0]"]) { gl.uniform1fv(o.at["off[0]"], off); gl.uniform1f(o.at.early, early ? 1 : 0); }
+        ["room", "depth", "mask", "wall", "light"].forEach((name, unit) => o.at[name] && gl.uniform1i(o.at[name], unit));
       };
       gl.disable(gl.BLEND);
       use(room); let done = fields(room, full, [["spot", 2]]); gl.drawArrays(gl.TRIANGLES, 0, 3); done();
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       use(screens); done = fields(screens, glass, [["spot", 4], ["what", 4]]); gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 8); done();
-      const n = lights(time);
+      const n = lights(time, off);
       gl.blendFunc(gl.ONE, gl.ONE);
       use(dots); done = fields(dots, points, [["spot", 3], ["mark", 3]]); gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, n * 6), gl.DYNAMIC_DRAW); gl.drawArrays(gl.POINTS, 0, n); done();
       return true;

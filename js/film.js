@@ -30,16 +30,18 @@ export const low = (w, h) => Math.max(Math.min(w * .62, h * 1.420), 420); /* for
 export function studio(canvas, lens = w => Math.max(w * .62, 420)) {
   const pen = canvas.getContext("2d");
   const s = {
-    pen, w: 0, h: 0, lens: 1,
+    pen, w: 0, h: 0, lens: 1, thick: 1,
     /* middle: where the camera looks, from the top of the picture. roof: the space above the names, where the picture fades out. */
     middle: .5, roof: 0,
-    measure() { s.w = canvas.clientWidth; s.h = canvas.clientHeight; s.lens = lens(s.w, s.h); return s.w > 0; },
+    /* above and below: parts of the canvas, in pixels, that something else stands in front of. side and drop: how far the scene is moved out of the middle. */
+    above: 0, below: 0, side: 0, drop: 0,
+    measure() { s.w = canvas.clientWidth; s.h = canvas.clientHeight - s.above - s.below; s.lens = lens(s.w, s.h); s.thick = Math.max(1, Math.min(1.700, s.w / 900)); return s.w > 0 && s.h > 0; },
     /* An empty picture in the right size. False when the canvas is not on the page. */
     begin() {
       if (!s.measure()) return false;
-      const sharp = Math.min(devicePixelRatio, 2), w = Math.round(s.w * sharp), h = Math.round(s.h * sharp);
+      const tall = canvas.clientHeight, sharp = Math.min(devicePixelRatio, 2, Math.sqrt(4e6 / (s.w * tall))), w = Math.round(s.w * sharp), h = Math.round(tall * sharp);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      pen.setTransform(sharp, 0, 0, sharp, 0, 0); pen.clearRect(0, 0, s.w, s.h); pen.lineCap = pen.lineJoin = "round";
+      pen.setTransform(sharp, 0, 0, sharp, 0, s.above * sharp); pen.clearRect(0, -s.above, s.w, tall); pen.lineCap = pen.lineJoin = "round";
       return true;
     },
     /* From a place in the scene to a point in the picture: across, down, scale, distance. Null behind the camera. */
@@ -50,7 +52,7 @@ export function studio(canvas, lens = w => Math.max(w * .62, 420)) {
         const dx = x - ex, dy = y - ey, dz = z - ez, far = dx * fx + dy * fy + dz * fz;
         if (far < 3) return null;
         const k = lens / far;
-        return [w / 2 + (dx * rx + dz * rz) * k, h * s.middle - (dx * ux + dy * uy + dz * uz) * k, k, far];
+        return [w * (.5 + s.side) + (dx * rx + dz * rz) * k, h * (s.middle + s.drop) - (dx * ux + dy * uy + dz * uz) * k, k, far];
       };
     },
     light(p, r, alpha, color = red) { if (p && alpha > .01) { pen.globalAlpha = Math.min(1, alpha); pen.drawImage(sprite(color), p[0] - r, p[1] - r, r * 2, r * 2); } },
@@ -64,7 +66,7 @@ export function studio(canvas, lens = w => Math.max(w * .62, 420)) {
       if (alpha < .01) return;
       pen.strokeStyle = color; pen.beginPath(); let open = false;
       for (const p of points) { if (!p) { open = false; continue; } open ? pen.lineTo(p[0], p[1]) : pen.moveTo(p[0], p[1]); open = true; }
-      if (soft) { pen.lineWidth = width * 4; pen.globalAlpha = Math.min(1, alpha) * .15; pen.stroke(); }
+      width *= s.thick; if (soft) { pen.lineWidth = width * 4; pen.globalAlpha = Math.min(1, alpha) * .15; pen.stroke(); }
       pen.lineWidth = width; pen.globalAlpha = Math.min(1, alpha); pen.stroke();
     },
     /* A flat shape with corners */

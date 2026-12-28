@@ -6,7 +6,7 @@ const { clamp, blend, ease, dice, track, studio, low, createTags, arc, ice, blue
 const rails = [-21, -14, -7, 0, 7, 14, 21], far = 104, first = 1, second = 3, rogue = 5;
 /* The second endpoint goes through the same four steps a little later */
 const at = [20, 34, 48, 62], later = [27, 41, 55, 68];
-const rnd = dice(23), packets = [];
+const rnd = dice(23), packets = [], round = Array.from({ length: 17 }, (_, i) => i / 16);
 for (let z = 3; z < far; z += .62 + rnd() * .7) {
   const a = Math.floor(rnd() * 7), b = (a + 1 + Math.floor(rnd() * 6)) % 7;
   if (a !== rogue && b !== rogue && ![...at, ...later].some(v => Math.abs(v - z) < 1.6)) packets.push([a, b, z, .5 + rnd() * 1.4]);
@@ -59,8 +59,8 @@ export function createWire(canvas, names) {
       const bad = n === rogue ? caught : 0, lit = n === first ? seen[1] : n === second ? seen[3] : 0;
       for (let z = -12; z < far; z += 6) {
         const a = put(x, 0, z), b = put(x, 0, z + 6); if (!a || !b) continue;
-        const near = fog(b), past = z < cursor ? 1 : .45;
-        path([a, b], 1.200 + (bad || lit) * .8, near * past * blend(.42, .95, Math.max(bad, lit * .8)), bad > .3 ? red : lit > .3 ? ice : line, bad > .3);
+        const near = fog(b), past = z < cursor ? 1 : blend(.95, .45, on);
+        path([a, b], 1.200 + (bad || lit) * .8, near * past * blend(.42, .95, Math.max(bad, lit * .8)), bad > .3 ? red : lit > .3 ? ice : on < .5 ? "#4673b3" : line, bad > .3);
       }
     });
     /* Seconds, as thin lines across */
@@ -72,9 +72,9 @@ export function createWire(canvas, names) {
     /* The other packets: they light up when the cursor passes */
     for (const [a, b, z, high] of packets) {
       const p = put(rails[b], 0, z + .4), f = fog(p); if (f < .02) continue;
-      const flash = Math.max(0, 1 - Math.abs(z - cursor) / 3.500) * shine, past = z < cursor ? 1 : .32;
-      const line = [0, .17, .33, .5, .67, .83, 1].map(k => arc(put, [rails[a], 0, z], [rails[b], 0, z + .4], k, high * 1.800));
-      path(line, 1 + flash * .6, f * (.26 * past + flash * .5), flash > .25 ? ice : blue);
+      const flash = Math.max(0, 1 - Math.abs(z - cursor) / 3.500) * shine, past = z < cursor ? 1 : blend(1, .32, on);
+      const line = (on < 1 && film.w > 700 ? round : [0, .17, .33, .5, .67, .83, 1]).map(k => arc(put, [rails[a], 0, z], [rails[b], 0, z + .4], k, high * 1.800));
+      path(line, blend(1.600, 1, on) + flash * .6, f * (blend(.85, .26, on) * past + flash * .5), flash > .25 ? ice : blue);
       dot(p, Math.max(1.200, p[2] * .13), f * (.55 * past + flash * .5), flash > .25 ? ice : "#5b93e0");
     }
 
@@ -122,5 +122,5 @@ export function createWire(canvas, names) {
     }
     pen.globalAlpha = 1;
   }
-  return { state, draw, length, stops, labels: () => tags.all(), chapters: [0, ...leave.slice(0, 3), length] };
+  return { state, draw, film, first: [-23, 6.500, -4, 3, 1.500, 30], length, stops, labels: () => tags.all(), chapters: [0, ...leave.slice(0, 3), length] };
 }

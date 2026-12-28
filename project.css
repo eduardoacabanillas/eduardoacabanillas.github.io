@@ -5,38 +5,43 @@
 .study{overflow-x:clip}
 .study>*{padding-inline:var(--gutter)}
 html:has(.contents){scroll-padding-top:calc(var(--bar) + 66px)}
-.title{display:grid;grid-template-columns:minmax(0,1.500fr) minmax(0,1fr);gap:0 clamp(36px,4.500vw,76px);align-items:end}
-.title>:is(.back,.sheet){grid-column:1/-1}
+/* ---------- The first screen ----------
+   A picture of the project fills it, and the title stands on its dark side. The picture (.set) does not move with the page: the next part
+   slides over it while the camera goes forward into the scene (js/poster.js). On the three replay pages the picture is the film itself,
+   and it stays for one more screen, where the replay plays (js/project.js). */
+.poster,.cinema{position:relative;isolation:isolate;margin-top:calc(-1*var(--bar) - clamp(18px,2.600vw,40px))}
+.study>:is(.poster,.cinema){padding:0}
+.poster{clip-path:inset(0)}
+.set{position:fixed;z-index:-2;inset:0 0 auto;height:100svh;overflow:hidden;background:var(--bg)}
+.set :is(img,canvas){position:absolute;inset:0;width:100%;height:100%}
+.set img{object-fit:cover;object-position:50% 40%;view-transition-name:picture;scale:calc(1 + var(--go,0)*.22);transform-origin:62% 40%}
+.set canvas{opacity:0;transition:opacity 1s;touch-action:pan-y}
+.set canvas.on,.drawn .set canvas{opacity:1}
+#poster.on{cursor:grab}
+#poster.drag{cursor:grabbing}
+/* Dark under the header, at the lower edge, and behind the title, wherever it is */
+.set::after,.poster::after{content:"";position:absolute;pointer-events:none}
+.set::after{inset:0 0 auto;height:150px;background:linear-gradient(#070b14d9,#070b1400)}
+.poster::after{z-index:-1;inset:auto 0 0;height:22svh;background:linear-gradient(#070b1400,var(--bg))}
+.title{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto auto auto;box-sizing:border-box;min-height:100svh;padding:calc(var(--bar) + clamp(4px,1.200svh,16px)) var(--gutter) clamp(20px,3.800svh,40px);background:radial-gradient(ellipse 58% 88% at 0 84%,#070b14f2,#070b14d9 46%,#070b1480 74%,#070b1400),linear-gradient(#070b1400 58%,#070b14b8 86%,#070b14e6);pointer-events:none}
+.title>*{pointer-events:auto}
+.title .back{grid-row:1}
+.title h1{grid-row:3}
+.title .sheet{grid-row:5}
+.title .lead{grid-row:4;max-width:37em;margin-top:clamp(12px,2.200svh,22px)}
 a.back{justify-self:start;display:inline-flex;align-items:center;gap:9px;min-height:44px;font-size:15px;font-weight:500;color:#b4c2d6;text-decoration:none}
 a.back .i{width:18px;height:18px;color:var(--ice);transition:translate .3s var(--ease)}
 a.back:hover{color:var(--ink)}
 a.back:hover .i{translate:-4px 0}
-.study h1,.lost h1{margin:clamp(12px,1.600vw,24px) 0 0 -2px;font-size:clamp(31px,3.741vw,55px);line-height:1.03;letter-spacing:-.036em;font-stretch:118%}
+.study h1,.lost h1{max-width:12.500em;margin:clamp(12px,1.600vw,24px) 0 0 -2px;font-size:clamp(31px,min(3.800vw,7.400svh),56px);line-height:1.03;letter-spacing:-.036em;font-stretch:118%;text-wrap:balance}
 .lead{font-size:16.500px;line-height:1.55;color:var(--ink)}
-.sheet{display:flex;flex-wrap:wrap;gap:14px clamp(32px,4.500vw,76px);margin-top:clamp(26px,2.800vw,40px);padding-top:17px;border-top:1px solid #33507a}
+.sheet{display:flex;flex-wrap:wrap;gap:14px clamp(32px,4.500vw,76px);margin-top:clamp(20px,3.800svh,40px);padding-top:16px;border-top:1px solid #33507a}
 .sheet dt{font-size:14px;line-height:1.4;color:var(--muted)}
 .sheet dd{margin-top:1px;font:500 15.500px/1.4 var(--title);font-stretch:106%;letter-spacing:-.008em}
 .lost{display:grid;align-content:center;justify-items:start;gap:22px;min-height:62svh;padding:40px var(--gutter)}
 
-/* The main picture of a case study */
-.view .in{position:relative;left:0;top:0;transform:none}
-.view .in img{filter:none}
-.view path{opacity:1;stroke-dashoffset:0}
-@media(prefers-reduced-motion:no-preference){.view path{animation:draw 1.600s .25s var(--ease) backwards}}
-@keyframes draw{from{stroke-dashoffset:101}}
-.net>.view{--w:100%;max-width:1560px;margin:-5.500vw auto -3.500vw;padding:0;pointer-events:none}
-.net>.title{position:relative;z-index:1}
-/* Governance has its title next to the picture */
-@media(min-width:1001px){
-  .gov{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,7fr)}
-  .gov>*{grid-column:1/-1}
-  .gov>.title{grid-column:1;grid-row:1;grid-template-columns:minmax(0,1fr);align-content:center;padding-right:0}
-  .gov>.view{grid-column:2;grid-row:1;align-self:center;padding:0 calc(var(--gutter)*.3) 0 0}
-  .gov .lead{margin-top:20px}
-}
-
 /* On the long pages, a list of the parts stays under the header */
-.contents{position:sticky;z-index:5;top:calc(var(--bar) - 11px);margin-top:clamp(28px,3vw,48px);background:#070b14f2;border-block:1px solid var(--rule)}
+.contents{position:sticky;z-index:5;top:calc(var(--bar) - 11px);background:#070b14f2;border-block:1px solid var(--rule)}
 .contents>div{display:flex;gap:0 clamp(18px,2.200vw,32px);overflow-x:auto;scrollbar-width:none}
 .contents a{flex:none;display:flex;align-items:center;min-height:48px;border-bottom:2px solid #0000;font-size:15px;font-weight:500;color:var(--muted);text-decoration:none;transition:color .2s,border-color .2s}
 .contents a:focus-visible{outline-offset:-3px}
@@ -100,14 +105,11 @@ a.back:hover .i{translate:-4px 0}
 .nine li{padding:16px 0 17px;border-top:1px solid var(--rule);font:450 16px/1.35 var(--title);font-stretch:108%;letter-spacing:-.01em}
 
 /* ============ Investigations: the picture stays while the steps move past, and it shows the current one ============ */
-.tour{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);grid-template-rows:auto 1fr;gap:0 clamp(28px,4vw,64px)}
-.tour>.title{grid-template-columns:minmax(0,1fr);align-content:start;padding:0}
-.tour h1{font-size:clamp(29px,3.045vw,44.500px);line-height:1.06}
-.tour .lead{margin-top:20px}
-.tour>.stage{grid-area:1/2/3/3;align-self:start;position:sticky;top:max(calc(var(--bar) + 4px),calc(50svh + 26px - 19.500vw));margin-right:calc(0px - var(--gutter))}
+.tour{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:0 clamp(28px,4vw,64px)}
+.tour>.stage{grid-area:1/2;align-self:start;position:sticky;top:max(calc(var(--bar) + 4px),calc(50svh + 26px - 19.500vw));margin-right:calc(0px - var(--gutter))}
 [data-project=forensics] .shot{width:90%;margin-left:3%}
 [data-project=forensics] .tour>.stage{top:max(calc(var(--bar) + 4px),calc(50svh + 26px - 20.500vw))}
-.walk{grid-area:2/1;padding-top:clamp(44px,5vw,76px)}
+.walk{grid-area:1/1;padding-top:clamp(44px,5vw,76px)}
 .walk h2{font-size:clamp(19.500px,1.653vw,24px);letter-spacing:-.022em}
 .walk .beats{margin-top:18px}
 .walk .beats li{padding:clamp(20px,4.600vh,46px) 0}
@@ -116,26 +118,29 @@ a.back:hover .i{translate:-4px 0}
 .js .walk .beats li:not(.on) p{color:#74839a}
 .walk .on p{color:#c3d0e2}
 
-/* CloudTrail: the events run to the edges of the window */
-.cloud .evidence{position:relative;margin-top:-1vw}
-.film{position:relative}
-/* Wireshark and phishing: a picture of the film until the film itself is there, and the stages under it */
-.reel .shot,.reel #events{width:calc(100% + 2*var(--gutter));height:clamp(360px,min(41vw,56svh),680px);margin:0 calc(0px - var(--gutter))}
-.reel .shot{display:grid;justify-content:center;transition:opacity .7s}
-.reel .shot img{width:auto;max-width:none;height:clamp(360px,min(41vw,56svh),680px)}
-.reel #events{position:absolute;top:0;left:0}
-.drawn .shot{opacity:0}
-.reel{position:relative;margin-top:6px}
-.reel .beats{position:relative;margin-top:26px;border:0}
+/* The three replays. The film fills the window: first behind the title, then, one screen further down, by itself with its stages under it. */
+.cinema{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+.cinema>*{grid-column:1}
+.cinema>.title{z-index:2;grid-row:1}
+.cinema>:is(.evidence,.reel){display:grid;grid-template-columns:minmax(0,1fr);grid-row:1/3;margin:0;padding:0}
+.cinema>*>*{grid-area:1/1}
+/* In a low window the film is a little taller than the window */
+.film{--tall:max(100svh,600px);position:relative;z-index:0;height:calc(var(--first,100svh) + var(--tall));margin:0}
+.film .set{position:sticky;top:0;height:var(--tall)}
+.film picture{transition:opacity .7s}
+.drawn .film picture,.film.drawn picture{opacity:0}
+.film::after{content:"";position:absolute;inset:auto 0 0;height:46svh;background:linear-gradient(#070b1400,#070b14eb 58%,var(--bg));pointer-events:none}
+.cinema :is(figcaption,.beats){z-index:1;align-self:end;margin:0;padding:0 var(--gutter) clamp(16px,3svh,32px)}
+.cinema .beats{border:0}
 .reel .beats li{border-top:3px solid var(--rule)}
 .reel .beats li::before{display:none}
 .reel .beats button::before{content:"";position:absolute;inset:-3px 0 auto;height:3px;background:var(--blue);transform:scaleX(var(--done,0));transform-origin:0 0}
 .reel .beats p{margin-top:4px;transition:color .3s}
 .reel .on p{color:#c3d0e2}
-#events{width:calc(100% + 2*var(--gutter));margin:0 calc(0px - var(--gutter)) -20px;height:clamp(360px,min(41vw,56svh),680px);cursor:pointer;-webkit-mask:linear-gradient(#0000,#000 9%,#000 84%,#0000);mask:linear-gradient(#0000,#000 9%,#000 84%,#0000)}
-/* The button starts in the middle of the picture, and waits in the corner once the replay has begun */
-#play{position:absolute;left:50%;top:58%;translate:-50% -50%;white-space:nowrap}
-.run #play{left:0;top:auto;bottom:26px;translate:0;min-height:44px;padding:0 16px;font-size:14.500px;border-color:var(--rule);background:var(--raised);color:var(--ink)}
+#events{cursor:pointer}
+/* The button waits in the middle of the replay, and in the corner once the replay has begun */
+#play{position:absolute;z-index:1;left:50%;top:calc(var(--first,100svh) + (var(--tall) - var(--low,170px))*.52);translate:-50% -50%;white-space:nowrap}
+.run #play{left:var(--gutter);top:auto;bottom:calc(var(--low,170px) + 14px);translate:0;min-height:44px;padding:0 16px;font-size:14.500px;border-color:var(--rule);background:var(--raised);color:var(--ink)}
 .run #play:hover{border-color:var(--blue);background:#12203a}
 /* The line under the stages fills up while the replay runs */
 #replay .steps{gap:0 14px;border-bottom:0}
@@ -145,7 +150,6 @@ a.back:hover .i{translate:-4px 0}
 .read p{font-size:15.500px;line-height:1.5}
 .read b{display:block;font-size:14px;font-weight:400;color:var(--muted)}
 .read p:only-child{grid-column:1/-1}
-.cloud figcaption{position:relative}
 .cloud .answer{max-width:none}
 .answer{font-size:15.500px;line-height:1.5;color:var(--muted)}
 
@@ -165,9 +169,8 @@ a.back:hover .i{translate:-4px 0}
 .study>.last{padding-block:clamp(64px,7vw,108px)}
 .study>.last::after{display:none}
 /* The picture of the card becomes the picture of the page */
-.tour .shot img,.reel .shot img,.view img,.screen{view-transition-name:picture}
 /* The pictures fade out evenly, so no edge shows */
-.tour .shot img,.gov>.view img{-webkit-mask:radial-gradient(ellipse 60% 60%,#000 66%,#0000);mask:radial-gradient(ellipse 60% 60%,#000 66%,#0000)}
+.tour .shot img{-webkit-mask:radial-gradient(ellipse 60% 60%,#000 66%,#0000);mask:radial-gradient(ellipse 60% 60%,#000 66%,#0000)}
 
 /* ============ Command Center ============ */
 .explorer{position:relative;isolation:isolate;margin-top:clamp(36px,4vw,60px)}
@@ -710,8 +713,6 @@ html:has(.net-full[open]){overflow:hidden}
   .title,.block{grid-template-columns:minmax(0,1fr)}
   .title .lead{margin-top:16px}
   .block{gap:18px}
-  .net>.view{margin:-4vw 0 -4vw}
-  .gov>.view{width:min(100%,640px);margin:10px auto -16px;padding:0}
   .trio{grid-template-columns:minmax(0,1fr);gap:32px}
   .seal{grid-template-columns:minmax(0,1fr)}
   .seal>*,.seal>div:first-child{grid-column:1;grid-row:auto}
@@ -726,6 +727,22 @@ html:has(.net-full[open]){overflow:hidden}
   .walk .beats li{padding:clamp(18px,4.200vh,38px) 0}
   .shot{overflow:hidden}
 }
+/* A tall window gets a tall picture, with the scene in its upper half */
+/* Nearly square windows, such as half a screen: the text crosses the whole picture */
+@media(min-aspect-ratio:4/5) and (max-aspect-ratio:7/5){.title{background:linear-gradient(#070b1400 22%,#070b14c7 48%,#070b14eb 72%)}}
+/* A phone on its side: the text takes most of the picture, so it gets a darker ground */
+@media(max-height:560px) and (min-aspect-ratio:4/5){.title{background:linear-gradient(90deg,#070b14e0 46%,#070b14c7 78%,#070b1466),linear-gradient(#070b1400 40%,#070b14b8 68%,#070b14e6)}}
+@media(max-aspect-ratio:4/5){
+  .set img{object-position:50% 0;transform-origin:50% 22%}
+  /* The way back stands on the picture here */
+  .set::after{height:180px;background:linear-gradient(#070b14e6 48px,#070b14b8 104px,#070b1400)}
+  .title{background:linear-gradient(#070b1400 30svh,#070b14cc 52svh,#070b14f2 70svh);grid-template-rows:auto minmax(32svh,1fr) auto auto auto}
+}
+/* On a small screen the stages are a list. It begins under the film and the film leaves with it. */
+@media(max-width:1000px){
+  .cinema>.reel{display:block}
+  .cinema .reel .beats{position:relative;margin-top:-26svh}
+}
 @media(max-width:760px){
   .sheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
   .sheet dd{font-size:15px}
@@ -735,7 +752,6 @@ html:has(.net-full[open]){overflow:hidden}
   .pair{grid-template-columns:minmax(0,1fr)}
   .nine{grid-template-columns:repeat(2,minmax(0,1fr))}
   .nine li{font-size:15px}
-  .net>.view{margin-inline:-14%;width:128%}
   .turn a{padding-inline:20px;font-size:16px}
   .seal input{padding:0 12px;font-size:16px;letter-spacing:-.03em}
   .bits{grid-template-columns:repeat(32,minmax(0,1fr))}
@@ -747,15 +763,13 @@ html:has(.net-full[open]){overflow:hidden}
   .tour .stage{overflow:clip}
   .tour .shot{width:118%;max-width:none;margin-left:-9%}
   .at-devices{left:26%}.at-net{left:74%}
-  #events,.reel .shot,.reel .shot img{height:360px}
   #replay .steps button{flex:none}
   .read{grid-template-columns:1fr;gap:12px;min-height:236px}
-  .cloud figcaption{display:block}
   .answer{min-height:2.900em}
   .study>.last{padding-block:64px 72px}
 }
 /* No JavaScript: hide the controls that need it */
-@media(scripting:none){.views,.evidence,.steps,.contents,#cells{display:none!important}.block .beats h3{color:var(--ink)}}
+@media(scripting:none){.views,.cinema figcaption,.steps,.contents,#cells,#play{display:none!important}.film{height:var(--first,100svh)}.cinema>:is(.evidence,.reel){display:block}.film::after{display:none}.cinema .beats{padding-top:24px}.block .beats h3{color:var(--ink)}}
 
 /* ============ Resume ============
    The original pages in one big box */
@@ -779,4 +793,4 @@ html:has(.net-full[open]){overflow:hidden}
   .study .over h1{font-size:25px}
   .over .btn{min-height:46px;padding:0 16px;font-size:15px}
 }
-@media print{.over .btn,.study>.last,#replay{display:none}.box{padding:0;border:0;gap:0}}
+@media print{.over .btn,.study>.last,#replay,.set,.poster::after{display:none}.title{min-height:0;grid-template-rows:none}.box{padding:0;border:0;gap:0}}

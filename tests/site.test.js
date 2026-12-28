@@ -48,11 +48,13 @@ function check(name, ok, info = "") {
   /* The test browser has no graphics card, so pretend it does when a live scene is needed */
   const card = page => page.addInitScript(() => { const get = WebGLRenderingContext.prototype.getParameter; WebGLRenderingContext.prototype.getParameter = function (k) { return k === 37446 ? "card" : get.call(this, k); }; });
   const jump = (page, sel, up = 90) => page.evaluate(([sel, up]) => { scrollBy({ top: document.querySelector(sel).getBoundingClientRect().top - up, behavior: "instant" }); }, [sel, up]);
+  /* On the replay pages the film is by itself one screen below the title */
+  const second = page => page.evaluate(() => scrollTo({ top: document.querySelector(".cinema > .title").offsetHeight, behavior: "instant" }));
   const until = (page, f, arg, timeout = 8000) => page.waitForFunction(f, arg, { timeout }).then(() => true, () => false);
 
   const runsOff = () => {
     const bad = [...document.querySelectorAll("body *")].filter(e => {
-      if (e.closest(".screen, .skip, svg, .scene, .stage, .view, .film .shot, .pic, #events, .deck, nav:not(.open), .tools-bar, .tips, .filter, .views, .steps, .hide") || e.closest("thead") && getComputedStyle(e.closest("thead")).clipPath !== "none") return false;
+      if (e.closest(".screen, .skip, svg, .scene, .stage, .set, .pic, #events, .deck, nav:not(.open), .tools-bar, .tips, .filter, .views, .steps, .hide") || e.closest("thead") && getComputedStyle(e.closest("thead")).clipPath !== "none") return false;
       const r = e.getBoundingClientRect();
       return r.width && (r.right > innerWidth + 1 || r.left < -1 || e.matches("h1, h2, h3, h4, p, dt, dd, th, td, .btn") && !e.closest(".fold") && e.clientWidth && e.scrollWidth > e.clientWidth + 1);
     }).map(e => e.tagName + "." + e.className + " " + e.textContent.trim().slice(0, 24));
@@ -101,7 +103,7 @@ function check(name, ok, info = "") {
         out.push(...await page.evaluate(width => {
           const all = [...document.querySelectorAll(".shot span")].filter(b => b.offsetParent && getComputedStyle(b).visibility === "visible").map(b => [b.textContent, b.getBoundingClientRect()]), bad = [];
           all.forEach(([a, r], i) => { if (r.left < 0 || r.right > innerWidth) bad.push(`${width}: ${a} is cut off`); all.slice(i + 1).forEach(([b, q]) => { if (r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom) bad.push(`${width}: ${a} touches ${b}`); }); });
-          const sheet = document.querySelector(".sheet").getBoundingClientRect(), view = document.querySelector(".explorer .screen, .gov > .view");
+          const sheet = document.querySelector(".sheet").getBoundingClientRect(), view = document.querySelector(".explorer .screen");
           if (view) { const v = view.getBoundingClientRect(); if (v.top < sheet.bottom - 1 && v.bottom > sheet.top && v.left < sheet.right && v.right > sheet.left) bad.push(width + ": the picture covers the facts"); }
           return bad;
         }, width));
@@ -208,14 +210,14 @@ function check(name, ok, info = "") {
     await trail.keyboard.press("Enter"); await trail.waitForTimeout(700); check("and Play goes on from the same place", await at2() > kept && await word() === "Pause");
     await trail.context().close();
     const calm = await open({ to: at("cloudtrail"), reducedMotion: "reduce" }), shot = () => calm.$eval("#events", c => c.toDataURL()); await calm.waitForTimeout(900);
-    await calm.locator("#events").scrollIntoViewIfNeeded(); await calm.waitForTimeout(1500);
+    await second(calm); await calm.waitForTimeout(1500);
     check("with reduced motion the replay waits for the visitor", await calm.$$eval("#read p", all => all.map(p => p.textContent).join()) === "Illustrated attack sequence across the full dataset, queried in Splunk Enterprise with SPL." && (await calm.textContent("#play")).trim() === "Play Attack Replay" && !await calm.$("#steps [aria-pressed=true]"));
     const flat = await shot(); await calm.click("#play"); await calm.waitForTimeout(400); const one = await shot(); await calm.waitForTimeout(500);
     check("with reduced motion the replay is a row of still pictures", flat !== one && one === await shot() && await calm.getAttribute("#steps button:nth-child(1)", "aria-pressed") === "true");
     await calm.waitForTimeout(2900); check("and goes on to the next one by itself", one !== await shot() && await calm.getAttribute("#steps button:nth-child(2)", "aria-pressed") === "true");
     /* It starts by itself, but only once it is in view, and it leaves the page where it is */
     const self = await open({ to: at("cloudtrail"), viewport: { width: 390, height: 640 } }), state = () => self.evaluate(() => [document.querySelector("#play").textContent.trim(), !!document.querySelector("#steps [aria-pressed=true]"), document.querySelector("#read").getAttribute("aria-live"), Math.round(scrollY)].join());
-    await self.waitForTimeout(1800); const before = await state(); await self.evaluate(() => { const r = document.querySelector("#events").getBoundingClientRect(); scrollBy({ top: r.top - 100, behavior: "instant" }); }); const y = await self.evaluate(() => Math.round(scrollY));
+    await self.waitForTimeout(1800); const before = await state(); await second(self); const y = await self.evaluate(() => Math.round(scrollY));
     await self.waitForFunction(() => document.querySelector("#play").textContent.trim() === "Pause", null, { timeout: 8000 }).catch(() => {}); await self.waitForTimeout(400); const after = await state();
     check("the replay starts by itself once it is in view", before === "Play Attack Replay,false,,0" && after === `Pause,true,off,${y}`, before + " / " + after);
     await self.click("#play"); await self.waitForTimeout(1500); check("and stays paused once the visitor pauses it", await state() === `Play,true,,${y}`, await state());
@@ -223,10 +225,10 @@ function check(name, ok, info = "") {
     /* In the last picture no name covers another, and none leaves the picture */
     const names = await calm.evaluate(async () => {
       await document.fonts.ready; const { createField } = await import("/js/field.js"), bad = [];
-      for (const wide of [320, 360, 390, 480, 600, 699, 700, 760, 820, 1024, 1240, 1440, 1920, 2560]) {
-        const c = document.createElement("canvas"); c.style.cssText = `position:absolute;left:0;top:0;width:${wide}px;height:${Math.max(360, Math.min(680, wide * .41, 560))}px`; document.body.append(c);
+      for (const [wide, high] of [[320, 250], [360, 280], [390, 300], [390, 480], [480, 360], [600, 480], [699, 520], [700, 520], [760, 640], [820, 760], [844, 340], [1024, 380], [1240, 480], [1366, 500], [1440, 640], [1920, 800], [2560, 1100]]) {
+        const c = document.createElement("canvas"); c.style.cssText = `position:absolute;left:0;top:0;width:${wide}px;height:${high}px`; document.body.append(c);
         const all = createField(c, [...document.querySelectorAll("#findings tbody tr")].map(r => [r.cells[0].textContent.trim(), r.cells[2].textContent.trim().split(" ")[0]])).labels(); c.remove();
-        if (all.length !== 4 || all.some((a, i) => a.left < 0 || a.left + a.wide > wide || a.top < 0 || all.slice(i + 1).some(b => a.left < b.left + b.wide && b.left < a.left + a.wide && a.top < b.top + b.tall && b.top < a.top + a.tall))) bad.push(wide);
+        if (all.length !== 4 || all.some((a, i) => a.left < 0 || a.left + a.wide > wide || a.top < 0 || all.slice(i + 1).some(b => a.left < b.left + b.wide && b.left < a.left + a.wide && a.top < b.top + b.tall && b.top < a.top + a.tall))) bad.push(wide + "x" + high);
       }
       return bad.join();
     });
@@ -235,7 +237,7 @@ function check(name, ok, info = "") {
     /* The two other replays: the stages are the steps written below the film, and their texts always stay in view */
     await Promise.all([["llmnr", "wire", 4, "Play Attack Replay"], ["phishing", "mail", 5, "Play Response Replay"]].map(async ([id, kind, n, call]) => {
       const show = await open({ to: at(id), reducedMotion: "reduce" }), steps = show.locator("#steps .beats button"), bad = [], seen = new Set();
-      await show.waitForSelector("#replay.drawn"); await show.locator("#events").scrollIntoViewIfNeeded(); await show.waitForTimeout(600);
+      await show.waitForSelector("#replay.drawn"); await second(show); await show.waitForTimeout(600);
       check(`${id}: with reduced motion the replay waits for the visitor`, (await show.textContent("#play")).trim() === call && !await show.$("#steps [aria-pressed=true]"));
       const texts = await show.$$eval("#steps .beats li", all => all.map(li => [li.querySelector("h3").textContent, li.querySelector("p").textContent].join()).join("|")), source = fs.readFileSync(path.join(root, at(id), "index.html"), "utf8");
       for (let i = 0; i < n; i++) {
@@ -249,20 +251,20 @@ function check(name, ok, info = "") {
       /* In the last picture no name covers another, and none leaves the picture */
       const hit = await show.evaluate(async kind => {
         const m = await import(`/js/${kind}.js`), bad = [], names = kind === "wire" ? [["Name resolution query", "LLMNR, UDP 5355"], ["Poisoned response", "Rogue host"], ["NTLM authentication", "SMB, TCP 445"], ["Credential exposure", "NTLM response captured"]] : [["Security alerts", "Elastic SIEM"], ["Root cause and scope", "Correlated alerts"], ["Containment", "Threat contained"], ["Verification", "Remediation verified"], ["Technical report", "Findings and residual risk"], ["Executive summary", "Incident and response"]];
-        for (const wide of [320, 360, 390, 480, 600, 699, 700, 760, 820, 1024, 1240, 1440, 1920, 2560]) {
-          const c = document.createElement("canvas"); c.style.cssText = `position:absolute;left:0;top:0;width:${wide}px;height:${wide < 701 ? 360 : Math.max(360, Math.min(680, wide * .41, 450))}px`; document.body.append(c);
+        for (const [wide, high] of [[320, 330], [360, 380], [390, 420], [480, 420], [600, 480], [699, 520], [700, 520], [760, 640], [820, 700], [844, 380], [1024, 360], [1240, 460], [1366, 480], [1440, 620], [1920, 780], [2560, 1080]]) {
+          const c = document.createElement("canvas"); c.style.cssText = `position:absolute;left:0;top:0;width:${wide}px;height:${high}px`; document.body.append(c);
           const all = (m.createWire ?? m.createMail)(c, names).labels(); c.remove();
           const shown = all.filter(Boolean);
-          if (!shown.length || shown.some((a, i) => a.left < 0 || a.left + a.wide > wide || a.top < 0 || shown.slice(i + 1).some(b => a.left < b.left + b.wide && b.left < a.left + a.wide && a.top < b.top + b.tall && b.top < a.top + a.tall))) bad.push(wide);
+          if (!shown.length || shown.some((a, i) => a.left < 0 || a.left + a.wide > wide || a.top < 0 || shown.slice(i + 1).some(b => a.left < b.left + b.wide && b.left < a.left + a.wide && a.top < b.top + b.tall && b.top < a.top + a.tall))) bad.push(wide + "x" + high);
         }
         return bad.join();
       }, kind);
       check(`${id}: the names in the film never cover each other`, hit === "", hit);
       await show.context().close();
-      const self = await open({ to: at(id) }); await self.waitForFunction(() => document.querySelector("#play").textContent.trim() === "Pause" && document.querySelector("#steps .on"), null, { timeout: 9000 }).catch(() => {});
+      const self = await open({ to: at(id) }); await self.waitForTimeout(1500); const early = (await self.textContent("#play")).trim(); await second(self); await self.waitForFunction(() => document.querySelector("#play").textContent.trim() === "Pause" && document.querySelector("#steps .on"), null, { timeout: 9000 }).catch(() => {});
       const word = async () => (await self.textContent("#play")).trim(), ran = await word(), done = () => self.$eval("#steps .on button", b => +b.style.getPropertyValue("--done"));
       await self.waitForTimeout(300); await self.click("#play"); await self.waitForTimeout(100); const held = await done(); await self.waitForTimeout(400);
-      check(`${id}: it starts by itself in view, and Pause holds it`, ran === "Pause" && await word() === "Play" && held > 0 && held === await done(), [ran, held].join());
+      check(`${id}: it starts by itself in view, and Pause holds it`, early === call && ran === "Pause" && await word() === "Play" && held > 0 && held === await done(), [ran, held].join());
       await self.context().close();
     }));
     /* The steps of a case: a click on a heading changes the picture, and so does scrolling */
@@ -278,7 +280,7 @@ function check(name, ok, info = "") {
       }
       check(`the ${n} steps of ${id} change its picture, and every text stays open`, n === { defender: 4, forensics: 5 }[id] && !bad.length && await tour.$eval("#main .shot img", async i => { await i.decode(); return i.naturalWidth > 1000; }), bad.join(" "));
       const seen = new Set(), inView = [];
-      await tour.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await tour.mouse.move(400, 500);
+      await jump(tour, ".tour", 620); await tour.mouse.move(400, 500);
       for (let y = 0; y < 26; y++) { await tour.mouse.wheel(0, 60); await tour.waitForTimeout(70); const [on] = (await now()).split(","); seen.add(on); inView.push(await tour.evaluate(on => { const p = document.querySelector("#main .shot").getBoundingClientRect(), l = document.querySelectorAll("#steps .beats li")[on].getBoundingClientRect(); return p.bottom > innerHeight * .5 && l.bottom > 60 && l.top < innerHeight; }, on)); }
       check(`scrolling through ${id} shows its steps in order next to the picture`, [...seen].join() === [...Array(n).keys()].join() && inView.slice(0, 12).every(Boolean), [...seen].join() + " " + inView.join());
       await tour.context().close();
@@ -729,14 +731,99 @@ function check(name, ok, info = "") {
     await none.close();
   }
 
+  /* The first visit: the room starts in the dark, its screens come on one after another, and the camera goes back until the whole room is there */
+  async function opening() {
+    /* What is sent to the graphics card: off (how much every lamp still has to go), and box (where the room is). The clock only moves when the test says so. */
+    const watch = page => page.addInitScript(() => { const name = new WeakMap(), P = WebGLRenderingContext.prototype, find = P.getUniformLocation, list = P.uniform1fv, four = P.uniform4f; window.sent = {};
+      P.getUniformLocation = function (p, n) { const at = find.call(this, p, n); if (at) name.set(at, n); return at; };
+      P.uniform1fv = function (at, v) { if (at && this.canvas.id === "opscenter") { sent.off = [...v]; (window.first ??= [...v]); } return list.call(this, at, v); };
+      P.uniform4f = function (at, ...v) { if (at && this.canvas.id === "opscenter" && name.get(at) === "box") { sent.box = v; window.start ??= v; } return four.call(this, at, ...v); };
+      window.clock = 0; window.goal = 1e9; performance.now = () => clock; const raf = requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = f => raf(() => { if (window.zero === undefined && window.first) { window.zero = clock; goal = clock; } if (clock < goal && f.name === "tick") clock += 25; f(clock); }); });
+    const visit = async (to = "", more = {}, before) => { const { referer, ...rest } = more, page = await (await browser.newContext({ viewport: { width: 1000, height: 600 }, ...rest })).newPage(); page.on("pageerror", e => errors.push(e.message)); await card(page); await watch(page); await before?.(page); await page.goto(url + to, { referer }); return page; };
+    const page = await visit(), when = async s => { await page.evaluate(s => { goal = zero + s * 1000; }, s); await until(page, () => clock >= goal, null, 30000); await page.waitForTimeout(150); return page.evaluate(() => [sent.off, sent.box]); };
+    check("on a first visit the room starts in the dark, with the text there from the start", await until(page, () => window.first, null, 20000) && await page.evaluate(() => first.length === 10 && first.every(v => v === 1) && document.querySelector(".hero .intro").checkVisibility({ opacityProperty: true }) && [...document.querySelectorAll(".hero h1, .hero .btn, .creds a")].every(e => getComputedStyle(e).opacity === "1")));
+    const steps = []; for (const s of [.6, .95, 1.3, 1.65, 2, 3.7]) steps.push(await when(s));
+    const lit = steps.map(([off]) => off.slice(0, 8).filter(v => v < .5).length);
+    check("the eight screens come on one after another, then the monitors and the ceiling", lit.every((n, i) => !i || n >= lit[i - 1]) && lit[0] >= 1 && lit[0] <= 2 && lit[2] > lit[0] && lit[2] < 8 && lit[4] === 8 && steps[4][0][9] > .5 && steps[5][0].every(v => v === 0), lit.join() + " | " + steps[4][0].slice(8).map(v => v.toFixed(2)));
+    const wide = [await page.evaluate(() => start), ...steps.map(s => s[1])].map(b => b[2]);
+    check("the camera goes back until the whole room is there", wide.every((w, i) => !i || w <= wide[i - 1] + .5) && wide[0] > wide.at(-1) * 1.35 && Math.abs(wide.at(-1) - await page.$eval("#opscenter-box", e => e.getBoundingClientRect().width)) < 1, wide.map(Math.round).join());
+    await page.context().close();
+    /* Any input finishes it quickly */
+    const quick = await visit(); await until(quick, () => window.first, null, 20000); await quick.keyboard.press("Tab"); await quick.evaluate(() => { goal = zero + 800; }); await until(quick, () => clock >= goal, null, 20000); await quick.waitForTimeout(150);
+    check("a key press finishes it quickly", await quick.evaluate(() => sent.off.every(v => v === 0))); await quick.context().close();
+    /* No opening for someone who comes back, goes straight to a section, or wants less motion */
+    const plain = async (to, more, before) => { const p = await visit(to, more, before), live = await p.waitForSelector("#opscenter.on", { timeout: 15000 }).then(() => true, () => false), out = await p.evaluate(() => [window.first?.every(v => v === 0) ?? null, getComputedStyle(document.querySelector(".hero .scene")).opacity, performance.getEntriesByType("resource").some(r => /room-light/.test(r.name))]); await p.context().close(); return [live, ...out].join(); };
+    const back = await plain("", { referer: url + at("cloudtrail") }), hash = await plain("#home");
+    check("coming from a project page, or to a section, the room is simply lit", back === "true,true,1,false" && hash === "true,true,1,false", back + " " + hash);
+    const calm = await open({ reducedMotion: "reduce" }); await calm.waitForTimeout(500);
+    check("with reduced motion the lights are on at once", await calm.evaluate(() => getComputedStyle(document.querySelector(".hero .scene")).opacity === "1" && !document.getAnimations().length && !document.querySelector(".opens"))); await calm.context().close();
+    /* Without a graphics card, and without scripts, the lights of the still picture come up by themselves */
+    for (const [what, more] of [["a graphics card", {}], ["scripts", { javaScriptEnabled: false }]]) {
+      const still = await (await browser.newContext({ viewport: { width: 1366, height: 768 }, ...more })).newPage(); await still.goto(url); await still.waitForTimeout(3600);
+      const shot = await still.screenshot({ clip: { x: 700, y: 180, width: 500, height: 260 } }), light = await still.locator(".hero .scene").evaluate(e => getComputedStyle(e).opacity).catch(() => "1");
+      check(`without ${what} the lights of the still picture come up`, light === "1" && shot.length > 60000, light + " " + shot.length); await still.context().close();
+    }
+  }
+
+  /* The first screen of every project page: one picture from edge to edge, with the title on it */
+  async function posters() {
+    const films = ["cloudtrail", "llmnr", "phishing"];
+    for (const [size, more] of [["computer", { viewport: { width: 1366, height: 768 } }], ["phone", { ...devices["iPhone 13"], defaultBrowserType: undefined }], ["turned phone", { viewport: { width: 844, height: 390 } }]]) {
+      const bad = [];
+      await Promise.all(pages.map(async ([id]) => {
+        const page = await open({ to: at(id), ...more, reducedMotion: "reduce" }); await page.waitForTimeout(400);
+        const v = await page.evaluate(async () => {
+          const set = document.querySelector(".set"), img = set.querySelector("img"), a = set.getBoundingClientRect(), box = s => document.querySelector(s).getBoundingClientRect(); await img.decode();
+          return { cover: a.left <= 0 && a.right >= innerWidth && a.top <= 0 && a.bottom >= innerHeight - 1, src: img.currentSrc.split("/").pop(), big: img.naturalWidth, title: box("h1").top > box(".back").bottom - 1 && box("h1").top > box(".bar").bottom, lead: box(".lead").bottom, sheet: box(".sheet").bottom, tall: innerHeight, side: document.documentElement.scrollWidth - innerWidth, h1: document.querySelectorAll("h1").length, name: getComputedStyle(img).viewTransitionName, free: box("h1").top };
+        });
+        const phone = size === "phone", ok = v.cover && v.src === (phone ? "poster-tall.webp" : "poster.webp") && v.big === (phone ? 1080 : 2400) && v.title && v.side <= 0 && v.h1 === 1 && v.name === "picture" && (size === "computer" ? v.sheet <= v.tall : size === "phone" ? v.lead <= v.tall && v.free > v.tall * .34 : true);
+        if (!ok) bad.push(id + JSON.stringify(v)); await page.context().close();
+      }));
+      check(`on a ${size} every project page opens with a full picture and its title`, !bad.length, bad.slice(0, 2).join(" "));
+    }
+    /* With a graphics card the camera goes forward while the page scrolls, and nothing is drawn once the picture is gone */
+    await Promise.all(pages.filter(([id]) => !films.includes(id)).map(async ([id]) => {
+      const page = await (await browser.newContext({ viewport: { width: 700, height: 420 } })).newPage(); page.on("pageerror", e => errors.push(id + " " + e.message)); await card(page);
+      await page.addInitScript(() => { const name = new WeakMap(), P = WebGLRenderingContext.prototype, one = P.uniform1f, find = P.getUniformLocation, d = P.drawArrays; window.draws = 0;
+        P.getUniformLocation = function (p, n) { const at = find.call(this, p, n); if (at) name.set(at, n); return at; }; P.uniform1f = function (at, v) { if (at && name.get(at) === "push") window.push = v; return one.call(this, at, v); }; P.drawArrays = function (...a) { draws++; return d.apply(this, a); };
+        let now = 0, due = []; window.requestAnimationFrame = run => { if (due.push(run) === 1) setTimeout(() => { const all = due; due = []; now += 16; for (const f of all) f(now); }, 8); return due.length; }; });
+      await page.goto(url + at(id)); const live = await page.waitForSelector("#poster.on", { timeout: 15000 }).then(() => true, () => false);
+      await page.waitForTimeout(1500); const from = await page.evaluate(() => push); await page.evaluate(() => scrollTo({ top: innerHeight * .6, behavior: "instant" }));
+      const deeper = await until(page, was => push > was + .15, from); await page.evaluate(() => scrollTo({ top: innerHeight * 1.6, behavior: "instant" })); await page.waitForTimeout(500);
+      await page.evaluate(() => { draws = 0; }); await page.waitForTimeout(400); const after = await page.evaluate(() => draws);
+      check(`${id}: the camera goes into the picture as the page scrolls, and stops when it is gone`, live && deeper && after === 0, [live, from, await page.evaluate(() => push), after].join());
+      await page.context().close();
+    }));
+    /* Each picture has its near map in the same shape, and the paths of the lights stay in the picture */
+    const page = await open({ to: at("network") }), sizes = await page.evaluate(async list => {
+      const { paths } = await import("/js/paths.js"), size = async src => { const i = new Image(); i.src = src; await i.decode(); return i.naturalWidth / i.naturalHeight; }, bad = [];
+      for (const [id, folder] of list) for (const kind of ["wide", "tall"]) {
+        const file = `/${folder}poster${kind === "tall" ? "-tall" : ""}`, a = await size(file + ".webp"), b = await size(file + "-depth.webp"), p = paths[id]?.[kind];
+        if (Math.abs(a / b - 1) > .01 || !p || p.goal.some(v => v < 0 || v > 1) || p.cables.some(c => (c.length - 1) % 3 || c[0] !== 0 && c[0] !== 1 || c.some((v, i) => i % 3 === 0 && i && (v < 0 || v > 1)))) bad.push(id + " " + kind);
+      }
+      return bad.join();
+    }, pages.filter(([id]) => !films.includes(id)).map(([id]) => [id, at(id)]));
+    check("every picture fits its near map and its paths", sizes === "", sizes); await page.context().close();
+    /* The three films: the title first, one screen further down the replay with its stages, and no empty screen without scripts */
+    await Promise.all(films.map(async id => {
+      const page = await open({ to: at(id), viewport: { width: 1366, height: 768 } }); await page.waitForSelector("#replay.drawn"); await page.waitForTimeout(900);
+      const top = await page.evaluate(() => document.querySelector("#play").getBoundingClientRect().top >= innerHeight); await second(page); await page.waitForTimeout(700);
+      const v = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), a = r("#events"), b = r(".cinema :is(figcaption, .beats)"); return a.top === 0 && Math.abs(a.bottom - innerHeight) < 1 && b.bottom <= innerHeight + 1 && b.top > innerHeight * .55 && r(".cinema > .title").bottom < 1 && r("#play").bottom < b.top; });
+      const plain = await open({ to: at(id), viewport: { width: 1366, height: 768 }, javaScriptEnabled: false }), bare = await plain.locator(".film").evaluate(e => e.offsetHeight / innerHeight).catch(() => null), seen = (await plain.locator(".film").boundingBox()).height / 768;
+      check(`${id}: the title, then the replay with its stages, and one screen without scripts`, top && v && seen <= 1.01, [top, v, bare, seen].join());
+      await page.context().close(); await plain.context().close();
+    }));
+  }
+
   /* One camera through the page: into the operations center, over the airfield, away from the Earth */
   async function journey() {
     const context = await browser.newContext({ viewport: { width: 640, height: 480 } }), page = await context.newPage(); page.on("pageerror", e => errors.push(e.message));
     await page.addInitScript(() => { const name = new WeakMap(), P = WebGLRenderingContext.prototype, u = P.uniform1f, three = P.uniform3fv, find = P.getUniformLocation; window.sent = {};
       P.getUniformLocation = function (p, n) { const at = find.call(this, p, n); if (at) name.set(at, n); return at; }; P.uniform1f = function (at, v) { if (at) sent[name.get(at)] = v; return u.call(this, at, v); }; P.uniform3fv = function (at, v) { if (at && name.get(at) === "eye") window.eye = [...v]; return three.call(this, at, v); };
       /* The test browser draws slowly. This clock hides that, so the live scenes stay on. */
-      let now = 0; window.requestAnimationFrame = run => setTimeout(() => run(now += 16), 4); });
-    await card(page); await page.goto(url); const on = id => page.waitForSelector(`#${id}.on`, { timeout: 15000 }).then(() => true, () => false); await on("opscenter");
+      let now = 0, due = []; window.requestAnimationFrame = run => { if (due.push(run) === 1) setTimeout(() => { const all = due; due = []; now += 16; for (const f of all) f(now); }, 4); return due.length; }; });
+    await card(page); await page.goto(url); const on = id => page.waitForSelector(`#${id}.on`, { timeout: 15000 }).then(() => true, () => false); await on("opscenter"); await until(page, () => !document.querySelector(".opens"));
     /* The camera follows the page: forward into the room, */
     const flat = await page.evaluate(() => sent.push); await page.evaluate(() => scrollTo({ top: innerHeight * .5, behavior: "instant" }));
     check("the camera goes forward into the room as the page scrolls", await until(page, was => sent.push > was + .4, flat), flat?.toFixed(2) + " to " + (await page.evaluate(() => sent.push)).toFixed(2));
@@ -949,7 +1036,9 @@ function check(name, ok, info = "") {
   async function drawers() {
     const sizes = { network: [900, 6, ["Eleven VLANs with gateways on the firewalls.", "$616,000", "All risk ratings, traffic flows, schedules, and costs are illustrative."], ["172.20.220.0/27", "UDP 500, 4500", "Default deny enforced with documented rule owners.", "On-site vendor support during cutover.", "Immutable offsite backups", "RFC 1918"]], governance: [700, 7, ["Four of eight risks are rated critical.", "1 in place, 5 partial, 4 gaps", "All ratings, staffing, and recovery objectives are hypothetical."], ["Chief Information Security Officer", "Art. 39(1)(b)", "RPO 24 h, RTO 3 days, MTD 7 days", "Two-hour RTO for boarding", "Defined retention periods for all passenger data", "Cardholder data handling", "NIST SP 800-61"]] };
     for (const [id, [most, least, first, later]] of Object.entries(sizes)) {
-      const page = await open({ to: at(id) }), read = () => page.innerText("main").then(x => x.replace(/\s+/g, " ")); await page.waitForTimeout(400);
+      const page = await open({ to: at(id) }), read = () => page.innerText("main").then(x => x.replace(/\s+/g, " "));
+      /* The map shows its first scenario once it is in view */
+      if (id === "network") await jump(page, "#console"); await page.waitForTimeout(1200);
       const short = await read(), n = short.split(" ").length;
       check(`${id} opens with the main points in fewer than ${most} words`, n < most && first.every(w => short.includes(w)) && later.every(w => !short.includes(w)), n + " words " + later.filter(w => short.includes(w)).concat(first.filter(w => !short.includes(w))).join(" | "));
       const all = page.locator(".more summary"), count = await all.count();
@@ -1152,7 +1241,7 @@ function check(name, ok, info = "") {
     const plain = await open({ to: "resume/", javaScriptEnabled: false }); check("the resume works without JavaScript", await plain.isVisible(".box") && await plain.isVisible(".over a[download]")); await plain.context().close();
   }
 
-  const groups = { resume, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, journey, marks, facts, drawers, governance, network, network2, access };
+  const groups = { resume, opening, posters, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, journey, marks, facts, drawers, governance, network, network2, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

@@ -20,7 +20,7 @@ const acts = new Map();
 export const still = () => held || calm.matches;
 function tick(now) {
   frame = 0;
-  const gap = Math.min(100, now - before); before = now;
+  const gap = Math.max(0, Math.min(100, now - before)); before = now;
   if (!still()) clock += gap / 1000;
   let busy = false;
   for (const act of acts.values()) if (act.seen && (act.stale || !still())) { act.stale = false; act.draw(clock, gap); busy = true; }
@@ -65,18 +65,19 @@ addEventListener("pointermove", e => { if (e.pointerType === "mouse") { pointer[
 let sharp = Math.min(devicePixelRatio, 1.75);
 /* limit: how far dragging can turn the view before it drifts back. Without one it turns all the way around. */
 export async function stage(id, make, scene, limit) {
-  const canvas = $(id), g = await make(canvas, $(id + "-box"));
+  /* A poster does not move with the page, so its box says whether it is in view */
+  const canvas = $(id), seen = canvas.closest(".poster") ?? canvas, g = await make(canvas, $(id + "-box"));
   if (!g) return;
   let slow = 0, fast = 0, odd = false, spin = 0, push = 0, held2 = null, begin = null;
   /* Back to the still picture. A canvas that is switched off turns white, so it fades out first. */
   const stop = lost => {
-    acts.delete(canvas); watch.unobserve(canvas); canvas.classList.remove("on");
+    acts.delete(seen); watch.unobserve(seen); canvas.classList.remove("on");
     const off = () => { canvas.style.visibility = "hidden"; g.dispose(); };
     lost ? off() : setTimeout(off, 1100);
   };
-  animate(canvas, (time, gap) => {
-    /* Half the frames on phones, to save battery, but all of them during the flight into a screen */
-    if (innerWidth < 760 && !still() && !root.matches(".dive") && (odd = !odd)) return;
+  const again = animate(seen, (time, gap) => {
+    /* Half the frames on phones, to save battery, but all of them during the opening and the flight into a screen */
+    if (innerWidth < 760 && !still() && !root.matches(".dive,.opens") && (odd = !odd)) return;
     begin ??= time;
     lean[0] += (pointer[0] - lean[0]) * .045; lean[1] += (pointer[1] - lean[1]) * .045;
     if (held2 === null) { spin += push; push *= .95; if (limit) spin *= .985; }
@@ -94,6 +95,7 @@ export async function stage(id, make, scene, limit) {
   canvas.addEventListener("pointermove", e => { if (held2 === null) return; push = (e.clientX - held2) * (limit ? .0012 : .0055); spin += push; held2 = e.clientX; });
   for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => { held2 = null; canvas.classList.remove("drag"); });
   addEventListener("pagehide", e => { if (!e.persisted) g.dispose(); });
+  return again;
 }
 
 /* ---------- The terminal that opens from anywhere ---------- */

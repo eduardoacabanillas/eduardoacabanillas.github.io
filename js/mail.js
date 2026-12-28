@@ -122,5 +122,5 @@ export function createMail(canvas, names) {
     }
     pen.globalAlpha = 1;
   }
-  return { state, draw, length, stops, labels: () => tags.all(), chapters: [0, ...leave, length] };
+  return { state, draw, film, first: [-30, 6, -46, 3, 8, 0], length, stops, labels: () => tags.all(), chapters: [0, ...leave, length] };
 }

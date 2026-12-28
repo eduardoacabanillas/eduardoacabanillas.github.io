@@ -10,6 +10,7 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `js/gallery.js`: the project filter, and the picture that moves from a card to its page
 - `tools/pages.js`: copies the header, the footer, the contact section, the related cards and the version from `index.html` into every project page and the resume. It also writes `404.html` and `sitemap.xml`.
 - `js/opscenter.js`: the operations center at the top of the page. The room is a picture. On top of it, this file draws what moves, with WebGL and no libraries: traffic on the eight project screens, the charts, monitors that change in brightness, their reflections in the desks and the floor, and the lights on the racks. It also lights up the screen under the pointer and flies the camera into it. It pauses when it is off the screen, draws less on slow devices, and leaves the still picture in place where it can't run.
+- `js/poster.js`: the picture on the first screen of a project page. It moves the camera into the picture as the page scrolls, and sends light along the cables. `js/paths.js` holds the places of the cables. See "The first screen of a project page" below.
 - `js/cases.js`: the steps that change the case pictures, and the event with a SHA-256 fingerprint
 - `js/governance.js` and `js/network.js`: the interactive parts of the two case studies
 - `js/airfield.js`: the cargo airfield at night behind Experience, also WebGL with no libraries. The runway, buildings, planes and lights are built from simple shapes in this file.
@@ -21,6 +22,7 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `js/reticle.js`: the corner marks around the button under the pointer
 - `earth.webp` and `earth-small.webp` (phones): the maps for the globe in one picture: relief, city lights, coastlines and the tone of the land. Made from NASA images (public domain).
 - `room.webp` and `room-small.webp` (phones): the operations center. `room-depth.webp` holds two gray pictures: how near everything is, and the lights on the racks. `room-mask.webp` marks the screens (red), the floor (green) and the desks (blue). All of them come from the same 3D model as the numbers at the top of `js/opscenter.js`, so replace them together.
+- `room-light.webp`: how much of the light in the room comes from each lamp, for the opening. Ten small pictures: the eight screens, the monitors and the ceiling. It belongs to the same 3D model and only loads when the opening plays.
 - `wall.webp` and `wall-small.webp` (phones): the eight project screens of the video wall from close by, two rows of four in the order of the cards. `room.webp` already shows them. These keep them sharp when the camera flies in. The links over the screens are in `index.html`, and their places are in `style.css` under `.wall`. A new project order or name means new pictures of the wall and the room.
 - `brand/` and `icon.svg`: the symbol for the browser tab, phones and the skills map. See "Name and symbol" below.
 - `case-*.webp`: the pictures for the investigations. `case-wire.webp` and `case-mail.webp` are stills from the replays, for browsers that don't play them. The lines, rings and labels on them are SVG in the page of the project and in its card, in the same coordinates as the pictures.
@@ -98,9 +100,22 @@ To add a project:
 1. Copy one of the `card` blocks in `index.html`. `data-kind` decides which filter shows it: `software`, `design`, `operations` or `forensics`. The line under the title names the technical field. Whether a project is a lab, a school project or a simulated case study belongs under Type on its own page. The order of the cards is also the order of Previous and Next.
 2. Copy a folder in `projects/`, rename it, and change its text, title and description. `data-project` is the `id` of its card, and `data-related` names two related projects.
 3. The heading on the page and the title on the card have to be the same.
-4. Replace the pictures. `share.jpg` is 1200 by 630 pixels.
+4. Replace the pictures. `share.jpg` is 1200 by 630 pixels. For `poster.webp` and the pictures that go with it, see "The first screen of a project page".
 5. Run `node tools/pages.js`.
 6. Add the project to the `pages` list at the top of `tests/site.test.js` and run the tests.
+
+### The first screen of a project page
+
+One picture fills the whole window, with the title on top of it. It stays in place while the page slides over it.
+
+- `poster.webp` (2400 by 1350) is for computers, and `poster-tall.webp` (1080 by 2160) is for phones and other upright windows. The title covers the lower left, so the subject belongs in the upper right, or in the upper half of the tall one.
+- Five projects have pictures made from 3D models: Command Center, network, governance, Defender and forensics. `poster-depth.webp` and `poster-tall-depth.webp` say how near everything is, white for near. `js/poster.js` needs them to move the camera, and `js/paths.js` says where the camera goes and where the cables are. A new picture needs a new one of these too, in the same shape.
+- CloudTrail, Wireshark and phishing open with the first view of their replay. Their `poster.webp` files are stills of it, and show until the replay is ready. The replay itself is one screen further down.
+- Without a graphics card, without scripts and with reduced motion, the still picture stays.
+
+### The opening of the homepage
+
+On a first visit the room starts in the dark. The eight screens come on from left to right, then the monitors and the ceiling, and the camera goes back until the whole room is there. The times are in `turns` at the top of `js/opscenter.js`, and `js/home.js` decides whether it plays. It does not play for a visitor who comes from another page of this site, uses the back button, opens a link to a section, or wants less motion. The text is there from the start, and a click, a key or scrolling finishes it quickly.
 
 ### The camera on the homepage
 

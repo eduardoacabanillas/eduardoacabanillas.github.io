@@ -7,7 +7,7 @@
 <meta property="og:image:alt" content="Microsoft Defender Endpoint Incident Response. A laptop on a dark desk with a network switch, a monitor and signed-in devices around it.">
 <!-- shared:head -->
 <meta name="author" content="Eduardo Cabanillas">
-<meta name="version" content="11.0">
+<meta name="version" content="12.0">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#070b14">
@@ -19,19 +19,19 @@
 <meta property="og:title" content="Microsoft Defender Endpoint Incident Response">
 <meta property="og:description" content="Six guided simulations in Microsoft Defender and Entra ID: endpoint isolation, malware quarantine, session revocation, and evidence preservation.">
 <meta property="og:url" content="https://eduardoacabanillas.github.io/projects/defender-incident-response/">
-<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/defender-incident-response/share.jpg?v=11.0">
+<meta property="og:image" content="https://eduardoacabanillas.github.io/projects/defender-incident-response/share.jpg?v=12.0">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../../brand/icon-16.png?v=11.0" type="image/png" sizes="16x16">
-<link rel="icon" href="../../brand/icon-32.png?v=11.0" type="image/png" sizes="32x32">
-<link rel="icon" href="../../icon.svg?v=11.0" type="image/svg+xml" sizes="any">
-<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=11.0">
+<link rel="icon" href="../../brand/icon-16.png?v=12.0" type="image/png" sizes="16x16">
+<link rel="icon" href="../../brand/icon-32.png?v=12.0" type="image/png" sizes="32x32">
+<link rel="icon" href="../../icon.svg?v=12.0" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="../../brand/icon-180.png?v=12.0">
 <link rel="preload" href="../../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../style.css?v=11.0">
-<link rel="stylesheet" href="../../project.css?v=11.0">
-<link rel="modulepreload" href="../../js/app.js?v=11.0">
-<script type="module" src="../../js/project.js?v=11.0"></script>
+<link rel="stylesheet" href="../../style.css?v=12.0">
+<link rel="stylesheet" href="../../project.css?v=12.0">
+<link rel="modulepreload" href="../../js/app.js?v=12.0">
+<script type="module" src="../../js/project.js?v=12.0"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","name":"Microsoft Defender Endpoint Incident Response","description":"Six guided simulations in Microsoft Defender and Entra ID: endpoint isolation, malware quarantine, session revocation, and evidence preservation.","url":"https://eduardoacabanillas.github.io/projects/defender-incident-response/","image":"https://eduardoacabanillas.github.io/projects/defender-incident-response/share.jpg","inLanguage":"en","author":{"@type":"Person","name":"Eduardo Cabanillas","url":"https://eduardoacabanillas.github.io/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Projects","item":"https://eduardoacabanillas.github.io/#projects"},{"@type":"ListItem","position":2,"name":"Microsoft Defender Endpoint Incident Response","item":"https://eduardoacabanillas.github.io/projects/defender-incident-response/"}]}]}</script>
 <!-- /shared:head -->
 </head>
@@ -74,15 +74,21 @@
 <!-- /shared:top -->
 
 <main id="main" class="study" data-project="defender" data-related="forensics phishing">
-  <div class="tour">
+  <div class="poster" id="poster-box">
+    <div class="set" aria-hidden="true">
+      <picture><source media="(max-aspect-ratio:4/5)" srcset="poster-tall.webp" width="1080" height="2160"><img src="poster.webp" width="2400" height="1350" alt="" fetchpriority="high"></picture>
+      <canvas id="poster"></canvas>
+    </div>
     <div class="title">
       <a class="back" href="../../#projects"><svg class="i" aria-hidden="true"><use href="#i-left"/></svg>Back to Projects</a>
       <h1>Microsoft Defender Endpoint Incident Response</h1>
       <p class="lead">Endpoint and identity incident response across six exercises, including malware remediation, account containment, and log preservation.</p>
       <dl class="sheet"><div><dt>Type</dt><dd>Guided simulations, SysDesks</dd></div><div><dt>Domain</dt><dd>Endpoint and identity security</dd></div><div><dt>Technologies</dt><dd>Microsoft Defender, Microsoft Entra ID, wevtutil</dd></div><div><dt>Date</dt><dd>December 2026 to present</dd></div></dl>
     </div>
+  </div>
+  <div class="tour">
     <figure class="stage">
-      <div class="shot"><img src="../../case-defender.webp" width="1600" height="1067" alt="" fetchpriority="high"><svg viewBox="0 0 1000 667" aria-hidden="true"><path class="cut" d="M531.9 397.6L572 393.3L611.7 389L624.4 386.9L634.4 383.6L641.7 379.1L646.3 373.6L648.1 367L647.3 359.5L642.3 339.8L637.5 321.1L632.9 303.5L628.6 286.8L624.5 271"/><path d="M827.6 360.3L794.7 358.6L762 356.9L729.4 355.2L719.9 354.2L711.5 352.4L704.2 349.8L698.1 346.4L693.2 342.3L689.3 337.3L678 319L667.3 301.6L657.2 285.1L647.6 269.4"/><path d="M677.2 287.9L655.2 268.8"/><path d="M545.4 214.9L540.7 203.4L536.2 192.4L531.9 181.8L527.7 171.6L523.7 161.8"/><path class="off" d="M272.3 417.3L235.7 416.5L199.2 415.8L162.8 415"/><path class="off" d="M293 386.1L275.6 370.1L259 354.8L243.2 340.1L228 326.1"/><path class="ring iso" d="M587.2 421.5L586.4 412.8L583.9 404.2L579.8 396L574.3 388.1L567.3 380.6L559 373.5L549.5 366.9L539 360.9M295.9 355.9L283.9 361.5L272.7 367.5L262.6 374.2L253.7 381.3L246 388.8L239.7 396.8L234.9 405L231.6 413.6L230 422.3L230.1 431.2L232 440.1L235.7 448.9L241.3 457.6L248.7 466L258 474L269 481.5L281.7 488.5L296 494.7L311.7 500.2L328.7 504.8L346.7 508.5L365.5 511.1L384.9 512.7L404.6 513.2L424.3 512.6L443.8 510.9L462.9 508.2L481.2 504.4L498.5 499.7L514.7 494.2L529.6 487.9L542.9 480.8L554.6 473.3L564.6 465.2L572.8 456.8L579.1 448.1L583.6 439.2L586.3 430.4L587.2 421.5"/><path class="go cut-go" pathLength="100" d="M531.9 397.6L572 393.3L611.7 389L624.4 386.9L634.4 383.6L641.7 379.1L646.3 373.6L648.1 367L647.3 359.5L642.3 339.8L637.5 321.1L632.9 303.5L628.6 286.8L624.5 271"/><path class="go" pathLength="100" d="M647.6 269.4L657.2 285.1L667.3 301.6L678 319L689.3 337.3L693.2 342.3L698.1 346.4L704.2 349.8L711.5 352.4L719.9 354.2L729.4 355.2L762 356.9L794.7 358.6L827.6 360.3"/><path class="go" pathLength="100" d="M523.7 161.8L527.7 171.6L531.9 181.8L536.2 192.4L540.7 203.4L545.4 214.9"/><path class="go off-go" pathLength="100" d="M272.3 417.3L235.7 416.5L199.2 415.8L162.8 415"/><path class="go off-go" pathLength="100" d="M293 386.1L275.6 370.1L259 354.8L243.2 340.1L228 326.1"/></svg><span class="at-laptop">Affected endpoint</span><span class="at-devices">Account sessions</span><span class="at-net">Network</span></div>
+      <div class="shot"><img src="../../case-defender.webp" width="1600" height="1067" alt="" loading="lazy"><svg viewBox="0 0 1000 667" aria-hidden="true"><path class="cut" d="M531.9 397.6L572 393.3L611.7 389L624.4 386.9L634.4 383.6L641.7 379.1L646.3 373.6L648.1 367L647.3 359.5L642.3 339.8L637.5 321.1L632.9 303.5L628.6 286.8L624.5 271"/><path d="M827.6 360.3L794.7 358.6L762 356.9L729.4 355.2L719.9 354.2L711.5 352.4L704.2 349.8L698.1 346.4L693.2 342.3L689.3 337.3L678 319L667.3 301.6L657.2 285.1L647.6 269.4"/><path d="M677.2 287.9L655.2 268.8"/><path d="M545.4 214.9L540.7 203.4L536.2 192.4L531.9 181.8L527.7 171.6L523.7 161.8"/><path class="off" d="M272.3 417.3L235.7 416.5L199.2 415.8L162.8 415"/><path class="off" d="M293 386.1L275.6 370.1L259 354.8L243.2 340.1L228 326.1"/><path class="ring iso" d="M587.2 421.5L586.4 412.8L583.9 404.2L579.8 396L574.3 388.1L567.3 380.6L559 373.5L549.5 366.9L539 360.9M295.9 355.9L283.9 361.5L272.7 367.5L262.6 374.2L253.7 381.3L246 388.8L239.7 396.8L234.9 405L231.6 413.6L230 422.3L230.1 431.2L232 440.1L235.7 448.9L241.3 457.6L248.7 466L258 474L269 481.5L281.7 488.5L296 494.7L311.7 500.2L328.7 504.8L346.7 508.5L365.5 511.1L384.9 512.7L404.6 513.2L424.3 512.6L443.8 510.9L462.9 508.2L481.2 504.4L498.5 499.7L514.7 494.2L529.6 487.9L542.9 480.8L554.6 473.3L564.6 465.2L572.8 456.8L579.1 448.1L583.6 439.2L586.3 430.4L587.2 421.5"/><path class="go cut-go" pathLength="100" d="M531.9 397.6L572 393.3L611.7 389L624.4 386.9L634.4 383.6L641.7 379.1L646.3 373.6L648.1 367L647.3 359.5L642.3 339.8L637.5 321.1L632.9 303.5L628.6 286.8L624.5 271"/><path class="go" pathLength="100" d="M647.6 269.4L657.2 285.1L667.3 301.6L678 319L689.3 337.3L693.2 342.3L698.1 346.4L704.2 349.8L711.5 352.4L719.9 354.2L729.4 355.2L762 356.9L794.7 358.6L827.6 360.3"/><path class="go" pathLength="100" d="M523.7 161.8L527.7 171.6L531.9 181.8L536.2 192.4L540.7 203.4L545.4 214.9"/><path class="go off-go" pathLength="100" d="M272.3 417.3L235.7 416.5L199.2 415.8L162.8 415"/><path class="go off-go" pathLength="100" d="M293 386.1L275.6 370.1L259 354.8L243.2 340.1L228 326.1"/></svg><span class="at-laptop">Affected endpoint</span><span class="at-devices">Account sessions</span><span class="at-net">Network</span></div>
     </figure>
     <section class="walk" id="steps">
       <h2>Response Workflow</h2>
