@@ -88,7 +88,7 @@ export function createField(canvas, names) {
   const ground = (time, on) => (x, z) => Math.sin(x * .16 + time * .4) * Math.cos(z / 1.5 * .21 - time * .28) * 1.500 * blend(1, .45, on);
 
   /* ---------- The names of the stages, on top of their columns ---------- */
-  const small = () => w < 700, type = (weight, less) => `${weight} ${(small() ? 13 : 16) - less}px ${font}`;
+  const small = () => w < 700, type = (weight, less) => `${weight} ${(small() ? 13 : 15) - less}px ${font}`;
   const tag = n => {
     const pad = small() ? 10 : 14; pen.font = type(600, 0); const a = pen.measureText(names[n][0]).width; pen.font = type(500, small() ? 1 : 2);
     return [Math.max(a, pen.measureText(names[n][1]).width) + pad * 2, small() ? 46 : 56, pad];
@@ -216,7 +216,7 @@ export function createField(canvas, names) {
     stages.forEach((a, n) => {
       const show = s[LABEL + n]; if (show < .02) return;
       const p = put(...top(n)); if (!p) return;
-      const [box, tall, pad] = tag(n), all = s[LABEL + (n + 1) % 4], big = small() ? 13 : 16;
+      const [box, tall, pad] = tag(n), all = s[LABEL + (n + 1) % 4];
       const left = Math.max(6, Math.min(w - box - 6, p[0] - box / 2 + places[n].side * all)), up = Math.max(6, p[1] - 20 - places[n].up * all - tall);
       pen.globalAlpha = show; pen.strokeStyle = "#f87171"; pen.lineWidth = 1; pen.beginPath(); pen.moveTo(p[0], p[1] - 5); pen.lineTo(p[0], up + tall); pen.stroke();
       pen.globalAlpha = show * .94; pen.fillStyle = "#0d1626"; pen.strokeStyle = "#33507a"; pen.beginPath(); pen.roundRect(left, up, box, tall, 4); pen.fill(); pen.stroke();

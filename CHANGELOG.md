@@ -6,7 +6,13 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 10.3 (December 28, 2026)
+## 10.4 (December 28, 2026)
+
+- All text is about 10% smaller, on every page and every screen size. The headings are smaller too, and the first sentence of About Me is much quieter.
+- There is more space between the project cards, inside them, and between the points of each job.
+- The tools on the project cards are gray. They were light blue, the color of links, but they are not links.
+
+## 10.3 (December 28, 2026, `1942411`)
 
 - The attack replay on the AWS CloudTrail page starts by itself when it comes into view. It plays once and ends on the full path. It can be paused at any time, and it waits for the visitor with reduced motion.
 
