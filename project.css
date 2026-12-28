@@ -94,9 +94,22 @@ a.back:hover .i{translate:-4px 0}
 .long .title{position:relative;z-index:1}
 /* CloudTrail: the events run to the edges of the window */
 .cloud .evidence{position:relative;margin-top:-1vw}
-#events{width:calc(100% + 2*var(--gutter));margin:0 calc(0px - var(--gutter)) -20px;height:clamp(340px,min(41vw,50svh),620px);-webkit-mask:linear-gradient(#0000,#000 18%,#000 84%,#0000);mask:linear-gradient(#0000,#000 18%,#000 84%,#0000)}
+.film{position:relative}
+#events{width:calc(100% + 2*var(--gutter));margin:0 calc(0px - var(--gutter)) -20px;height:clamp(360px,min(41vw,56svh),680px);cursor:pointer;-webkit-mask:linear-gradient(#0000,#000 9%,#000 84%,#0000);mask:linear-gradient(#0000,#000 9%,#000 84%,#0000)}
+/* The button starts in the middle of the picture, and waits in the corner once the replay has begun */
+#play{position:absolute;left:50%;top:58%;translate:-50% -50%;white-space:nowrap}
+.run #play{left:0;top:auto;bottom:26px;translate:0;min-height:44px;padding:0 16px;font-size:15.500px;border-color:var(--rule);background:var(--raised);color:var(--ink)}
+.run #play:hover{border-color:var(--blue);background:#12203a}
+/* The line under the stages fills up while the replay runs */
+#replay .steps{gap:0 14px;border-bottom:0}
+#replay .steps button{position:relative;flex:1 1 0;min-width:max-content;margin:0;padding:0;border-bottom:3px solid var(--rule);text-align:left}
+#replay .steps button::after{content:"";position:absolute;inset:auto 0 -3px;height:3px;background:var(--blue);transform:scaleX(var(--done,0));transform-origin:0 0}
+.read{display:grid;align-content:start;grid-template-columns:1.300fr 1fr 1fr;gap:8px 40px;min-height:78px;margin-top:18px}
+.read p{font-size:17px;line-height:1.5}
+.read b{display:block;font-size:15px;font-weight:400;color:var(--muted)}
+.read p:only-child{grid-column:1/-1}
 .cloud figcaption{position:relative}
-.cloud .answer{margin-top:18px;max-width:none}
+.cloud .answer{max-width:none}
 .answer{font-size:17px;line-height:1.5;color:var(--muted)}
 
 /* ============ The end of a page: related projects, the next one and the contact section ============ */
@@ -728,7 +741,9 @@ html:has(.net-full[open]){overflow:hidden}
   .tour .stage{overflow:clip}
   .tour .shot{width:118%;max-width:none;margin-left:-9%}
   .at-devices{left:26%}.at-net{left:74%}.at-a{left:19%}.at-r{left:80%}
-  #events{height:340px}
+  #events{height:360px}
+  #replay .steps button{flex:none}
+  .read{grid-template-columns:1fr;gap:12px;min-height:236px}
   .cloud figcaption{display:block}
   .answer{min-height:2.900em}
   .study>.last{padding-block:64px 72px}
@@ -758,4 +773,4 @@ html:has(.net-full[open]){overflow:hidden}
   .study .over h1{font-size:29px}
   .over .btn{min-height:46px;padding:0 16px;font-size:16px}
 }
-@media print{.over .btn,.study>.last{display:none}.box{padding:0;border:0;gap:0}}
+@media print{.over .btn,.study>.last,#replay{display:none}.box{padding:0;border:0;gap:0}}

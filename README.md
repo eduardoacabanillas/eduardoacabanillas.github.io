@@ -16,7 +16,7 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `js/globe.js`: the sunrise over Earth in Contact, also WebGL with no libraries
 - `js/terminal.js`: the terminal and its list of commands. It never runs code. On a project page it reads the homepage first, so the answers are the same everywhere.
 - `js/topology.js`: the skills map. `js/icons.js` holds its icons.
-- `js/field.js`: the 4,032 CloudTrail dots
+- `js/field.js`: the 4,032 CloudTrail dots and the attack replay. It is drawn from the time of the replay, so it can stop at any moment and jump to a stage. `js/project.js` runs the buttons, and takes the names, findings and mitigations from the text of the page.
 - `js/reticle.js`: the corner marks around the button under the pointer
 - `earth.webp` and `earth-small.webp` (phones): the maps for the globe in one picture: relief, city lights, coastlines and the tone of the land. Made from NASA images (public domain).
 - `room.webp` and `room-small.webp` (phones): the operations center. `room-depth.webp` holds two gray pictures: how near everything is, and the lights on the racks. `room-mask.webp` marks the screens (red), the floor (green) and the desks (blue). All of them come from the same 3D model as the numbers at the top of `js/opscenter.js`, so replace them together.
@@ -172,7 +172,7 @@ These notes stay here. Each project page says under Type what kind of project it
 - The pictures of the investigations are 3D illustrations, not photos or evidence. The ten marks on the hard drive stand for the ten pieces of potential evidence. Their positions are illustrative.
 - The event in the SHA-256 demo is a sample. The fingerprint is real and is worked out in the browser.
 - The Command Center screenshots use synthetic data.
-- The CloudTrail dots: there is one for each of the 4,032 events, but the positions that light up are illustrative.
+- The CloudTrail dots: there is one for each of the 4,032 events, but the positions that light up, and how many, are illustrative. The replay shows the order of the four stages, not clock times.
 - The LLMNR picture shows the usual steps of the attack, not the capture from the lab.
 - The MITRE ATT&CK techniques, "Recommended Mitigations" and the list of protocols with their ports are general knowledge about these attacks, not findings from the labs.
 

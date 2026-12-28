@@ -98,28 +98,74 @@ function tests() {
 }
 if ($("cells")) tests();
 
-/* ---------- CloudTrail events ---------- */
-function events() {
-  const asks = [
-    "Full dataset queried in Splunk Enterprise with SPL.",
-    "Attacker activity traced to a compromised IAM account.",
-    "Unauthorized access to S3 objects.",
-    "Persistence through a new IAM account and group membership changes."
-  ];
-  const canvas = $("events"), steps = [...$("steps").children];
-  let field = null, step = 0, redraw = () => {};
-  function ask(i) {
-    step = i;
-    steps.forEach((t, n) => t.setAttribute("aria-pressed", n === i));
-    $("answer").textContent = asks[i];
-    field?.pick(i); redraw();
+/* ---------- The attack replay over the CloudTrail events ----------
+   The names, findings, techniques and mitigations come from the text further down the page. */
+function replay() {
+  const canvas = $("events"), figure = $("replay"), play = $("play"), row = $("steps"), steps = [...row.children], read = $("read"), first = [...read.children];
+  const rows = $$("#findings tbody tr").map(tr => [...tr.cells].map(c => c.textContent.trim())), fixes = $$("#prevention dt").map(e => e.textContent);
+  const answers = rows.map(([, finding, technique], i) => [["Finding", finding], ["MITRE ATT&CK", technique], ["Mitigation", [[0], [1, 3], [2], [2]][i].map(n => fixes[n]).join(", ")]]);
+  answers.push([["Result", "Attack sequence reconstructed from account compromise to persistent access."]]);
+  let field = null, ease = null, redraw = () => {}, t = 0, playing = false, now = -1, words = "", old = null, last = null, turn = 1, timer = 0, early = -1;
+
+  /* The stage, its text and the button follow the time of the film */
+  function show() {
+    const chapters = field?.chapters, k = !t || !chapters ? -1 : Math.min(4, chapters.findIndex((c, i) => t < chapters[i + 1] || i === 4));
+    if (chapters) steps.forEach((b, i) => b.style.setProperty("--done", t ? Math.max(0, Math.min(1, (t - chapters[i]) / (chapters[i + 1] - chapters[i]))) : 0));
+    if (k !== now) {
+      now = k;
+      steps.forEach((b, i) => b.setAttribute("aria-pressed", i === k));
+      read.replaceChildren(...k < 0 ? first : answers[k].map(([name, text]) => { const p = document.createElement("p"), b = document.createElement("b"); b.textContent = name; p.append(b, " ", text); return p; }));
+      const b = steps[Math.max(0, k)]; row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: still() ? "instant" : "smooth" });
+    }
+    const say = playing ? "Pause" : !t ? "Play Attack Replay" : field && t >= field.length ? "Play Again" : "Play";
+    if (say === words) return;
+    words = say; play.lastElementChild.textContent = say;
+    play.querySelector("use").setAttribute("href", playing ? "#i-pause" : "#i-play");
+    figure.classList.toggle("run", !!t || playing);
   }
-  steps.forEach((t, i) => t.onclick = () => ask(i));
+  const stop = () => { playing = false; clearTimeout(timer); show(); };
+  /* From where the camera is now to another time, without racing through what is between */
+  const jump = to => { old = last; turn = old && !still() ? 0 : 1; t = to; };
+  /* With reduced motion, or while motion is paused, the replay is a row of still pictures */
+  function next() {
+    clearTimeout(timer);
+    if (!playing || !field) return;
+    if (still()) { t = field.stops.find(s => s > t + .01) ?? field.length; if (t >= field.length) playing = false; else timer = setTimeout(next, 3200); }
+    redraw(); show();
+  }
+  function toggle() {
+    if (playing) return stop();
+    if (field && t >= field.length) jump(0);
+    playing = true;
+    const r = figure.getBoundingClientRect(), bar = 64;
+    if (r.top < bar || r.bottom > innerHeight) scrollBy({ top: Math.min(r.top - bar, r.top + r.height / 2 - (innerHeight + bar) / 2), behavior: still() ? "instant" : "smooth" });
+    next(); show();
+  }
+  play.onclick = canvas.onclick = toggle;
+  /* While it plays, a stage goes on from its start. Otherwise it shows the picture of that stage. */
+  const pick = i => {
+    if (!field) { early = i; return; }
+    clearTimeout(timer); jump(playing && !still() && i < 4 ? field.chapters[i] + .01 : field.stops[i]);
+    if (i === 4 || still()) playing = false;
+    redraw(); show();
+  };
+  steps.forEach((b, i) => b.onclick = () => pick(i));
+  $("hold").addEventListener("click", () => { if (still() && playing) stop(); });
+
   near(canvas, async () => {
-    field = (await load("field")).createField(canvas);
-    field.pick(step);
-    redraw = animate(canvas, time => field.draw(time, still() ? 1 : .07));
+    const m = await load("field"); ease = m.ease;
+    field = m.createField(canvas, rows.map(([name, , technique]) => [name, technique.split(" ")[0]]));
+    redraw = animate(canvas, (time, gap) => {
+      if (still()) turn = 1;
+      if (turn < 1) turn = Math.min(1, turn + gap / 1200);
+      else if (playing && !still()) { t = Math.min(field.length, t + gap / 1000); if (t >= field.length) playing = false; }
+      const s = field.state(t);
+      if (turn < 1) { const q = ease(turn); s.forEach((v, i) => s[i] = old[i] + (v - old[i]) * q); }
+      last = s; field.draw(time, s); show();
+    });
     new ResizeObserver(redraw).observe(canvas);
+    if (early >= 0) pick(early);
+    if (playing) next();
   });
 }
-if ($("events")) events();
+if ($("events")) replay();

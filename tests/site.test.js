@@ -192,11 +192,38 @@ function check(name, ok, info = "") {
       check(`screenshot view ${i + 1} fills its frame`, v.full && v.loaded && v.link && v.on === 1, JSON.stringify(v));
     }
     const trail = await open({ to: at("cloudtrail") });
-    for (const [i, text] of [[1, "compromised IAM account"], [2, "S3 objects"], [3, "new IAM account"], [0, "Full dataset"]]) {
-      await trail.click(`#steps button:nth-child(${i + 1})`);
-      check(`CloudTrail step ${i + 1}`, (await trail.textContent("#answer")).includes(text) && await trail.getAttribute(`#steps button:nth-child(${i + 1})`, "aria-pressed") === "true");
+    /* The replay names only what the page itself says: each stage has its finding, its technique and its mitigation */
+    const told = () => trail.$$eval("#read p", all => all.map(p => p.textContent)), facts = await trail.evaluate(() => [[...document.querySelectorAll("#findings tbody tr")].map(r => [...r.cells].map(c => c.textContent.trim())), [...document.querySelectorAll("#prevention dt")].map(d => d.textContent)]);
+    check("the replay waits for the visitor", (await told()).join() === "Illustrated attack sequence across the full dataset, queried in Splunk Enterprise with SPL." && (await trail.textContent("#play")).trim() === "Play Attack Replay" && !await trail.$("#steps [aria-pressed=true]"));
+    for (let i = 0; i < 5; i++) {
+      await trail.click(`#steps button:nth-child(${i + 1})`); await trail.waitForFunction(i => document.querySelector(`#steps button:nth-child(${i + 1})`).getAttribute("aria-pressed") === "true", i, { timeout: 5000 }).catch(() => {});
+      const say = await told(), [name, finding, technique] = facts[0][i] ?? [], good = i === 4 ? say.join() === "Result Attack sequence reconstructed from account compromise to persistent access." : await trail.textContent(`#steps button:nth-child(${i + 1})`) === name && say[0] === "Finding " + finding && say[1] === "MITRE ATT&CK " + technique && say[2].startsWith("Mitigation ") && say[2].slice(11).split(", ").every(m => facts[1].includes(m));
+      check(`replay stage ${i + 1}`, good && await trail.locator("#steps [aria-pressed=true]").count() === 1, say.join(" / "));
     }
+    check("the last stage ends the replay", (await trail.textContent("#play")).trim() === "Play Again");
+    /* Play runs through the stages by itself, Pause stops it, and Play goes on from there */
+    const at2 = () => trail.$$eval("#steps button", all => all.reduce((s, b) => s + (+b.style.getPropertyValue("--done") || 0), 0)), word = async () => (await trail.textContent("#play")).trim();
+    await trail.focus("#play"); await trail.keyboard.press("Enter"); await trail.waitForFunction(() => document.querySelector("#steps button:nth-child(2)").getAttribute("aria-pressed") === "true", null, { timeout: 25000 }).catch(() => {});
+    const ran = await at2(), named = await word(); await trail.keyboard.press("Enter"); await trail.waitForTimeout(100); const held = await at2(); await trail.waitForTimeout(500); const kept = await at2();
+    check("Play runs from stage to stage, and Pause holds it", ran > .9 && ran < 2 && named === "Pause" && held === kept && await word() === "Play", [ran, named, held, kept, await word()].join());
+    await trail.keyboard.press("Enter"); await trail.waitForTimeout(700); check("and Play goes on from the same place", await at2() > kept && await word() === "Pause");
     await trail.context().close();
+    const calm = await open({ to: at("cloudtrail"), reducedMotion: "reduce" }), shot = () => calm.$eval("#events", c => c.toDataURL()); await calm.waitForTimeout(900);
+    const flat = await shot(); await calm.click("#play"); await calm.waitForTimeout(400); const one = await shot(); await calm.waitForTimeout(500);
+    check("with reduced motion the replay is a row of still pictures", flat !== one && one === await shot() && await calm.getAttribute("#steps button:nth-child(1)", "aria-pressed") === "true");
+    await calm.waitForTimeout(2900); check("and goes on to the next one by itself", one !== await shot() && await calm.getAttribute("#steps button:nth-child(2)", "aria-pressed") === "true");
+    /* In the last picture no name covers another, and none leaves the picture */
+    const names = await calm.evaluate(async () => {
+      await document.fonts.ready; const { createField } = await import("/js/field.js"), bad = [];
+      for (const wide of [320, 360, 390, 480, 600, 699, 700, 760, 820, 1024, 1240, 1440, 1920, 2560]) {
+        const c = document.createElement("canvas"); c.style.cssText = `position:absolute;left:0;top:0;width:${wide}px;height:${Math.max(360, Math.min(680, wide * .41, 560))}px`; document.body.append(c);
+        const all = createField(c, [...document.querySelectorAll("#findings tbody tr")].map(r => [r.cells[0].textContent.trim(), r.cells[2].textContent.trim().split(" ")[0]])).labels(); c.remove();
+        if (all.length !== 4 || all.some((a, i) => a.left < 0 || a.left + a.wide > wide || a.top < 0 || all.slice(i + 1).some(b => a.left < b.left + b.wide && b.left < a.left + a.wide && a.top < b.top + b.tall && b.top < a.top + a.tall))) bad.push(wide);
+      }
+      return bad.join();
+    });
+    check("the names of the four stages never cover each other", names === "", names);
+    await calm.context().close();
     /* The steps of a case: a click on a heading changes the picture, and so does scrolling */
     for (const id of ["defender", "llmnr", "forensics", "phishing"]) {
       const tour = await open({ to: at(id) }), steps = tour.locator("#steps .beats button"), bad = [];
@@ -584,7 +611,7 @@ function check(name, ok, info = "") {
     await trail.evaluate(() => document.getElementById("hold").click()); await trail.waitForTimeout(200);
     const a = await picture(); await trail.waitForTimeout(300); check("and the CloudTrail events", alive && a === await picture());
     await trail.click("#steps button:nth-child(4)"); await trail.waitForTimeout(200);
-    check("the log steps still work while paused", a !== await picture());
+    check("the stages of the replay still work while paused", a !== await picture());
     await trail.context().close();
     const page = await open(); await page.waitForSelector("#hold:not([hidden])"); await page.evaluate(() => document.getElementById("hold").click()); await page.waitForTimeout(200);
     check("nothing on the homepage moves while paused", await running(page) === 0);

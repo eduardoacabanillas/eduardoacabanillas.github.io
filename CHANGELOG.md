@@ -6,7 +6,12 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 10.1 (December 28, 2026)
+## 10.2 (December 28, 2026)
+
+- The AWS CloudTrail page has an attack replay. Play sends a search across the 4,032 events, and the camera follows the attacker through the four stages: account compromise, data access, persistence, and account manipulation. Each stage shows its finding, MITRE ATT&CK technique and mitigation, and the last view shows the full path.
+- The replay starts only when a visitor presses Play. It can be paused, and every stage can be opened by itself. With reduced motion it is a row of still pictures.
+
+## 10.1 (December 28, 2026, `e571cb2`)
 
 - The cards of the network and governance projects start with "Designed", because "Design project" sounded odd.
 
