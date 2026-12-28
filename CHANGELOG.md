@@ -6,7 +6,11 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 10.0 (December 28, 2026)
+## 10.1 (December 28, 2026)
+
+- The cards of the network and governance projects start with "Designed", because "Design project" sounded odd.
+
+## 10.0 (December 28, 2026, `b8e21d0`)
 
 - The video wall on the first screen shows my eight projects in place of a world map, one on each screen: the Command Center, eleven VLANs, eight rated risks, 4,032 events and so on. The room was rendered again with their light.
 - Every screen is a link. It lights up under the pointer, and the camera flies into it on the way to the project.
