@@ -14,9 +14,10 @@ const find = (text, pattern, what) => { const m = text.match(pattern); if (!m) t
 const version = find(home, /<meta name="version" content="([^"]+)">/, "version");
 const icons = new Map([...home.matchAll(/<symbol id="([^"]+)".*?<\/symbol>/g)].map(m => [m[1], m[0]]));
 
-/* The cards are the list of projects: their order, address, title and picture */
-const projects = [...home.matchAll(/<li class="card" id="([^"]+)"[\s\S]*?<\/a>\n\s+<\/div>\n\s+<\/li>/g)].map(m => ({
-  id: m[1], card: m[0], url: find(m[0], /href="(projects\/[^"]+\/)"/, "address of " + m[1]), title: find(m[0], /<h3>(.*?)<\/h3>/, "title of " + m[1])
+/* The projects on the homepage are the list: their order, address, title and words. The small pictures are in tools/pictures.html. */
+const pictures = new Map([...read("tools/pictures.html").matchAll(/<!-- (\S+) -->\n(<div[^\n]+)/g)].map(m => [m[1], m[2]]));
+const projects = [...home.matchAll(/<li class="project" id="([^"]+)"[\s\S]*?(<div class="about">[\s\S]*?\n\s+<\/div>)\n\s+<\/li>/g)].map(m => ({
+  id: m[1], words: m[2], picture: find(pictures.get(m[1]) ?? "", /.+/, "picture of " + m[1]), url: find(m[0], /href="(projects\/[^"]+\/)"/, "address of " + m[1]), title: find(m[0], /<h3>(.*?)<\/h3>/, "title of " + m[1])
 }));
 
 /* Links from a page two folders down. A link inside the page itself stays as it is. */
@@ -36,8 +37,11 @@ const marked = (html, name, text) => {
   if (!pattern.test(html)) throw new Error(`No shared:${name} mark`);
   return html.replace(pattern, (_, a, b) => `${a}\n${text}\n${b}`);
 };
-/* A card on another page: no id, because the project itself is not on that page */
-const card = p => deeper(p.card).replace(/ id="[^"]+"/, "").replace(/ data-kind="[^"]+"/, "").split("\n").map((l, i) => i ? l : l.trimStart()).join("\n");
+/* A small card for the end of the other pages. data-id says which scene plays on it (js/scenes.js). */
+const card = p => `<li class="card" data-id="${p.id}">
+      ${deeper(p.picture)}
+      ${deeper(p.words).replace('class="btn main"', 'class="btn slim"').replace(/\n {4}/g, "\n  ")}
+    </li>`;
 
 function head(p, title, about) {
   const url = site + p.url, data = {

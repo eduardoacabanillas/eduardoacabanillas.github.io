@@ -27,7 +27,7 @@ const head = t => make("p", "strong", t);
 
 const jobs = () => $$(".log > li").map(li => ({ when: say($(".when b", li)), role: say($("h3", li)), did: $$(".score li, .did li", li).map(say) }));
 const areas = () => $$("#skill-list > li").map(li => ({ name: say($("h3", li)), list: $$("ul li", li).map(say) }));
-const files = () => $$("#gallery .card").map(c => ({ id: c.id, name: say($("h3", c)), kind: say($(".tag b", c)), tag: say($(".tag", c)), about: say($(".blurb", c)), tech: say($(".tech", c)).replace(/^Technologies: /, ""), url: whole($("a", c)) }));
+const files = () => $$("#gallery > li").map(c => ({ id: c.id, name: say($("h3", c)), kind: say($(".tag b", c)), tag: say($(".tag", c)), about: say($(".blurb", c)), tech: say($(".tech", c)).replace(/^Technologies: /, ""), url: whole($("a", c)) }));
 const slug = f => f.url.split("/").at(-2);
 const same = (a, b) => a.toLowerCase().replace(/[^a-z0-9+]/g, "").includes(b.toLowerCase().replace(/[^a-z0-9+]/g, ""));
 

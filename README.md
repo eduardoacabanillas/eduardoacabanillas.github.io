@@ -2,15 +2,16 @@
 
 My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 
-- `index.html`: the homepage, with the project cards. The terminal and the skills map read their facts from this page.
+- `index.html`: the homepage, with the projects. The terminal and the skills map read their facts from this page.
 - `projects/`: one folder for each project, with its page, its pictures and `share.jpg`, the preview for shared links. See "Project pages" below.
 - `style.css`: colors, the homepage, and everything the project pages share with it. The colors are at the top of the file.
 - `project.css`: the layout of the project pages
 - `js/app.js`: what every page has: the menu, the pop-up terminal and the pause button. `js/home.js` starts the homepage and `js/project.js` starts a project page. They load the files below when they are needed.
-- `js/gallery.js`: the project filter, and the picture that moves from a card to its page
-- `tools/pages.js`: copies the header, the footer, the contact section, the related cards and the version from `index.html` into every project page and the resume. It also writes `404.html` and `sitemap.xml`.
+- `js/gallery.js`: the projects on the homepage, one in the window at a time. See "The projects on the homepage" below.
+- `js/hall.js`: the hall of servers behind the middle of the homepage, also WebGL with no libraries. See "The camera on the homepage" below.
+- `tools/pages.js`: copies the header, the footer, the contact section, the related projects and the version from `index.html` into every project page and the resume. It also writes `404.html` and `sitemap.xml`. The small pictures of the related projects are in `tools/pictures.html`.
 - `js/opscenter.js`: the operations center at the top of the page. The room is a picture. On top of it, this file draws what moves, with WebGL and no libraries: traffic on the eight project screens, the charts, monitors that change in brightness, their reflections in the desks and the floor, and the lights on the racks. It also lights up the screen under the pointer and flies the camera into it. It pauses when it is off the screen, draws less on slow devices, and leaves the still picture in place where it can't run.
-- `js/poster.js`: the picture on the first screen of a project page. It moves the camera into the picture as the page scrolls, and sends light along the cables. `js/paths.js` holds the places of the cables. See "The first screen of a project page" below.
+- `js/poster.js`: the large project pictures, on the homepage and on the first screen of a project page. It moves the camera into the picture as the page scrolls, flies from one picture into the next, and sends light along the cables. `js/paths.js` holds the places of the cables. See "The first screen of a project page" below.
 - `js/cases.js`: the steps that change the case pictures, and the event with a SHA-256 fingerprint
 - `js/governance.js` and `js/network.js`: the interactive parts of the two case studies
 - `js/airfield.js`: the cargo airfield at night behind Experience, also WebGL with no libraries. The runway, buildings, planes and lights are built from simple shapes in this file.
@@ -18,17 +19,18 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `js/terminal.js`: the terminal and its list of commands. It never runs code. On a project page it reads the homepage first, so the answers are the same everywhere.
 - `js/topology.js`: the skills map. `js/icons.js` holds its icons.
 - `js/field.js`, `js/wire.js` and `js/mail.js`: the replays of the CloudTrail, Wireshark and phishing projects. Each one is drawn from its time, so it can stop at any moment and jump to a stage. `js/film.js` holds what they share: the camera, light, lines and the names in the picture. `js/project.js` runs the buttons, and takes the names of the stages from the text of the page.
-- `js/scenes.js`: the short scenes on the project cards. Five are drawn over the picture of the card. The other three are the replays above. One card plays at a time: the one under the pointer, or else the cards in view take turns.
+- `js/scenes.js`: the short scenes on the related projects at the end of a project page. Five are drawn over the picture of the card. The other three are the replays above. One card plays at a time: the one under the pointer, or else the cards in view take turns.
 - `js/reticle.js`: the corner marks around the button under the pointer
 - `earth.webp` and `earth-small.webp` (phones): the maps for the globe in one picture: relief, city lights, coastlines and the tone of the land. Made from NASA images (public domain).
 - `room.webp` and `room-small.webp` (phones): the operations center. `room-depth.webp` holds two gray pictures: how near everything is, and the lights on the racks. `room-mask.webp` marks the screens (red), the floor (green) and the desks (blue). All of them come from the same 3D model as the numbers at the top of `js/opscenter.js`, so replace them together.
+- `hall.webp` and `hall-small.webp` (phones): eight server racks side by side, from a 3D model. `js/hall.js` puts them on both walls again and again. `hall-lamps.webp` marks their small lights, so they can blink. `hall-still.webp` and `hall-still-small.webp` are still pictures of the hall.
 - `room-light.webp`: how much of the light in the room comes from each lamp, for the opening. Ten small pictures: the eight screens, the monitors and the ceiling. It belongs to the same 3D model and only loads when the opening plays.
-- `wall.webp` and `wall-small.webp` (phones): the eight project screens of the video wall from close by, two rows of four in the order of the cards. `room.webp` already shows them. These keep them sharp when the camera flies in. The links over the screens are in `index.html`, and their places are in `style.css` under `.wall`. A new project order or name means new pictures of the wall and the room.
+- `wall.webp` and `wall-small.webp` (phones): the eight project screens of the video wall from close by, two rows of four in the order of the projects. `room.webp` already shows them. These keep them sharp when the camera flies in. The links over the screens are in `index.html`, and their places are in `style.css` under `.wall`. A new project order or name means new pictures of the wall and the room.
 - `brand/` and `icon.svg`: the symbol for the browser tab, phones and the skills map. See "Name and symbol" below.
-- `case-*.webp`: the pictures for the investigations. `case-wire.webp` and `case-mail.webp` are stills from the replays, for browsers that don't play them. The lines, rings and labels on them are SVG in the page of the project and in its card, in the same coordinates as the pictures.
+- `case-*.webp`: the pictures for the investigations. `case-wire.webp` and `case-mail.webp` are stills from the replays, for browsers that don't play them. The lines, rings and labels on them are SVG in the page of the project and in `tools/pictures.html`, in the same coordinates as the pictures.
 - `airfield.webp` and `dawn.webp`, with smaller copies: still pictures of the airfield and the sunrise. They show first, and stay if the live version can't run.
 - `resume/`: the page that shows the resume. `Eduardo-Cabanillas-Resume.pdf` is the file behind the download buttons. See "Resume" below.
-- `command-center.webp` and `shift-report.webp`: Command Center screenshots. If you replace one, check the zoom positions in the `views` list and the `pieces` list in `js/project.js`, and make a new `card.webp` and `report.webp` for the card.
+- `command-center.webp` and `shift-report.webp`: Command Center screenshots. If you replace one, check the zoom positions in the `views` list and the `pieces` list in `js/project.js`, and make a new `card.webp` and `report.webp` for the small card.
 - `badges/`: the official certification badges and the WGU logo. See "Badges and logos" below.
 - `eduardo.webp`: the photo in About Me
 - `og.jpg`: the preview image for links to the homepage
@@ -65,16 +67,14 @@ Without that, returning visitors can get old styles or scripts with the new page
 
 To add a skill, add it to the list in `index.html` (`data-about` is the line under its name and can be left out, `data-in` is where it links). The map picks it up by itself. For an icon, add the name to `skills` in `js/icons.js`. Without one it gets a check mark.
 
-### Overview cards
+### Overview numbers
 
-The four cards are in the `feats` list in `index.html`. Each one is a number, what it counts, where it comes from, and a link. If a number changes, change it on its project page too. The tests check that they match.
+The four numbers are in the `feats` list in `index.html`. Each one is a number, what it counts, where it comes from, and a link. If a number changes, change it on its project page too. The tests check that they match.
 
 - 183 tests: also on the Command Center page
 - 9 certifications: the badges in Certifications
 - 4,032 events: also on the CloudTrail page
 - 100+ departures: also in Experience
-
-The icons are from Lucide. The one for CloudTrail puts a magnifying glass in the Lucide cloud.
 
 ### Resume
 
@@ -92,17 +92,25 @@ Each project has its own address, such as `/projects/aws-cloudtrail/`. It is a r
 
 - Edit the text of a project in its own page.
 - Don't edit anything between `<!-- shared:... -->` marks. `tools/pages.js` writes those parts.
-- Edit the header, the footer, the contact section and the cards in `index.html`, then run `node tools/pages.js`.
+- Edit the header, the footer, the contact section and the words about each project in `index.html`, then run `node tools/pages.js`.
 - Old links from before version 8.0, such as `/#cloudtrail`, lead to the new page.
 
 To add a project:
 
-1. Copy one of the `card` blocks in `index.html`. `data-kind` decides which filter shows it: `software`, `design`, `operations` or `forensics`. The line under the title names the technical field. Whether a project is a lab, a school project or a simulated case study belongs under Type on its own page. The order of the cards is also the order of Previous and Next.
-2. Copy a folder in `projects/`, rename it, and change its text, title and description. `data-project` is the `id` of its card, and `data-related` names two related projects.
-3. The heading on the page and the title on the card have to be the same.
-4. Replace the pictures. `share.jpg` is 1200 by 630 pixels. For `poster.webp` and the pictures that go with it, see "The first screen of a project page".
+1. Copy one of the `project` blocks in `index.html`, and a button in the `strip` list below them. Both lists have the same order, which is also the order of Previous and Next. The line under the title names the technical field. Whether a project is a lab, a school project or a simulated case study belongs under Type on its own page.
+2. Copy a folder in `projects/`, rename it, and change its text, title and description. `data-project` is the `id` of its block, and `data-related` names two related projects.
+3. The heading on the page and the title on the homepage have to be the same.
+4. Replace the pictures. `share.jpg` is 1200 by 630 pixels, and `thumb.webp`, the small picture in the row, is 336 by 189. Add a picture for the related projects to `tools/pictures.html`, with the `id` above it. For `poster.webp` and the pictures that go with it, see "The first screen of a project page".
 5. Run `node tools/pages.js`.
 6. Add the project to the `pages` list at the top of `tests/site.test.js` and run the tests.
+
+### The projects on the homepage
+
+- On a computer the section is several windows long, and what is in it stays in place. `js/gallery.js` works out from the scroll position which project shows. The buttons below and the Tab key move the page to the right position.
+- On phones, and in windows less than 600 pixels high, it is a row to swipe through. The buttons become dots.
+- The pictures are the ones from the first screen of each project page. CloudTrail, Wireshark and phishing have `show.webp` and `show-tall.webp` instead, the best moment of their replay. The replay starts over the picture after a moment and stops at the same view.
+- Only the picture that shows and the ones on both sides are fetched right away.
+- Without scripts the projects stand below each other.
 
 ### The first screen of a project page
 
@@ -119,7 +127,9 @@ On a first visit the room starts in the dark. The eight screens come on from lef
 
 ### The camera on the homepage
 
-Scrolling moves the camera of the three live scenes. `js/home.js` works out how far the page has moved and hands it to each scene: `rise` for the operations center, `land` and `rise` for the airfield, and `near` for the Earth. The room also moves a little by itself (`--go` in `style.css`), and the links over its screens move with it. With reduced motion, the still pictures stay.
+Scrolling moves the camera of the four live scenes. `js/home.js` works out how far the page has moved and hands it to each scene: `rise` for the operations center, `walk` for the hall, `land` and `rise` for the airfield, and `near` for the Earth. The room also moves a little by itself (`--go` in `style.css`), and the links over its screens move with it. With reduced motion, the still pictures stay.
+
+The hall is 62 meters long, and its open end leads to the airfield. The way from About Me to the projects starts at the operations center, and the way through Skills is counted back from the open end, so the camera always comes out just before Experience. `dim` makes the hall darker the more of the window is covered by text. While a project fills the window, nothing is drawn.
 
 ### Smooth movement
 
@@ -162,7 +172,7 @@ The tests check that every path uses existing links, that each risk stands in th
 | Use | Color |
 | --- | --- |
 | Page background | `#070B14` |
-| Panels and the certifications and education band | `#0D1626` |
+| Panels | `#0D1626` |
 | Borders and lines | `#1A2B42` |
 | Active things: main buttons, the current tab, dots and lines | `#3B82F6` |
 | Links and highlights | `#7DD3FC` |
@@ -184,7 +194,7 @@ Colors: `#E2E8F0` on the page, white on `#3B82F6` for the icons.
 
 ## Badges and logos
 
-The files in `badges/` are the issuers' own artwork. They were only scaled down and centered, so all nine look the same size.
+The files in `badges/` are the issuers' own artwork. They were only scaled down and centered, so all nine look the same size. On the page they get a little smaller toward both ends. The reflection is the same file upside down (`class="twin"`), and `--feet` in `style.css` says how far the floor is from the lower edge.
 
 - CompTIA A+, Network+, Security+, CySA+, PenTest+, Data+ and Project+: the "ce" badges from CompTIA's page on Credly. The "ce" versions match my records on CompTIA CertMetrics.
 - Linux Essentials: the Linux Professional Institute page on Credly
@@ -200,6 +210,7 @@ Linux Essentials and ITIL 4 Foundation have no Verify link because I haven't add
 These notes stay here. Each project page says under Type what kind of project it is, and the Command Center lists its demo data as synthetic.
 
 - The operations center at the top is a 3D scene, not a real workplace. Its video wall shows the eight projects, with the facts from their pages. The monitors on the desks show the Command Center screenshots, a network diagram and charts. The charts and the traffic are made up by a formula. They show no live or measured data.
+- The hall of servers behind the middle of the page is a 3D scene, not a real data center.
 - The airfield behind Experience. It is not a real airport or an Amazon building, and the planes and network connections are made up.
 - The pictures of the investigations are 3D illustrations, not photos or evidence. The ten marks on the hard drive stand for the ten pieces of potential evidence. Their positions are illustrative.
 - The event in the SHA-256 demo is a sample. The fingerprint is real and is worked out in the browser.
@@ -210,4 +221,4 @@ These notes stay here. Each project page says under Type what kind of project it
 
 ## Privacy and security
 
-The content security policy only allows files from this site. No inline scripts, no third-party requests, no cookies. `connect-src` is there for the terminal, which reads the homepage when it runs on a project page. The site saves nothing on the visitor's device.
+The content security policy only allows files from this site. No inline scripts, no third-party requests, no cookies. `connect-src` is there for the terminal, which reads the homepage when it runs on a project page. The pages tell each other which one the visitor comes from, for the way back to a project. Other websites are not told. The site saves nothing on the visitor's device.

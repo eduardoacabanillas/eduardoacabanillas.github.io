@@ -9,7 +9,7 @@ if ($("poster")) {
   onScroll(() => { gone = part(scrollY / box.offsetHeight); if (!still() && gone < 1) box.style.setProperty("--go", gone.toFixed(4)); });
   if (!calm.matches && !navigator.connection?.saveData) soon(async () => {
     const [{ createPoster }, { paths }] = await Promise.all([load("poster"), load("paths")]);
-    stage("poster", canvas => createPoster(canvas, picture, paths[page.dataset.project]), gap => ({ go: at = gone === 1 || Math.abs(gone - at) < 5e-4 ? gone : toward(at, gone, .16, gap) }), .30);
+    stage("poster", canvas => createPoster(canvas, () => ({ image: picture, paths: paths[page.dataset.project] })), gap => ({ go: at = gone === 1 || Math.abs(gone - at) < 5e-4 ? gone : toward(at, gone, .16, gap) }), .30);
   });
 }
 
@@ -33,6 +33,10 @@ const folds = $$(".more");
 let shut = [];
 addEventListener("beforeprint", () => { shut = folds.filter(d => !d.open); for (const d of shut) d.open = true; });
 addEventListener("afterprint", () => { for (const d of shut) d.open = false; });
+
+/* ---------- The related projects at the end play their scenes ---------- */
+const related = $$(".related .card").map(card => ({ card, id: card.dataset.id }));
+if (related.length && !calm.matches && !navigator.connection?.saveData) near(related[0].card, async () => (await load("scenes")).createScenes(related, { animate, still, near }), "900px");
 
 /* ---------- The steps of a case and the picture next to them ---------- */
 load("cases").then(m => {

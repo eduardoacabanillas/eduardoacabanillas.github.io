@@ -6,7 +6,15 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 12.2 (December 29, 2026)
+## 13.0 (December 29, 2026)
+
+- Every project has the whole window. On a computer the section stays in place while the page scrolls, the camera flies from one project into the next, and a row of eight small pictures jumps to any of them. CloudTrail, Wireshark and phishing play their replay over the picture. On phones the projects stand in a row to swipe through, about one screen instead of six. The row of pictures replaces the filter.
+- The certifications stand on a dark, polished floor with their reflections, Security+ in the middle. On phones there are three rows: support, security, and data and projects. The badges and the Verify links are the same.
+- The overview has no boxes. Four large numbers stand beside the terminal, which is now the main part.
+- A hall of servers lies behind the middle of the page. The camera leaves the operations center, walks along the hall while the page scrolls, and comes out at the airfield. It is dark behind text and rests while a project covers it. Without a graphics card, without scripts and with less motion there is a still picture.
+- "Back to Projects" and the back button return to the project the visitor comes from. For that, the pages of this site tell each other the address before. Other websites still get nothing.
+
+## 12.2 (December 29, 2026, `166ef06`)
 
 - The live scenes draw every picture on phones too. Before, they drew every second one to save battery.
 - When a device can't keep up, the scenes get fewer pixels before the movement stutters. A phone that saves power shows only 30 pictures a second whatever the scenes do, so there they stay sharp.

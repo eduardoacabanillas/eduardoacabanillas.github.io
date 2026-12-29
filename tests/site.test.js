@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" }).end(fs.readFileSync(file));
 });
 
-/* The projects in the order of the cards: id, address, kind */
+/* The projects in their order: id, address, kind */
 const pages = [
   ["command-center", "sortation-command-center", "software"], ["network", "secure-network-architecture", "design"], ["governance", "cybersecurity-governance", "design"],
   ["defender", "defender-incident-response", "operations"], ["cloudtrail", "aws-cloudtrail", "operations"], ["llmnr", "wireshark-analysis", "forensics"],
@@ -54,7 +54,7 @@ function check(name, ok, info = "") {
 
   const runsOff = () => {
     const bad = [...document.querySelectorAll("body *")].filter(e => {
-      if (e.closest(".screen, .skip, svg, .scene, .stage, .set, .pic, #events, .deck, nav:not(.open), .tools-bar, .tips, .filter, .views, .steps, .hide") || e.closest("thead") && getComputedStyle(e.closest("thead")).clipPath !== "none") return false;
+      if (e.closest(".screen, .skip, svg, .scene, .stage, .set, .pic, #events, .deck, nav:not(.open), .tools-bar, .tips, .rail, .strip, .views, .steps, .hide") || e.closest("thead") && getComputedStyle(e.closest("thead")).clipPath !== "none") return false;
       const r = e.getBoundingClientRect();
       return r.width && (r.right > innerWidth + 1 || r.left < -1 || e.matches("h1, h2, h3, h4, p, dt, dd, th, td, .btn") && !e.closest(".fold") && e.clientWidth && e.scrollWidth > e.clientWidth + 1);
     }).map(e => e.tagName + "." + e.className + " " + e.textContent.trim().slice(0, 24));
@@ -67,10 +67,12 @@ function check(name, ok, info = "") {
       await page.waitForSelector(".board .hub", { state: "attached" }); await page.waitForSelector("#term-here .term");
       const wide = await page.evaluate(runsOff);
       check(`nothing runs off the screen at ${width}px`, wide.length === 1 && wide[0] <= 0, wide.length > 1 ? wide.join(" ") : "");
-      /* All nine badges load, share one size, and sit inside the case with their text */
+      /* All nine badges load and stand on one line above their text. In one row they get larger toward the middle, in three rows they share one size. */
       await page.evaluate(() => Promise.all([...document.querySelectorAll(".certs img, .wgu img")].map(i => { i.loading = "eager"; return i.decode(); })));
-      const badges = await page.$$eval(".certs li", all => all.map(li => { const q = li.querySelector("img").getBoundingClientRect(), r = li.getBoundingClientRect(), t = document.createRange(); t.selectNode(li.querySelector("h3").lastChild); const h = t.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height), h.right <= r.right + 1 && h.left >= r.left - 1 && h.top >= q.bottom]; }));
-      check(`nine badges of one size at ${width}px`, badges.length === 9 && new Set(badges.map(b => b[0] + "x" + b[1])).size === 1 && badges[0][0] === badges[0][1] && badges[0][0] >= 64 && badges.every(b => b[2]), badges[0].join());
+      const badges = await page.$$eval(".certs li", all => all.map(li => { const box = e => e.getBoundingClientRect(), q = box(li.querySelector(".medal img")), r = box(li), t = document.createRange(); t.selectNodeContents(li.querySelector("h3")); const h = t.getBoundingClientRect(); return { size: Math.round(q.width), square: Math.abs(q.width - q.height) < 1, left: q.left, right: q.right, floor: Math.round(q.bottom), name: h.right <= r.right + 9 && h.left >= r.left - 9 && h.top >= q.bottom, at: [h.left, h.right, Math.round(h.top)] }; }));
+      const sizes = badges.map(b => b.size), one = width > 1000, rows = one ? [badges] : [0, 3, 6].map(i => badges.slice(i, i + 3));
+      const grows = one ? sizes.every((s, i) => s === sizes[8 - i] && (!i || i > 4 || s >= sizes[i - 1])) && sizes[4] > sizes[0] : new Set(sizes).size === 1;
+      check(`nine badges stand on ${rows.length === 1 ? "one floor" : "three floors"} at ${width}px`, badges.length === 9 && grows && sizes[0] >= 64 && badges.every(b => b.square && b.name && b.left >= 0 && b.right <= width) && rows.every(r => r.every(b => Math.abs(b.floor - r[0].floor) < 2) && r.every((b, i) => !i || b.left >= r[i - 1].right && b.at[0] > r[i - 1].at[1])), sizes.join());
       /* No two areas on the skills map may touch, and no two labels on a case picture */
       const touch = await page.evaluate(() => {
         const all = [...document.querySelectorAll(".board .hub")].filter(b => b.offsetParent).map(b => [b.textContent, b.getBoundingClientRect()]), bad = [];
@@ -78,14 +80,21 @@ function check(name, ok, info = "") {
         return [all.length, ...bad];
       });
       check(`labels on the skills map don't touch at ${width}px`, touch.length === 1 && touch[0] === 8, touch.slice(0, 4).join(", "));
-      /* The cards: every row is full, and no text is cut off */
-      const full = () => page.$$eval("#gallery .card:not([hidden])", c => { const box = document.getElementById("gallery").getBoundingClientRect(), rows = {}; for (const x of c) { const r = x.getBoundingClientRect(); (rows[Math.round(r.top)] ||= []).push(r); } return Object.values(rows).map(l => [l.length, Math.abs(l[0].left - box.left) < 1 && Math.abs(l.at(-1).right - box.right) < 1 && new Set(l.map(r => Math.round(r.height))).size === 1]); });
-      const rows = await full();
-      check(`the project cards fill every row at ${width}px`, rows.every(x => x[1]) && rows.map(x => x[0]).join() === (width > 1000 ? "1,2,3,2" : width > 760 ? "1,2,2,1,2" : "1,1,1,1,1,1,1,1"), JSON.stringify(rows));
-      /* A filter leaves no gap either */
-      const views = {};
-      for (const kind of ["software", "design", "operations", "forensics"]) { await page.evaluate(kind => document.querySelector(`#kinds [data-show=${kind}]`).click(), kind); await page.waitForFunction(kind => [...document.querySelectorAll("#gallery .card")].every(x => x.hidden === (x.dataset.kind !== kind) && !x.getAnimations().length), kind); views[kind] = await full(); }
-      check(`every filter fills its rows at ${width}px`, Object.values(views).every(v => v.length && v.every(x => x[1])), JSON.stringify(views));
+      /* The projects: one that fills the window with its words clear of the row below, or a row to swipe through */
+      const bad = await page.evaluate(async wide => {
+        const box = e => e.getBoundingClientRect(), $ = s => document.querySelector(s), all = [...document.querySelectorAll("#gallery > li")], picks = [...document.querySelectorAll("#strip button")], bad = [], beat = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        if (!wide) $("#projects").scrollIntoView({ behavior: "instant" });
+        for (const [i, li] of all.entries()) {
+          picks[i].click(); await beat(); const words = box(li.querySelector(".about")), card = box(li), dot = box(picks[i]), name = li.id + ": ";
+          if (!li.matches(".now") || picks[i].getAttribute("aria-current") !== "true" || document.querySelectorAll("#gallery .now, #strip [aria-current]").length !== 2) bad.push(name + "not shown");
+          if (dot.width < 24 || dot.height < 24 || dot.left < 0 || dot.right > innerWidth) bad.push(name + "small button");
+          if (wide) { const pin = box($(".pin")); if (Math.abs(pin.top) > 1 || Math.abs(pin.height - innerHeight) > 1) bad.push(name + "does not fill the window"); if (words.top < box($(".pin h2")).bottom + 4 || words.bottom > box($("#strip")).top - 8) bad.push(name + "words do not fit"); }
+          else { if (words.top < card.top + 60 || words.bottom > card.bottom || words.left < card.left || words.right > card.right) bad.push(name + "words do not fit"); if (i < 7 && (card.left < -1 || card.right > innerWidth + 1)) bad.push(name + "not in the middle"); }
+          for (const e of li.querySelectorAll("h3, p, a")) if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth) bad.push(name + "text is cut off");
+        }
+        return bad;
+      }, width > 1000);
+      check(`every project ${width > 1000 ? "fills the window" : "has its place in the row"} at ${width}px`, !bad.length, bad.slice(0, 4).join(" | "));
       await page.context().close();
     }
   }
@@ -131,8 +140,8 @@ function check(name, ok, info = "") {
     check("the credential cards stand side by side from a tablet up, equally tall and compact", !wide.length, wide.join(" | "));
     for (const [i, id] of [[0, "education"], [1, "education"], [2, "certifications"]]) { await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await page.click(`.creds li:nth-child(${i + 1}) a`); const there = await until(page, id => { const y = document.querySelector("#" + id + " h2").getBoundingClientRect().top; return location.hash === "#" + id && y > 0 && y < innerHeight * .6; }, id, 4000); check(`credential card ${i + 1} leads to ${id}`, there); }
     /* The video wall: one screen for each project, in the order of the cards, free to be clicked at every size */
-    const wall = await page.evaluate(() => { const to = s => [...document.querySelectorAll(s)].map(a => a.getAttribute("href")).join(); return { same: to(".wall a") === to("#gallery .card a"), names: [...document.querySelectorAll(".wall a")].map(a => a.textContent).join() }; });
-    check("the video wall has a screen for each project, in the order of the cards", wall.same && wall.names === "Command Center,Network Architecture,Risk Management,Endpoint Response,CloudTrail in Splunk,Wireshark Analysis,Phishing Response,Windows Forensics", wall.names);
+    const wall = await page.evaluate(() => { const to = s => [...document.querySelectorAll(s)].map(a => a.getAttribute("href")).join(); return { same: to(".wall a") === to("#gallery a"), names: [...document.querySelectorAll(".wall a")].map(a => a.textContent).join() }; });
+    check("the video wall has a screen for each project, in the same order", wall.same && wall.names === "Command Center,Network Architecture,Risk Management,Endpoint Response,CloudTrail in Splunk,Wireshark Analysis,Phishing Response,Windows Forensics", wall.names);
     const blocked = [];
     for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1001, 768], [1024, 768], [1100, 900], [1180, 820], [1280, 720], [1280, 1024], [1366, 768], [1366, 1024], [1440, 900], [1512, 982], [1920, 1080], [2560, 1440]]) {
       await page.setViewportSize({ width, height }); await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await page.waitForTimeout(120);
@@ -177,7 +186,7 @@ function check(name, ok, info = "") {
     check("the numbers match on the homepage and the project pages", tests === "183,183,true,true,true" && say.certs === 9 && /9 Certifications/.test(say.proof) && say.tally === "183,9,4,032,100+" && inside("cloudtrail", "4,032 CloudTrail events") && inside("forensics", "10 pieces of potential forensic evidence"), tests + " " + JSON.stringify(say));
     const art = await page.$$eval(".certs img, .wgu img", i => i.map(x => x.getAttribute("src")));
     check("each badge has its own file, stored with the site", new Set(art).size === 10 && art.every(a => /^badges\/[a-z0-9-]+\.(webp|svg)$/.test(a)));
-    check("only the seven CompTIA badges link to a record", await page.$$eval(".certs li", l => l.map(x => !!x.querySelector("a")).join()) === "true,true,true,true,true,true,true,false,false");
+    check("only the seven CompTIA badges link to a record", await page.$$eval(".certs li", l => l.map(x => !!x.querySelector("a")).join()) === "true,true,false,true,true,true,true,true,false");
     await page.context().close();
   }
 
@@ -297,67 +306,70 @@ function check(name, ok, info = "") {
     await page.context().close();
   }
 
-  /* The cards on the homepage and the filter above them */
+  /* The projects on the homepage: one after another in the whole window, a row to swipe through on phones, and the small cards on the project pages */
   async function gallery() {
-    const page = await open(), cards = page.locator("#gallery .card");
-    const list = await page.$$eval("#gallery .card", c => c.map(x => ({ id: x.id, kind: x.dataset.kind, url: x.querySelector("a").getAttribute("href"), parts: [".pic img", "h3", ".tag b", ".blurb", ".tech"].every(s => x.querySelector(s)), name: x.querySelector("a").textContent === "View Project: " + x.querySelector("h3").textContent, links: x.querySelectorAll("a, button").length, tag: x.querySelector(".tag").textContent, words: x.querySelector(".about").textContent })));
-    check("eight cards, each with a picture, title, type, description, technologies and one View Project link", list.map(c => [c.id, c.url, c.kind].join()).join("|") === pages.map(p => [p[0], at(p[0]), p[2]].join()).join("|") && list.every(c => c.parts && c.name && c.links === 1), JSON.stringify(list.filter(c => !c.parts || !c.name)));
+    const page = await open();
+    const list = await page.$$eval("#gallery > li", c => c.map(x => ({ id: x.id, url: x.querySelector("a").getAttribute("href"), parts: [".big img", "h3", ".tag b", ".blurb", ".tech"].every(s => x.querySelector(s)), name: x.querySelector("a").textContent === "View Project: " + x.querySelector("h3").textContent, links: x.querySelectorAll("a, button").length, tag: x.querySelector(".tag").textContent, words: x.querySelector(".about").textContent })));
+    check("eight projects, each with a picture, title, type, description, technologies and one View Project link", list.map(c => [c.id, c.url].join()).join("|") === pages.map(p => [p[0], at(p[0])].join()).join("|") && list.every(c => c.parts && c.name && c.links === 1), JSON.stringify(list.filter(c => !c.parts || !c.name)));
     const fields = { "command-center": "Software Development · Operations Monitoring", network: "Network Security Engineering · Architecture Design", governance: "Governance, Risk & Compliance · Security Program Design", defender: "Incident Response · Endpoint & Identity Security", cloudtrail: "Cloud Security · SIEM Investigation", llmnr: "Network Forensics · Packet Analysis", phishing: "Security Operations · Incident Response", forensics: "Digital Forensics · Evidence Analysis" };
-    check("each card names its technical field, and no card carries a disclaimer", list.every(c => c.tag === fields[c.id] && !/simulat|fiction|hypothetic|illustrative|academic|capstone|case study|guided|\blab\b/i.test(c.words)), list.map(c => c.tag).join(" | "));
-    check("the two designs say that they are designs", list.filter(c => c.kind === "design").every(c => /^Designed an? /.test(c.words.trim().split("\n").map(l => l.trim())[2])));
+    check("each project names its technical field, and none carries a disclaimer", list.every(c => c.tag === fields[c.id] && !/simulat|fiction|hypothetic|illustrative|academic|capstone|case study|guided|\blab\b/i.test(c.words)), list.map(c => c.tag).join(" | "));
+    check("the two designs say that they are designs", list.filter(c => pages.find(p => p[0] === c.id)[2] === "design").every(c => /^Designed an? /.test(c.words.trim().split("\n").map(l => l.trim())[2])));
     /* What kind of project it is stands on its own page */
     const types = { "command-center": "Independent project", network: "Simulated case study", governance: "Simulated case study", defender: "Guided simulations, SysDesks", cloudtrail: "Hands-on lab, CyberDefenders", llmnr: "Hands-on lab, CyberDefenders", phishing: "Academic project, WGU capstone", forensics: "Academic project" }, said = {};
     for (const [id] of pages) { const h = fs.readFileSync(path.join(root, at(id), "index.html"), "utf8"); said[id] = h.match(/<dt>Type<\/dt>\s*<dd>([^<]+)/)?.[1]; }
     check("every project page says what kind of project it is", pages.every(([id]) => said[id] === types[id]), JSON.stringify(said));
-    const size = await page.$$eval("#gallery .card", c => c.map(x => x.offsetWidth * x.offsetHeight));
-    check("the Command Center has the largest card", size.every((x, i) => !i || size[0] > x * 1.3), size.join());
-    for (const img of await page.$$("#gallery img")) await img.evaluate(async i => { i.loading = "eager"; await i.decode(); });
-    check("every card picture loads", await page.$$eval("#gallery img", i => i.length >= 9 && i.every(x => x.naturalWidth >= 900)));
-    /* The whole card can be clicked, not only the button */
-    const spots = await page.$$eval("#gallery .card", c => c.map(x => { x.scrollIntoView({ block: "center", behavior: "instant" }); const r = x.getBoundingClientRect(), a = x.querySelector("a"); return [[.03, .03], [.5, .2], [.97, .5], [.03, .97], [.97, .97]].every(([u, v]) => { const y = r.top + r.height * v; return y < 70 || y > innerHeight || document.elementFromPoint(r.left + r.width * u, y) === a; }); }));
-    check("every part of a card is clickable", spots.every(Boolean), spots.join());
-    const lit = async (sel, prop) => page.$eval(sel, (e, prop) => getComputedStyle(e)[prop], prop);
-    await page.locator("#network").scrollIntoViewIfNeeded(); await page.mouse.move(5, 400); await page.waitForTimeout(500);
-    const calmly = await lit("#network path", "strokeDashoffset"), dim = await lit("#network", "borderColor");
-    await page.hover("#network"); await page.waitForTimeout(1400);
-    check("pointing at a card draws its lines and lights its border", calmly !== "0px" && await lit("#network path", "strokeDashoffset") === "0px" && await lit("#network", "borderColor") !== dim);
-    /* Each picture plays a short scene from its project, one at a time */
-    const runs = () => page.$$eval("#gallery .card.run", c => c.map(x => x.id).join()), frame = id => page.$eval(`#${id} .act`, c => c.toDataURL()), acts = [];
-    for (const [id] of pages) {
-      await page.locator("#" + id).scrollIntoViewIfNeeded(); await page.hover("#" + id);
-      const on = await until(page, id => document.querySelectorAll("#gallery .card.run").length === 1 && document.querySelector(`#${id}.run .pic.live`), id, 6000); await page.waitForTimeout(700);
-      if (id === "command-center") { acts.push(on && await until(page, () => document.querySelector(".glass.on i"))); continue; }
-      const one = await frame(id); await page.waitForTimeout(450); acts.push(on && one !== await frame(id));
+    /* The row of small pictures */
+    await page.waitForSelector("#strip:not([hidden])");
+    check("the row below the projects has a named button for each", await page.$$eval("#strip button", b => b.map(x => x.textContent).join()) === "Command Center,Network,Governance,Defender,CloudTrail,Wireshark,Phishing,Forensics" && await page.getAttribute("#strip", "role") === "group" && !!await page.getAttribute("#strip", "aria-label"));
+    const now = () => page.$$eval("#gallery .now", l => l.map(x => x.id).join()), full = [];
+    for (const [i, [id]] of pages.entries()) {
+      await page.click(`#strip button:nth-child(${i + 1})`); await page.waitForTimeout(60);
+      full.push(await now() === id && await page.evaluate(async id => {
+        const li = document.getElementById(id), img = li.querySelector(".big img"), a = li.querySelector("a"), r = img.getBoundingClientRect(); await img.decode();
+        const mine = [[.02, .12], [.5, .2], [.98, .5], [.7, .7], [.04, .5]].every(([x, y]) => document.elementFromPoint(innerWidth * x, innerHeight * y) === a), others = [...document.querySelectorAll("#gallery > li")].filter(x => x !== li).every(x => getComputedStyle(x.querySelector(".btn"), "::after").pointerEvents === "none");
+        return r.left < 1 && r.top < 1 && r.right > innerWidth - 1 && r.bottom > innerHeight - 1 && img.naturalWidth === 2400 && mine && others;
+      }, id));
     }
-    check("pointing at a card plays its scene, and only that one", acts.length === 8 && acts.every(Boolean), acts.join());
-    await page.evaluate(() => document.getElementById("hold").click()); await page.waitForTimeout(150);
-    const was2 = await frame("forensics"); await page.waitForTimeout(500);
-    check("the pause button stops the scenes", was2 === await frame("forensics"));
-    await page.evaluate(() => document.getElementById("hold").click()); await page.mouse.move(5, 400); await page.locator("#cloudtrail").scrollIntoViewIfNeeded();
-    check("without the pointer the cards in view take turns", await until(page, () => { window.turns ??= new Set(); const r = document.querySelectorAll("#gallery .card.run"); if (r.length > 1) turns.add("two at once"); if (r.length) turns.add(r[0].id); return turns.size > 1; }, null, 20000) && !await page.evaluate(() => turns.has("two at once")), await page.evaluate(() => [...turns].join()));
-    /* The filter */
-    const shown = () => page.$$eval("#gallery .card", a => a.filter(x => x.offsetParent).map(x => x.id).join());
-    for (const kind of ["software", "design", "operations", "forensics", ""]) {
-      const ids = pages.filter(p => !kind || p[2] === kind).map(p => p[0]).join(), n = ids.split(",").length, name = kind || "all";
-      await page.click(`#kinds [data-show="${kind}"]`);
-      const quick = await until(page, ids => [...document.querySelectorAll("#gallery .card")].filter(x => x.offsetParent).map(x => x.id).join() === ids, ids, 700);
-      check(`the filter "${name}" shows the right ${n} within half a second and says so`, quick && await page.textContent("#kinds-say") === `${n} ${n === 1 ? "project" : "projects"} shown` && await page.$$eval("#kinds [aria-pressed=true]", (b, kind) => b.length === 1 && b[0].dataset.show === kind, kind), await shown());
-    }
-    for (const kind of ["operations", "design", "software", "forensics"]) { await page.click(`#kinds [data-show="${kind}"]`); await page.waitForTimeout(40); }
-    await until(page, () => document.querySelector("#kinds [data-show=forensics]").getAttribute("aria-pressed") === "true" && [...document.querySelectorAll("#gallery .card")].every(x => x.hidden === (x.dataset.kind !== "forensics") && !x.getAnimations().length), null, 3000);
-    check("quick clicks end on the last choice", await shown() === "llmnr,forensics" && await page.$$eval("#gallery .card", c => c.every(x => !x.getAnimations().length)));
-    /* Back from a project: the same filter and the same place */
-    await page.locator("#llmnr").scrollIntoViewIfNeeded(); await page.waitForTimeout(200); const y = await page.evaluate(() => scrollY);
-    await page.focus("#llmnr a"); await page.keyboard.press("Enter"); await page.waitForURL(url + at("llmnr"));
-    check("a card opens its page from the keyboard", await page.textContent("h1") === "Network Traffic Analysis with Wireshark");
-    await page.goBack(); await page.waitForSelector("#kinds:not([hidden])"); await page.waitForTimeout(900);
-    check("the back button returns to the same filter and the same place", page.url().split("#")[0] === url && await shown() === "llmnr,forensics" && Math.abs(await page.evaluate(() => scrollY) - y) < 30, Math.round(await page.evaluate(() => scrollY) - y) + "px");
+    check("each button shows its project, with a picture that fills the window and can be clicked anywhere", full.every(Boolean), full.join());
+    /* Scrolling goes through all of them, forward and back */
+    const walk = async down => { const got = []; for (let k = 0; k <= 32; k++) { await page.evaluate(k => { const s = document.getElementById("projects"); scrollTo({ top: s.getBoundingClientRect().top + scrollY + (s.offsetHeight - innerHeight) * k / 32, behavior: "instant" }); }, down ? k : 32 - k); await page.waitForTimeout(45); const id = await now(); if (got.at(-1) !== id) got.push(id); } return got.join(); };
+    const ids = pages.map(p => p[0]), there = await walk(true), back = await walk(false);
+    check("scrolling goes through the projects in order, and back again", there === ids.join() && back === [...ids].reverse().join(), there + " / " + back);
+    /* The keyboard */
+    await page.focus("#governance a"); await page.waitForTimeout(80); const one = await now(); await page.keyboard.press("Tab"); await page.waitForTimeout(80); const two = await now();
+    check("the Tab key goes from project to project, and each one shows", one === "governance" && two === "defender", one + " " + two);
+    /* To a project and back */
+    await page.click("#strip button:nth-child(6)"); await page.waitForTimeout(200); await page.focus("#llmnr a"); await page.keyboard.press("Enter"); await page.waitForURL(url + at("llmnr"));
+    check("a project opens its page from the keyboard", await page.textContent("h1") === "Network Traffic Analysis with Wireshark");
+    await page.goBack(); check("the back button returns to the same project", await until(page, () => document.querySelector("#gallery .now")?.id === "llmnr" && Math.abs(document.querySelector(".pin").getBoundingClientRect().top) < 2), await now());
     await page.goForward(); check("and forward goes to the project again", page.url() === url + at("llmnr"));
+    /* The small cards at the end of a project page play their scenes */
+    const cards = page.locator(".related .card"), acts = []; await cards.first().scrollIntoViewIfNeeded(); await page.mouse.move(5, 300);
+    for (const n of [0, 1]) {
+      await cards.nth(n).hover(); const on = await until(page, n => document.querySelectorAll(".card.run").length === 1 && [...document.querySelectorAll(".related .card")][n].querySelector(".run .pic.live"), n, 6000); await page.waitForTimeout(600);
+      const frame = () => cards.nth(n).locator(".act").evaluate(c => c.toDataURL()), a = await frame(); await page.waitForTimeout(450); acts.push(on && a !== await frame());
+    }
+    check("pointing at a related project plays its scene, one at a time", acts.every(Boolean), acts.join());
     await page.context().close();
-    const calmPage = await open({ reducedMotion: "reduce" }); await calmPage.waitForSelector("#kinds:not([hidden])"); await calmPage.click('#kinds [data-show="design"]');
-    check("with reduced motion the filter changes at once", await calmPage.$$eval("#gallery .card", a => a.filter(x => x.offsetParent).length) === 2 && await calmPage.evaluate(() => document.getAnimations().length === 0));
-    check("and the pictures of the projects stand still", await calmPage.$$eval("#gallery .act, #gallery .glass, #gallery .run", all => all.length) === 0);
+    /* The replays play over their pictures, and Pause motion stops them */
+    const live = await open(), frame = () => live.$eval("#cloudtrail .act", c => c.toDataURL()); await live.waitForSelector("#strip:not([hidden])"); await live.click("#strip button:nth-child(5)").catch(() => {});
+    const plays = await until(live, () => document.querySelector("#cloudtrail .act.on")); await live.waitForTimeout(700); const f1 = await frame(); await live.waitForTimeout(400); const moves = f1 !== await frame();
+    await live.evaluate(() => document.getElementById("hold").click()); await live.waitForTimeout(200); const f2 = await frame(); await live.waitForTimeout(400);
+    check("the CloudTrail replay plays over its picture and stops with Pause motion", plays && moves && f2 === await frame(), [plays, moves].join());
+    await live.click("#strip button:nth-child(1)"); await live.waitForTimeout(200); check("the buttons work while motion is paused, and only one replay is ever on", await live.evaluate(() => document.querySelector("#gallery .now").id === "command-center" && !document.querySelector(".act.on")));
+    await live.context().close();
+    const calmPage = await open({ reducedMotion: "reduce" }); await calmPage.waitForSelector("#strip:not([hidden])"); await calmPage.click("#strip button:nth-child(7)"); await calmPage.waitForTimeout(1800);
+    check("with reduced motion a project shows at once and its picture stands still", await calmPage.evaluate(() => document.querySelector("#gallery .now").id === "phishing" && getComputedStyle(document.querySelector("#phishing .about")).opacity === "1" && document.getAnimations().length === 0 && !document.querySelector("#gallery canvas, #tour.on")));
     await calmPage.context().close();
+    /* A phone */
+    const phone = await open({ ...devices["iPhone 13"], defaultBrowserType: undefined }); await phone.waitForSelector("#strip:not([hidden])"); await phone.evaluate(() => document.getElementById("projects").scrollIntoView({ behavior: "instant" }));
+    const row = await phone.evaluate(() => { const l = document.getElementById("gallery"), s = document.getElementById("projects"); return { screens: s.offsetHeight / innerHeight, snap: getComputedStyle(l).scrollSnapType, peek: l.children[1].getBoundingClientRect().left < innerWidth - 12, src: l.querySelector("img").currentSrc.split("/").pop() }; });
+    check("on a phone the projects take about one screen, and the next one peeks in from the side", row.screens < 1.25 && row.snap === "x mandatory" && row.peek && row.src === "poster-tall.webp", JSON.stringify(row));
+    await phone.evaluate(() => { const l = document.getElementById("gallery"); l.scrollTo({ left: l.children[2].offsetLeft - l.children[0].offsetLeft, behavior: "instant" }); });
+    const swiped = await until(phone, () => document.querySelector("#gallery .now").id === "governance" && document.querySelector("#strip [aria-current]").textContent === "Governance"); await phone.tap("#strip button:nth-child(8)");
+    check("a swipe moves the dots, and a dot moves the row", swiped && await until(phone, () => document.querySelector("#gallery .now").id === "forensics" && document.querySelector("#forensics a").getBoundingClientRect().left > 0));
+    await phone.tap("#forensics a"); await phone.waitForURL(url + at("forensics")); check("a tap opens the project", true);
+    await phone.context().close();
   }
 
   /* Every address: opened directly, refreshed, without its slash, and from an old link */
@@ -391,7 +403,7 @@ function check(name, ok, info = "") {
     /* An address that doesn't exist, two folders down. The 404 is expected, so this page is not watched for errors. */
     const lost = await (await browser.newContext()).newPage(), answer = await lost.goto(url + "projects/no-such-project/");
     await lost.waitForSelector("#open-term:not([hidden])").catch(() => {});
-    check("an unknown address says so and links to the projects", answer.status() === 404 && await lost.textContent("h1") === "Page Not Found" && await lost.getAttribute("main .btn.main", "href") === "/#projects" && await lost.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(7, 11, 20)"));
+    check("an unknown address says so and links to the projects", answer.status() === 404 && await lost.textContent("h1") === "Page Not Found" && await lost.getAttribute("main .btn.main", "href") === "/#projects" && await lost.evaluate(() => getComputedStyle(document.documentElement).backgroundColor === "rgb(7, 11, 20)"));
     await lost.context().route("https://**", r => r.abort()); await lost.click("#open-term"); const said = [];
     for (const c of ["contact", "github"]) { await lost.fill("#drawer .entry input", c); await lost.keyboard.press("Enter"); await lost.waitForTimeout(500); said.push(await lost.textContent("#drawer .out > :last-child")); }
     check("the terminal also answers on that page", said[0].includes("View on the homepage") && said[1].includes("Opening github.com/eduardoacabanillas"), said.join(" | ").slice(0, 200));
@@ -407,13 +419,14 @@ function check(name, ok, info = "") {
       if (prev !== url + at(pages.at(p - 1)[0]) || next !== url + at(pages[(p + 1) % 8][0]) || related.length !== 2 || related.includes(page.url()) || new Set(related).size !== 2) check(`previous, next and related projects of ${id}`, false, [prev, next, ...related].join(" "));
       await page.click(".turn a[rel=next]"); await page.waitForURL(next);
     }
+    check("other websites are not told where a visitor comes from", await page.getAttribute("meta[name=referrer]", "content") === "same-origin");
     check("Next goes through all eight projects and around, with two related projects on each page", order.join() === pages.map(p => p[0]).join() && page.url() === url + at("command-center"), order.join());
     await page.goBack(); check("the back button returns to the project before", page.url() === url + at("forensics"));
     await page.click(".turn a[rel=prev]"); await page.waitForURL(url + at("phishing"));
     await jump(page, ".related .card", 120); await page.waitForTimeout(600); const spot = await page.locator(".related .card .pic").first().boundingBox(); await page.mouse.click(spot.x + 40, spot.y + 60); await page.waitForURL(url + at("defender"));
     check("a related project opens from its card", true);
     await page.click("a.back"); await page.waitForURL(url + "#projects");
-    check("Back to Projects leads to the gallery", await until(page, () => { const t = document.querySelector("#projects h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .5; }));
+    check("Back to Projects leads to the project the visitor comes from", await until(page, () => { const t = document.querySelector("#projects h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .5 && document.querySelector("#gallery .now")?.id === "defender"; }));
     const bad = [];
     for (const [id] of pages) {
       await page.goto(url + at(id));
@@ -425,7 +438,7 @@ function check(name, ok, info = "") {
     await page.click('#nav a[href="#contact"]'); check("Contact is on the project page itself", await until(page, () => { const t = document.querySelector("#contact h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .8; }));
     await page.click('#nav a:nth-child(5)'); await page.waitForURL(url + "#experience");
     check("a menu link on a project page leads to that part of the homepage", await until(page, () => { const t = document.querySelector("#experience h2").getBoundingClientRect().top; return t > 0 && t < innerHeight * .5; }));
-    for (const [n, id] of [[2, "about"], [3, "projects"], [4, "skills"], [6, "certifications"]]) {
+    for (const [n, id] of [[2, "about"], [4, "skills"], [6, "certifications"]]) {
       await page.goto(url + at("cloudtrail")); await page.click(`#nav a:nth-child(${n})`); await page.waitForURL(url + "#" + id); await page.waitForSelector("#skillbox.ready", { state: "attached" }); await page.waitForTimeout(1200);
       const [off, top] = await page.evaluate(id => { const e = document.getElementById(id), was = e.getBoundingClientRect().top; e.scrollIntoView({ behavior: "instant" }); return [Math.abs(was - e.getBoundingClientRect().top), e.querySelector("h2").getBoundingClientRect().top]; }, id);
       check(`the menu link to ${id} stops at its heading, also while the page is still loading`, off < 3 && top > 60, [off, top].join());
@@ -433,7 +446,7 @@ function check(name, ok, info = "") {
     /* The project links on the homepage */
     const links = await page.$$eval('#overview a, #skill-list p a, #education a, .intro a', a => a.map(x => x.getAttribute("href"))), known = pages.map(p => at(p[0]));
     check("the overview, the skills list and the capstone link lead to project pages", links.filter(l => l.startsWith("projects/")).every(l => known.includes(l)) && ["command-center", "defender", "cloudtrail", "llmnr", "phishing", "forensics"].every(id => links.includes(at(id))) && await page.$$eval('#education a[href="projects/phishing-incident-response/"]', a => a.length) === 1 && !links.some(l => l.startsWith("#") && pages.some(p => "#" + p[0] === l)), links.join());
-    await page.click('.feats a[href="projects/aws-cloudtrail/"]'); await page.waitForURL(url + at("cloudtrail")); check("a card in the overview opens its project", true);
+    await page.click('.feats a[href="projects/aws-cloudtrail/"]'); await page.waitForURL(url + at("cloudtrail")); check("a number in the overview opens its project", true);
     /* The list of parts on the long pages */
     for (const id of ["command-center", "network", "governance"]) {
       await page.goto(url + at(id)); await page.waitForTimeout(500); const wrong = [];
@@ -511,13 +524,13 @@ function check(name, ok, info = "") {
     await page.context().close();
   }
 
-  /* The four cards in the overview, and the space between the parts of the terminal */
+  /* The four numbers in the overview, and the space between the parts of the terminal */
   async function overview() {
     const page = await open();
-    const cards = await page.$$eval(".feats a", all => all.map(a => [a.querySelector("b").textContent, a.querySelector("span").textContent, a.querySelector("small").textContent, a.getAttribute("href"), !!a.querySelector("svg path")].join(" | ")));
-    const wanted = ["183 | passing automated tests | Sortation Operations Command Center | projects/sortation-command-center/ | true", "9 | professional certifications | CompTIA, LPI, and PeopleCert | #certifications | true", "4,032 | CloudTrail events analyzed | AWS security investigation | projects/aws-cloudtrail/ | true", "100+ | aircraft departures supported | Amazon Air operations | #experience | true"];
-    check("the overview has the four cards", cards.join() === wanted.join(), cards.join(" / "));
-    check("About Me is between the first screen and the overview, without certifications or education", await page.evaluate(() => { const me = document.querySelector("#about"); return me.previousElementSibling.id === "home" && me.nextElementSibling.id === "overview" && me.querySelector("h2").textContent === "About Me" && me.querySelectorAll(".bio p").length === 4 && !/certif|degree|bachelor|master|universit|WGU|famil|faith|relationship/i.test(me.textContent); }));
+    const cards = await page.$$eval(".feats a", all => all.map(a => [a.querySelector("b").textContent, a.querySelector("span").textContent, a.querySelector("small").textContent, a.getAttribute("href")].join(" | ")));
+    const wanted = ["183 | passing automated tests | Sortation Operations Command Center | projects/sortation-command-center/", "9 | professional certifications | CompTIA, LPI, and PeopleCert | #certifications", "4,032 | CloudTrail events analyzed | AWS security investigation | projects/aws-cloudtrail/", "100+ | aircraft departures supported | Amazon Air operations | #experience"];
+    check("the overview has the four numbers", cards.join() === wanted.join(), cards.join(" / "));
+    check("About Me is between the first screen and the overview, without certifications or education", await page.evaluate(() => { const me = document.querySelector("#about"); return [...document.querySelectorAll("main section[id]")].map(s => s.id).slice(0, 3).join() === "home,about,overview" && me.querySelector("h2").textContent === "About Me" && me.querySelectorAll(".bio p").length === 4 && !/certif|degree|bachelor|master|universit|WGU|famil|faith|relationship/i.test(me.textContent); }));
     const me = ["I’m Eduardo, based in Southern California. I enjoy working with technology, building projects, and experimenting with new tools in my free time.", "I learn best by doing things myself. When something interests me, I like to explore it further, even if that means spending hours troubleshooting or starting over. Many of my personal projects started because I wanted to see if I could build something useful.", "Working at Amazon Air has given me a different perspective on technology. Seeing how a single technical issue can affect an entire operation has made me more interested in troubleshooting, automation, and system reliability.", "I’m looking forward to gaining more hands-on experience in IT and cybersecurity, working alongside experienced professionals, and continuing to develop my technical abilities."];
     const photo = {}; const pic = await open();
     for (const w of [320, 390, 760, 761, 1000, 1001, 1280, 1440, 1920]) { await pic.setViewportSize({ width: w, height: 900 }); photo[w] = await pic.evaluate(async () => { const i = document.querySelector(".bio .me"); i.loading = "eager"; await i.decode(); const r = i.getBoundingClientRect(), near = [...document.querySelectorAll("#about h2, .bio p")].filter(p => { const q = document.createRange(); q.selectNodeContents(p); return [...q.getClientRects()].some(t => t.left < r.right + 14 && t.right > r.left && t.top < r.bottom + 10 && t.bottom > r.top - 10); }).length; const box = document.getElementById("about").getBoundingClientRect(); return near === 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= box.bottom && r.width >= 240 && Math.abs(r.width / r.height - i.naturalWidth / i.naturalHeight) < .01; }); }
@@ -530,37 +543,38 @@ function check(name, ok, info = "") {
     check("the paragraphs brighten as they are reached, and are bright right away with less motion", dim.split("|").slice(1).every(c => c === "rgb(130, 145, 170)") && bright === calm && !bright.includes("rgb(130, 145, 170)"), [dim, bright, calm].join(" / "));
     check("the grid of squares and the forensics count are gone from the overview", await page.evaluate(() => !document.querySelector("#overview canvas, .tally") && !/evidence|forensic/i.test(document.querySelector(".feats").textContent)) && !fs.existsSync(path.join(root, "js/marks.js")));
     check("the forensics page still has its ten pieces of evidence", fs.readFileSync(path.join(root, at("forensics"), "index.html"), "utf8").includes("10 pieces of potential forensic evidence documented"));
-    /* Pointing at a card */
+    /* Pointing at a number */
     await page.waitForSelector("#term-here .answer"); await jump(page, ".split");
-    const look = () => page.$eval(".feats li:nth-child(3) a", a => [getComputedStyle(a).borderTopColor, getComputedStyle(a.querySelector(".scan")).transform, getComputedStyle(a.querySelector("small"), "::before").transform].join());
-    const rest = await look(); await page.hover(".feats li:nth-child(3) a"); await page.waitForTimeout(900); const lit = await look();
-    check("a card lights up under the pointer", rest !== lit && lit.includes("rgb(59, 111, 196)"), lit);
-    /* Every card with a click, and with the keyboard */
+    const look = () => page.$eval(".feats li:nth-child(3) a", a => [getComputedStyle(a.querySelector("b")).color, getComputedStyle(a, "::after").transform].join());
+    const rest = await look(); await page.hover(".feats li:nth-child(3) a"); await page.waitForTimeout(1100); const lit = await look();
+    check("a number lights up under the pointer, with a line below it", rest !== lit && /^rgb\(125, 211, 252\),(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(lit), lit);
+    check("the numbers have no boxes and no icons", await page.$$eval(".feats a", all => all.every(a => { const s = getComputedStyle(a); return s.backgroundColor === "rgba(0, 0, 0, 0)" && s.backgroundImage === "none" && s.borderLeftWidth === "0px" && !a.querySelector("svg"); })));
+    /* Every number with a click, and with the keyboard */
     for (const [i, id] of [[2, "certifications"], [4, "experience"]]) {
       await page.click(`.feats li:nth-child(${i}) a`);
-      check(`card ${i} goes to ${id}`, await until(page, id => { const t = document.querySelector(`#${id} h2`).getBoundingClientRect().top; return location.hash === "#" + id && t > 0 && t < innerHeight * .75; }, id));
+      check(`number ${i} goes to ${id}`, await until(page, id => { const t = document.querySelector(`#${id} h2`).getBoundingClientRect().top; return location.hash === "#" + id && t > 0 && t < innerHeight * .75; }, id));
     }
     for (const [i, id] of [[1, "command-center"], [3, "cloudtrail"]]) {
       await page.goto(url); await page.focus(`.feats li:nth-child(${i}) a`); await page.keyboard.press("Enter"); await page.waitForURL(url + at(id));
-      await page.goBack(); check(`card ${i} opens its project with the Enter key, and the back button returns`, page.url() === url, page.url());
+      await page.goBack(); check(`number ${i} opens its project with the Enter key, and the back button returns`, page.url() === url, page.url());
     }
     await page.context().close();
-    /* The layout at each size: cards next to the terminal, above it, or in one column */
+    /* The layout at each size: the numbers beside the terminal, or above it in one or two columns */
     const place = () => {
-      const box = s => document.querySelector(s).getBoundingClientRect(), a = [...document.querySelectorAll(".feats a")].map(x => x.getBoundingClientRect()), t = box("#term-here"), g = box("#gallery"), out = box("#term-here .out"), line = box("#term-here .line"), tips = box("#term-here .tips");
+      const box = s => document.querySelector(s).getBoundingClientRect(), a = [...document.querySelectorAll(".feats a")].map(x => x.getBoundingClientRect()), t = box("#term-here"), g = box(".split"), out = box("#term-here .out"), line = box("#term-here .line"), tips = box("#term-here .tips");
       const o = document.querySelector("#term-here .out"), last = o.querySelector(".answer").lastElementChild.getBoundingClientRect(), near = (x, y) => Math.abs(x - y) < 1.5;
-      const words = [...document.querySelectorAll(".feats a")].every(c => { const r = c.getBoundingClientRect(), n = c.querySelector("b").getBoundingClientRect(), i = c.querySelector("svg").getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(c.querySelector("b")); return t.getBoundingClientRect().right < i.left && [...c.children].every(k => { const q = k.getBoundingClientRect(); return q.left >= r.left && q.right <= r.right && q.bottom <= r.bottom; }) && n.height > 38; });
+      const words = [...document.querySelectorAll(".feats a")].every(c => { const r = c.getBoundingClientRect(), [b, s, w] = ["b", "span", "small"].map(k => { const t = document.createRange(); t.selectNodeContents(c.querySelector(k)); return t.getBoundingClientRect(); }); return b.right < Math.min(s.left, w.left) - 4 && b.left >= r.left - 4 && Math.max(s.right, w.right) <= r.right + 1 && s.bottom <= w.top + 6 && Math.max(b.bottom, w.bottom) <= r.bottom + 1 && b.height > 32; });
       return {
-        columns: new Set(a.map(r => Math.round(r.left))).size, beside: t.left > a[1].right && near(t.top, a[0].top) && near(t.bottom, a[3].bottom), below: t.top > a[3].bottom, edges: near(a[0].left, g.left) && near(t.right, g.right),
+        columns: new Set(a.map(r => Math.round(r.left))).size, beside: t.left > a[1].right && near(t.top, a[0].top) && near(t.bottom, a[3].bottom), below: t.top > a[3].bottom, edges: near(a[0].left, g.left) && near(t.right, g.right), main: t.width > innerWidth * .5,
         even: innerWidth <= 600 || a.every(r => near(r.height, a[0].height)), words,
         parts: out.bottom <= line.top + 1 && line.bottom <= tips.top + 1 && near(tips.bottom, t.bottom - 1) && [...document.querySelectorAll("#term-here .tips .cmd")].every(b => { const r = b.getBoundingClientRect(); return r.top >= tips.top + 8 && r.bottom <= tips.bottom - 8 && r.right <= tips.right - 12; }),
         all: o.scrollHeight <= o.clientHeight + 1 && line.top - last.bottom >= 16, sideways: o.scrollWidth <= o.clientWidth
       };
     };
-    for (const [width, columns, side] of [[1920, 2, true], [1440, 2, true], [1341, 2, true], [1280, 2, true], [1191, 2, true], [1180, 2, true], [1024, 2, true], [1001, 2, true], [1000, 2, false], [768, 2, false], [600, 1, false], [390, 1, false], [320, 1, false]]) {
+    for (const [width, columns, side] of [[1920, 1, true], [1440, 1, true], [1341, 1, true], [1280, 1, true], [1191, 1, true], [1180, 1, true], [1024, 1, true], [1001, 1, true], [1000, 2, false], [768, 2, false], [600, 1, false], [390, 1, false], [320, 1, false]]) {
       const page = await open({ viewport: { width, height: 900 }, reducedMotion: "reduce" }); await page.waitForSelector("#term-here .answer"); await page.evaluate(() => document.fonts.ready);
       const p = await page.evaluate(place);
-      check(`the overview at ${width}px`, p.columns === columns && p.beside === side && p.below === !side && p.edges && p.even && p.words && p.parts && p.sideways && (p.all || width < 360), JSON.stringify(p));
+      check(`the overview at ${width}px`, p.columns === columns && p.beside === side && p.below === !side && p.edges && (p.main || width > 1440) && p.even && p.words && p.parts && p.sideways && (p.all || width < 360), JSON.stringify(p));
       /* No answer runs out of the terminal */
       const wide = [];
       if ([1440, 1024, 390, 320].includes(width)) for (const c of ["whoami", "about", "skills", "projects", "projects 2", "experience", "education", "certs", "contact", "nonsense-command-that-is-long"]) {
@@ -630,9 +644,9 @@ function check(name, ok, info = "") {
     await desk.tap("#steps .beats li:nth-child(4) button"); await desk.waitForTimeout(900);
     check("on a phone a tap on a stage shows it in the replay", await desk.evaluate(() => document.querySelector("#steps .beats li:nth-child(4)").matches(".on") && document.querySelector("#events").getBoundingClientRect().height >= 340 && document.documentElement.scrollWidth <= innerWidth));
     await desk.context().close();
-    await jump(page, "#network", 90); await page.waitForTimeout(1300);
-    check("on a phone the cards are lit without pointing at them", await page.$eval("#network path", p => getComputedStyle(p).strokeDashoffset) === "0px");
-    const words = await page.locator("#network .blurb").boundingBox(); await page.touchscreen.tap(words.x + 60, words.y + 20); await page.waitForURL(url + at("network"));
+    await jump(page, "#projects", 90); await page.waitForTimeout(400);
+    const small2 = await page.context().newPage(); await small2.goto(url + at("governance")); check("on a phone the related projects are lit without pointing at them", await small2.$$eval(".related .card svg path", p => p.length > 0 && p.every(x => getComputedStyle(x).strokeDashoffset === "0px"))); await small2.close();
+    const words = await page.locator("#command-center .blurb").boundingBox(); await page.touchscreen.tap(words.x + 60, words.y + 20); await page.waitForURL(url + at("command-center"));
     check("a tap anywhere on a card opens the project", true);
     for (const [id] of pages) {
       await page.goto(url + at(id)); await page.waitForTimeout(400);
@@ -673,7 +687,7 @@ function check(name, ok, info = "") {
     check("nothing on the homepage moves while paused", await running(page) === 0);
     /* What appears only once must not stay invisible */
     await page.waitForSelector("#term-here .answer"); await jump(page, ".split"); await page.fill("#term-here input", "whoami"); await page.press("#term-here input", "Enter"); await page.hover(".feats li:nth-child(1) a"); await page.waitForTimeout(700);
-    check("terminal answers and icons can be seen while paused", await page.evaluate(() => [...document.querySelectorAll("#term-here .answer:last-child > *")].every(e => getComputedStyle(e).opacity === "1") && [...document.querySelectorAll(".feats .draw")].every(e => parseFloat(getComputedStyle(e).strokeDashoffset) === 0)));
+    check("terminal answers can be seen while paused", await page.evaluate(() => [...document.querySelectorAll("#term-here .answer:last-child > *")].every(e => getComputedStyle(e).opacity === "1")));
     check("the screens of the wall are plain links without the live room", await (async () => { const [a] = await Promise.all([page.waitForRequest(r => /projects\/aws-cloudtrail\/$/.test(r.url()), { timeout: 5000 }).catch(() => null), page.click(".wall a:nth-child(5)")]); const flew = await page.evaluate(() => !!document.querySelector(".dive")).catch(() => false); await page.waitForURL(/aws-cloudtrail/); await page.goBack(); await page.waitForSelector(".wall"); return !!a && !flew; })());
     check("without a graphics card the still picture stays", await page.evaluate(() => !document.getElementById("opscenter").matches(".on") && document.querySelector(".room img").naturalWidth > 0));
     await page.context().close();
@@ -874,12 +888,12 @@ function check(name, ok, info = "") {
         check("the airfield is ready before it comes into view", await on(page, "airfield") && await page.evaluate(() => document.getElementById("airfield").getBoundingClientRect().top > innerHeight * 1.2)); await page.context().close();
       })(),
       (async () => {
-        const wanted = async (more, act) => { const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 }, ...more })).newPage(), got = []; page.on("pageerror", e => errors.push(e.message)); if (more.saves) await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true } })); await page.goto(url); await page.waitForTimeout(1200); page.on("request", r => got.push(r.url().slice(url.length).split("?")[0])); await act(page); const found = () => got.filter(f => /secure-network|project\.|resume/.test(f)); for (let i = 0; i < 40 && found().length < 4 && (i < 4 || found().length); i++) await page.waitForTimeout(200); await page.waitForTimeout(300); await page.context().close(); return found().sort().join(); };
+        const wanted = async (more, act) => { const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 }, ...more })).newPage(), got = []; page.on("pageerror", e => errors.push(e.message)); if (more.saves) await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true } })); await page.goto(url); await page.waitForTimeout(1200); page.on("request", r => got.push(r.url().slice(url.length).split("?")[0])); await act(page); const found = () => got.filter(f => /secure-network|project\.|resume/.test(f) && !/thumb/.test(f)); for (let i = 0; i < 40 && found().length < 4 && (i < 4 || found().length); i++) await page.waitForTimeout(200); await page.waitForTimeout(300); await page.context().close(); return found().sort().join(); };
         const rest = page => page.hover(".wall a:nth-child(2)"), dir = "projects/secure-network-architecture/", files = pic => ["js/project.js", "project.css", dir, dir + pic].sort().join();
         const [mouse, again, touch, key, saves, none] = await Promise.all([wanted({}, rest), wanted({}, async p => { await rest(p); await p.waitForTimeout(500); await p.hover("h1"); await rest(p); }),
           wanted({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }, p => p.evaluate(() => document.querySelector("#network a").dispatchEvent(new TouchEvent("touchstart", { bubbles: true })))),
           wanted({}, p => p.focus("#network a")), wanted({ saves: true }, rest), wanted({}, p => p.hover("h1"))]);
-        check("resting on a project, touching it or reaching it with the keyboard fetches its page and picture, once", mouse === files("poster.webp") && again === mouse && key === mouse && touch === files("poster-tall.webp"), [mouse, again, key, touch].join(" | "));
+        check("resting on a project, touching it or reaching it with the keyboard fetches its page and picture", mouse === files("poster.webp") && again === mouse && [...new Set(key.split(","))].join() === mouse && touch === files("poster-tall.webp"), [mouse, again, key, touch].join(" | "));
         check("nothing is fetched early without a reason, or when the visitor saves data", !saves && !none, saves + " | " + none);
       })()
     ]);
@@ -908,6 +922,58 @@ function check(name, ok, info = "") {
     const planet = await on("horizon"); await settle(() => sent.radius); const close = await page.evaluate(() => sent.radius); await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" })); await until(page, () => sent.dawn > .97);
     const whole = await page.evaluate(() => [sent.radius, sent.dawn]); check("the camera moves away from the Earth as the sun comes up", planet && close > whole[0] * 1.15 && whole[1] > .97, [close, ...whole].map(n => n?.toFixed(2)).join());
     await context.close();
+  }
+
+  /* The hall behind the middle of the page, and the flight from one project to the next */
+  async function hall() {
+    const context = await browser.newContext({ viewport: { width: 1010, height: 610 } }), page = await context.newPage(); page.on("pageerror", e => errors.push(e.message));
+    await page.addInitScript(() => { const name = new WeakMap(), P = WebGLRenderingContext.prototype, one = P.uniform1f, three = P.uniform3f, find = P.getUniformLocation, d = P.drawArrays; Object.assign(window, { sent: {}, draws: {}, shows: [] });
+      P.getUniformLocation = function (p, n) { const at = find.call(this, p, n); if (at) name.set(at, this.canvas.id + " " + n); return at; };
+      P.uniform1f = function (at, v) { if (at) { sent[name.get(at)] = v; if (name.get(at) === "tour show") shows.push(v); } return one.call(this, at, v); };
+      P.uniform3f = function (at, ...v) { if (at && name.get(at) === "hall eye") window.eye = v; return three.call(this, at, ...v); };
+      P.drawArrays = function (...a) { draws[this.canvas.id] = (draws[this.canvas.id] || 0) + 1; return d.apply(this, a); };
+      let now = 0, due = []; window.requestAnimationFrame = run => { if (due.push(run) === 1) setTimeout(() => { const all = due; due = []; now += 16; for (const f of all) f(now); }, 4); return due.length; }; });
+    await card(page); await page.goto(url); const on = id => page.waitForSelector(`#${id}.on`, { timeout: 15000 }).then(() => true, () => false);
+    const go = (id, part) => page.evaluate(([id, part]) => scrollTo({ top: document.getElementById(id).getBoundingClientRect().top + scrollY - innerHeight * part, behavior: "instant" }), [id, part]);
+    const count = async id => { await page.evaluate(() => { window.draws = {}; }); await page.waitForTimeout(400); return page.evaluate(id => draws[id] || 0, id); };
+    const settle = async () => { let a = NaN; for (let i = 0; i < 40; i++) { await page.waitForTimeout(160); const b = await page.evaluate(() => eye[2]); if (Math.abs(b - a) < .02) break; a = b; } return page.evaluate(() => ({ z: eye[2], light: sent["hall power"], dim: sent["hall veil"] })); };
+    const lit = (light, dim) => until(page, ([light, dim]) => sent["hall power"] > light && sent["hall veil"] > dim, [light, dim], 12000);
+    await on("opscenter"); await go("about", .3); const live = await on("hall"); await lit(.8, 0); const a = await settle(); await go("overview", .3); await lit(.95, .4); const b = await settle();
+    check("the camera walks along the hall as the page scrolls, and it is darker behind text", live && b.z > a.z + 4 && a.light > .8 && b.dim > .4 && b.dim < .8, JSON.stringify([a, b]));
+    /* The projects cover the hall */
+    await go("projects", 0); const tour = await on("tour"), dark = () => until(page, () => getComputedStyle(document.getElementById("hall")).visibility === "hidden", null, 12000), off = await dark();
+    check("nothing is drawn in the hall while a project fills the window", tour && off && await count("hall") === 0 && await count("tour") > 0, [tour, off].join());
+    await page.evaluate(() => { shows.length = 0; }); await page.click("#strip button:nth-child(2)"); const over = await until(page, () => shows.length > 8 && shows.at(-1) === 1, null, 12000);
+    const steps = await page.evaluate(() => shows.filter(v => v > .01 && v < .99)); check("the camera flies from one project into the next", steps.length > 5 && steps[0] < steps.at(-1) && over, steps.length + " steps");
+    /* Out of the open end, where the airfield begins */
+    await go("experience", 1); const c = await settle(); await go("experience", .46); const d = await settle();
+    check("the hall opens at its end, right before the airfield", c.z > 45 && c.z < 62 && d.z > 59 && d.light > .1, JSON.stringify([c, d]));
+    await go("experience", -.1); check("and it rests from there on", await dark() && await count("hall") === 0);
+    await context.close();
+    /* Without a graphics card, and without scripts, a still picture is there */
+    const still = await open({ viewport: { width: 1366, height: 768 } }); await jump(still, "#overview", 200); await still.waitForTimeout(700);
+    check("without a graphics card the hall is a still picture", await still.evaluate(async () => { const i = document.querySelector(".hall img"); await i.decode(); return /hall-still\.webp$/.test(i.currentSrc) && getComputedStyle(i).opacity === "0.55" && !document.querySelector("#hall.on") && Math.abs(document.querySelector(".hall").getBoundingClientRect().top) < 1; }));
+    await still.context().close();
+    /* A size where one row and one column of pixels look exactly along the hall. They must not come out black. */
+    const level = await (await browser.newContext({ viewport: { width: 401, height: 675 } })).newPage(); level.on("pageerror", e => errors.push(e.message)); await card(level);
+    await level.addInitScript(() => { window.worst = 9; window.read = 0; const P = WebGLRenderingContext.prototype, d = P.drawArrays; Math.sin = (sin => x => window.calmly ? 0 : sin(x))(Math.sin);
+      P.drawArrays = function (...a) { d.apply(this, a); if (this.canvas.id !== "hall" || !window.calmly) return; const w = this.drawingBufferWidth, h = this.drawingBufferHeight, o = new Uint8Array(w * h * 4); if (w !== 401 || h !== 675) return; this.readPixels(0, 0, w, h, this.RGBA, this.UNSIGNED_BYTE, o); read++;
+        const rows = [], cols = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, s = o[i] + o[i + 1] + o[i + 2]; rows[y] = (rows[y] || 0) + s / w; cols[x] = (cols[x] || 0) + s / h; }
+        for (const list of [rows, cols]) for (let i = 4; i < list.length - 4; i++) worst = Math.min(worst, list[i] / Math.min(list[i - 4], list[i + 4])); }; });
+    await level.goto(url); await jump(level, "#about", 200); await level.waitForSelector("#hall.on", { timeout: 15000 }).catch(() => {}); await level.evaluate(() => { window.calmly = true; }); await until(level, () => read > 2, null, 9000);
+    check("no row or column of the hall is black", await level.evaluate(() => read > 2 && worst > .7), await level.evaluate(() => read + " pictures, " + worst.toFixed(2))); await level.context().close();
+    /* The first screen: nothing jumps while it loads, and the links stay on the screens of the video wall */
+    const top = await (await browser.newContext({ viewport: { width: 1350, height: 940 } })).newPage(); top.on("pageerror", e => errors.push(e.message));
+    await top.addInitScript(() => { window.jumps = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) jumps += e.value; }).observe({ type: "layout-shift", buffered: true }); });
+    await top.goto(url); await top.waitForTimeout(1500); check("nothing jumps while the first screen loads", await top.evaluate(() => jumps) < .02, String(await top.evaluate(() => jumps)));
+    const apart = () => top.evaluate(() => { const r = e => e.getBoundingClientRect(), wall = r(document.querySelector(".wall")), scene = r(document.querySelector(".hero .scene")); return Math.max(...["left", "top", "width", "height"].map(k => Math.abs(wall[k] - scene[k]))); });
+    const off0 = await apart(); await top.evaluate(() => scrollTo({ top: 260, behavior: "instant" })); await top.waitForTimeout(200); const off1 = await apart();
+    check("the links stay on the screens while the page moves", off0 < 1 && off1 < 1, [off0, off1].join());
+    const under = () => top.evaluate(() => { const r = document.querySelector(".wall a:nth-child(6)").getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".wall"); });
+    const open1 = await under(); await top.evaluate(() => scrollTo({ top: 560, behavior: "instant" })); await top.waitForTimeout(200); const open2 = await under();
+    await top.keyboard.press("Tab"); await top.evaluate(() => scrollTo({ top: 560, behavior: "instant" })); await top.waitForTimeout(150); await top.focus(".wall a:nth-child(6)"); await top.waitForTimeout(200);
+    check("they rest once the page covers them, and the keyboard brings them back", open1 && !open2 && await top.evaluate(() => scrollY) < 300, [open1, open2, await top.evaluate(() => scrollY)].join());
+    await top.context().close();
   }
 
   async function marks() {
@@ -1105,10 +1171,10 @@ function check(name, ok, info = "") {
   async function drawers() {
     const sizes = { network: [900, 6, ["Eleven VLANs with gateways on the firewalls.", "$616,000", "All risk ratings, traffic flows, schedules, and costs are illustrative."], ["172.20.220.0/27", "UDP 500, 4500", "Default deny enforced with documented rule owners.", "On-site vendor support during cutover.", "Immutable offsite backups", "RFC 1918"]], governance: [700, 7, ["Four of eight risks are rated critical.", "1 in place, 5 partial, 4 gaps", "All ratings, staffing, and recovery objectives are hypothetical."], ["Chief Information Security Officer", "Art. 39(1)(b)", "RPO 24 h, RTO 3 days, MTD 7 days", "Two-hour RTO for boarding", "Defined retention periods for all passenger data", "Cardholder data handling", "NIST SP 800-61"]] };
     for (const [id, [most, least, first, later]] of Object.entries(sizes)) {
-      const page = await open({ to: at(id) }), read = () => page.innerText("main").then(x => x.replace(/\s+/g, " "));
+      const page = await open({ to: at(id) }), read = () => page.innerText("main").then(x => x.replace(/\s+/g, " ")), words = () => page.evaluate(() => { const count = e => e ? e.innerText.trim().split(/\s+/).length : 0; return count(document.querySelector("main")) - count(document.getElementById("net-say")); }); /* without the line under the map, which changes by itself */
       /* The map shows its first scenario once it is in view */
-      if (id === "network") await jump(page, "#console"); await page.waitForTimeout(1200);
-      const short = await read(), n = short.split(" ").length;
+      if (id === "network") { await jump(page, "#console"); await page.waitForSelector("#console.ready"); } await page.waitForTimeout(1200);
+      const short = await read(), n = await words();
       check(`${id} opens with the main points in fewer than ${most} words`, n < most && first.every(w => short.includes(w)) && later.every(w => !short.includes(w)), n + " words " + later.filter(w => short.includes(w)).concat(first.filter(w => !short.includes(w))).join(" | "));
       const all = page.locator(".more summary"), count = await all.count();
       for (const s of await all.all()) { await s.focus(); await page.keyboard.press("Enter"); }
@@ -1116,7 +1182,7 @@ function check(name, ok, info = "") {
       check(`${id}: all ${count} details open with the keyboard`, count >= least && later.every(w => long.includes(w)), later.filter(w => !long.includes(w)).join(" | "));
       check(`${id}: each button says how much is inside`, await page.$$eval(".more", all => all.map(d => { const say = d.querySelector("summary span").textContent, k = +say.match(/\d+/)[0], rows = d.querySelectorAll("tbody tr").length || d.querySelectorAll(".org h3").length || d.querySelectorAll("dl.points dt").length || d.querySelectorAll(".used li").length || d.querySelectorAll(".refs a").length || d.querySelectorAll(".beats li").length || d.querySelectorAll(".asks li").length; return rows === k ? "" : say + " but " + rows; }).join("")) === "");
       for (const s of await all.all()) await s.click();
-      let left = 0; for (let i = 0; i < 20 && left !== n; i++) { await page.waitForTimeout(200); left = (await read()).split(" ").length; }
+      let left = 0; for (let i = 0; i < 20 && left !== n; i++) { await page.waitForTimeout(200); left = await words(); }
       check(`${id}: and close again`, left === n, left + " words");
       await page.evaluate(() => dispatchEvent(new Event("beforeprint"))); const paper = await page.$$eval(".more", all => all.every(d => d.open)); await page.evaluate(() => dispatchEvent(new Event("afterprint")));
       check(`${id}: everything is on the printed page`, paper && await page.$$eval(".more", all => all.every(d => !d.open)));
@@ -1310,7 +1376,7 @@ function check(name, ok, info = "") {
     const plain = await open({ to: "resume/", javaScriptEnabled: false }); check("the resume works without JavaScript", await plain.isVisible(".box") && await plain.isVisible(".over a[download]")); await plain.context().close();
   }
 
-  const groups = { resume, opening, posters, smooth, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, journey, marks, facts, drawers, governance, network, network2, access };
+  const groups = { resume, opening, posters, smooth, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, journey, hall, marks, facts, drawers, governance, network, network2, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

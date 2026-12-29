@@ -88,7 +88,8 @@ function pace(gap, waiting) {
   else if (each < 40 && (enough || sharp * .8 < least)) enough = true;
   else { was ??= { each, sharp }; sharp *= .8; enough = false; }
 }
-/* limit: how far dragging can turn the view before it drifts back. Without one it turns all the way around. */
+/* scene: where the camera is now. With rest: true nothing is drawn, for a scene that can't be seen.
+   limit: how far dragging can turn the view before it drifts back. Without one it turns all the way around. */
 export async function stage(id, make, scene, limit) {
   /* A poster does not move with the page, so its box says whether it is in view */
   const canvas = $(id), seen = canvas.closest(".poster") ?? canvas, g = sharp < least ? null : await make(canvas, $(id + "-box"));
@@ -100,7 +101,7 @@ export async function stage(id, make, scene, limit) {
     if (done) break;
     await new Promise(requestAnimationFrame);
   }
-  let spin = 0, push = 0, held2 = null, begin = null;
+  let spin = 0, push = 0, held2 = null, begin = null, resting = false;
   /* Back to the still picture. A canvas that is switched off turns white, so it fades out first. */
   const stop = lost => {
     acts.delete(seen); watch.unobserve(seen); canvas.classList.remove("on");
@@ -112,8 +113,11 @@ export async function stage(id, make, scene, limit) {
     for (const i of [0, 1]) lean[i] = toward(lean[i], pointer[i], .045, gap);
     if (held2 === null) { spin += push * gap * .06; push = toward(push, 0, .05, gap); if (limit) spin = toward(spin, 0, .015, gap); }
     if (limit) spin = Math.max(-limit, Math.min(limit, spin));
-    const { width: w, height: h } = canvas.getBoundingClientRect();
-    const done = g.draw({ time: time - begin, sharp: Math.min(sharp, Math.sqrt(2.4e6 / (w * h || 1))), lean, spin, gap, ...scene(gap) });
+    const { width: w, height: h } = canvas.getBoundingClientRect(), now = scene(gap);
+    /* A scene that rests is not on the screen at all, so nothing has to be put together from it */
+    if (resting !== !!now.rest) canvas.style.visibility = (resting = !!now.rest) ? "hidden" : "";
+    if (resting) return;
+    const done = g.draw({ time: time - begin, sharp: Math.min(sharp, Math.sqrt(2.4e6 / (w * h || 1))), lean, spin, gap, ...now });
     if (done === null) return stop(true);
     if (gap && !still()) pace(gap, !done);
     if (!done) { begin = time; return; }
@@ -197,12 +201,12 @@ async function ahead(to) {
     await Promise.all(files.filter(Boolean).map(get));
   } catch { /* Then it loads when it is opened */ }
 }
-let resting = 0;
+const resting = {}; /* one for each way: the page can move under a mouse that lies still while the keyboard is used */
 const approach = (e, wait) => {
-  clearTimeout(resting);
+  clearTimeout(resting[e.type]);
   const a = e.target.closest?.("a[href]"), to = a && new URL(a.href);
   if (!to || to.origin !== location.origin || !to.pathname.endsWith("/") || known.has(to.pathname) || navigator.connection?.saveData) return;
-  wait ? resting = setTimeout(ahead, wait, to) : ahead(to);
+  if (wait) resting[e.type] = setTimeout(ahead, wait, to); else ahead(to);
 };
 document.addEventListener("pointerover", e => { if (e.pointerType === "mouse") approach(e, 80); });
 document.addEventListener("focusin", e => approach(e, 80));
