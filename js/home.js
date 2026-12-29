@@ -1,5 +1,5 @@
 /* The homepage: the operations center, the overview, the project cards, the timeline and the skills map */
-const { $, $$, root, calm, load, soon, near, still, animate, stage, onScroll, nav } = await import("./app.js" + new URL(import.meta.url).search);
+const { $, $$, root, calm, load, soon, near, still, animate, stage, onScroll, toward, nav } = await import("./app.js" + new URL(import.meta.url).search);
 
 /* ---------- The address of a project ----------
    Before version 8.0 every project was a section of this page. Old links such as /#cloudtrail open the page of that project. */
@@ -72,21 +72,21 @@ $("hold").addEventListener("click", skip);
    and out again along the runway, and last away from the Earth as the sun comes up. */
 const part = n => Math.max(0, Math.min(1, n));
 /* The camera follows the page softly, not in steps */
-const soft = () => { let at; return goal => at = at === undefined || Math.abs(goal - at) < 1e-4 ? goal : at + (goal - at) * .14; };
+const soft = () => { let at; return (goal, gap) => at = at === undefined || Math.abs(goal - at) < 1e-4 ? goal : toward(at, goal, .14, gap); };
 onScroll(() => { if (!still() && scrollY < innerHeight * 1.2) scene.parentNode.style.setProperty("--go", part(scrollY / scene.offsetHeight).toFixed(4)); });
 function scenes() {
   if (calm.matches || navigator.connection?.saveData) return lit();
-  const [into, land, rise, away] = [soft(), soft(), soft(), soft()], work = $("experience"), last = $("contact");
-  stage("opscenter", async (canvas, box) => (await load("opscenter")).createRoom(canvas, box, dark()), () => ({ rise: into(part(scrollY / scene.offsetHeight)), over, dive: flight(), begin, hurry: still() ? 0 : hurry }), .30)
+  const [into, land, rise, away] = [soft(), soft(), soft(), soft()], work = $("experience"), last = $("contact"), ahead = "250% 0px"; /* two and a half screens before they are in view */
+  stage("opscenter", async (canvas, box) => (await load("opscenter")).createRoom(canvas, box, dark()), gap => ({ rise: into(part(scrollY / scene.offsetHeight), gap), over, dive: flight(), begin, hurry: still() ? 0 : hurry }), .30)
     .then(again => again ? $("hold").addEventListener("click", again) : lit());
-  near(work, () => stage("airfield", async (canvas, box) => (await load("airfield")).createAirfield(canvas, box), () => {
+  near(work, () => stage("airfield", async (canvas, box) => (await load("airfield")).createAirfield(canvas, box), gap => {
     const top = work.getBoundingClientRect().top / innerHeight;
-    return { land: land(part((.72 - top) / .8)), rise: rise(part(-.12 - top)) };
-  }, .30), "300px");
-  near(last, () => stage("horizon", async (canvas, box) => (await load("globe")).createGlobe(canvas, box, { map: innerWidth < 760 ? "earth-small.webp" : "earth.webp", dawn: 1, sun: [-.20, .42, -.90], pitch: .75, yaw: 1.5 }), () => {
+    return { land: land(part((.72 - top) / .8), gap), rise: rise(part(-.12 - top), gap) };
+  }, .30), ahead);
+  near(last, () => stage("horizon", async (canvas, box) => (await load("globe")).createGlobe(canvas, box, { map: innerWidth < 760 ? "earth-small.webp" : "earth.webp", dawn: 1, sun: [-.20, .42, -.90], pitch: .75, yaw: 1.5 }), gap => {
     const { bottom, height } = last.getBoundingClientRect();
-    return { near: away(part((bottom - innerHeight) / Math.min(height, innerHeight) / (innerWidth < 760 ? .45 : .8))) };
-  }));
+    return { near: away(part((bottom - innerHeight) / Math.min(height, innerHeight) / (innerWidth < 760 ? .45 : .8)), gap) };
+  }), ahead);
 }
 if (document.readyState === "complete") setTimeout(scenes, 60); else addEventListener("load", () => setTimeout(scenes, 60));
 
@@ -94,9 +94,9 @@ if (document.readyState === "complete") setTimeout(scenes, 60); else addEventLis
 const me = $("about"), said = $$(".bio p", me);
 me.classList.toggle("reads", !calm.matches);
 onScroll(() => {
-  const r = me.getBoundingClientRect();
+  const r = me.getBoundingClientRect(), read = said.filter(p => p.getBoundingClientRect().top < innerHeight * .74);
   me.style.setProperty("--lit", calm.matches ? 1 : Math.max(0, Math.min(1, (innerHeight - r.top) / (innerHeight * .8))).toFixed(3));
-  for (const p of said) if (p.getBoundingClientRect().top < innerHeight * .74) p.classList.add("lit");
+  for (const p of read) p.classList.add("lit");
 });
 
 /* ---------- Projects ---------- */
@@ -107,9 +107,9 @@ if (!calm.matches && !navigator.connection?.saveData) soon(async () => (await lo
 /* ---------- The timeline lights up as you read it ---------- */
 const line = document.querySelector(".log"), stops = [...line.children];
 onScroll(() => {
-  const r = line.getBoundingClientRect(), at = calm.matches ? r.height : innerHeight * .62 - r.top;
+  const r = line.getBoundingClientRect(), at = calm.matches ? r.height : innerHeight * .62 - r.top, past = stops.map(li => li.offsetTop < at);
   line.style.setProperty("--lit", Math.max(0, Math.min(1, at / r.height)));
-  for (const li of stops) li.classList.toggle("past", li.offsetTop < at);
+  stops.forEach((li, i) => li.classList.toggle("past", past[i]));
 });
 
 /* ---------- Skills map ----------

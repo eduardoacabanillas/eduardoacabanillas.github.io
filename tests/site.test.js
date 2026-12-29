@@ -827,6 +827,64 @@ function check(name, ok, info = "") {
     }));
   }
 
+  /* Smooth movement: every picture on phones too, the same speed on every screen, fewer pixels before it stutters, and pages that are fetched early */
+  async function smooth() {
+    /* The time between two pictures is made up, so the result does not depend on this computer. It can depend on how many pixels the room has.
+       The drawing itself is left out, because only its timing counts here. */
+    const visit = async (to, pause, more = {}) => {
+      const page = await (await browser.newContext({ viewport: { width: 820, height: 560 }, ...more })).newPage(); page.on("pageerror", e => errors.push(e.message)); await card(page);
+      await page.addInitScript(`{ const name = new WeakMap(), P = WebGLRenderingContext.prototype, find = P.getUniformLocation, one = P.uniform1f, pause = ${pause}; let due = [], first = 0; Object.assign(window, { now: 0, turns: 0, drawn: new Set(), way: [], size: 0 });
+        P.getUniformLocation = function (p, n) { const at = find.call(this, p, n); if (at) name.set(at, n); return at; };
+        P.uniform1f = function (at, v) { if (at && name.get(at) === "push") way.push([now, v]); return one.call(this, at, v); };
+        for (const k of ["drawArrays", "drawElements"]) P[k] = function () { drawn.add(turns); first ||= this.canvas.width * this.canvas.height; size = this.canvas.width * this.canvas.height / first; };
+        window.requestAnimationFrame = run => { if (due.push(run) === 1) setTimeout(() => { const all = due; due = []; turns++; now += pause(size); for (const f of all) f(now); }, 4); return due.length; }; }`);
+      await page.goto(url + to); return page;
+    };
+    const after = (page, ms) => page.evaluate(() => now).then(from => until(page, end => now > end, from + ms, 20000));
+    const on = (page, id) => page.waitForSelector(`#${id}.on`, { timeout: 15000 }).then(() => true, () => false);
+    await Promise.all([
+      (async () => {
+        const out = [];
+        for (const [to, id] of [["", "opscenter"], [at("network"), "poster"]]) {
+          const page = await visit(to, "() => 16.7", { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }); await on(page, id); await until(page, () => !document.querySelector(".opens")); await after(page, 300);
+          await page.evaluate(() => { drawn.clear(); window.from = turns; }); await after(page, 1500); out.push(await page.evaluate(() => drawn.size / (turns - from))); await page.context().close();
+        }
+        check("phones draw every picture of the scenes, not half of them", out.every(n => n > .96), out.map(n => n.toFixed(2)).join());
+      })(),
+      (async () => {
+        const out = [];
+        for (const pause of [33.4, 16.7, 8.35]) {
+          const page = await visit("#home", `() => ${pause}`); await on(page, "opscenter"); await after(page, 1200);
+          await page.evaluate(() => { dispatchEvent(new Event("wheel")); way.length = 0; window.from = now; scrollTo({ top: 280, behavior: "instant" }); }); await after(page, 600);
+          out.push(await page.evaluate(() => [100, 200, 400].map(ms => way.reduce((a, b) => Math.abs(b[0] - from - ms) < Math.abs(a[0] - from - ms) ? b : a)[1]))); await page.context().close();
+        }
+        check("the camera moves equally fast at 30, 60 and 120 pictures a second", [0, 1, 2].every(i => Math.max(...out.map(o => o[i])) - Math.min(...out.map(o => o[i])) < .09) && out[1][0] < out[1][2] - .1, out.map(o => o.map(n => n.toFixed(2)).join(" ")).join(" | "));
+      })(),
+      (async () => {
+        const saver = await visit("", "() => 33.4"); await on(saver, "opscenter"); await after(saver, 9000);
+        const kept = await saver.evaluate(() => [size, document.querySelector("#opscenter").matches(".on")]); await saver.context().close();
+        check("a phone that saves power at 30 pictures a second keeps the live scene, and keeps it sharp", kept[0] === 1 && kept[1], kept.join());
+        const weak = await visit("", "size => size > .5 ? 36 : 16.7"); await on(weak, "opscenter"); await after(weak, 6000);
+        const less = await weak.evaluate(() => [size, document.querySelector("#opscenter").matches(".on")]); await weak.context().close();
+        check("a device that can't keep up gets fewer pixels and keeps moving", less[0] < .5 && less[0] > .2 && less[1], less.join());
+      })(),
+      (async () => {
+        const page = await visit("", "() => 16.7"); await on(page, "opscenter");
+        await page.evaluate(() => scrollTo({ top: document.getElementById("experience").offsetTop - innerHeight * 3, behavior: "instant" }));
+        check("the airfield is ready before it comes into view", await on(page, "airfield") && await page.evaluate(() => document.getElementById("airfield").getBoundingClientRect().top > innerHeight * 1.2)); await page.context().close();
+      })(),
+      (async () => {
+        const wanted = async (more, act) => { const page = await (await browser.newContext({ viewport: { width: 1366, height: 768 }, ...more })).newPage(), got = []; page.on("pageerror", e => errors.push(e.message)); if (more.saves) await page.addInitScript(() => Object.defineProperty(navigator, "connection", { value: { saveData: true } })); await page.goto(url); await page.waitForTimeout(1200); page.on("request", r => got.push(r.url().slice(url.length).split("?")[0])); await act(page); const found = () => got.filter(f => /secure-network|project\.|resume/.test(f)); for (let i = 0; i < 40 && found().length < 4 && (i < 4 || found().length); i++) await page.waitForTimeout(200); await page.waitForTimeout(300); await page.context().close(); return found().sort().join(); };
+        const rest = page => page.hover(".wall a:nth-child(2)"), dir = "projects/secure-network-architecture/", files = pic => ["js/project.js", "project.css", dir, dir + pic].sort().join();
+        const [mouse, again, touch, key, saves, none] = await Promise.all([wanted({}, rest), wanted({}, async p => { await rest(p); await p.waitForTimeout(500); await p.hover("h1"); await rest(p); }),
+          wanted({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }, p => p.evaluate(() => document.querySelector("#network a").dispatchEvent(new TouchEvent("touchstart", { bubbles: true })))),
+          wanted({}, p => p.focus("#network a")), wanted({ saves: true }, rest), wanted({}, p => p.hover("h1"))]);
+        check("resting on a project, touching it or reaching it with the keyboard fetches its page and picture, once", mouse === files("poster.webp") && again === mouse && key === mouse && touch === files("poster-tall.webp"), [mouse, again, key, touch].join(" | "));
+        check("nothing is fetched early without a reason, or when the visitor saves data", !saves && !none, saves + " | " + none);
+      })()
+    ]);
+  }
+
   /* One camera through the page: into the operations center, over the airfield, away from the Earth */
   async function journey() {
     const context = await browser.newContext({ viewport: { width: 640, height: 480 } }), page = await context.newPage(); page.on("pageerror", e => errors.push(e.message));
@@ -1252,7 +1310,7 @@ function check(name, ok, info = "") {
     const plain = await open({ to: "resume/", javaScriptEnabled: false }); check("the resume works without JavaScript", await plain.isVisible(".box") && await plain.isVisible(".over a[download]")); await plain.context().close();
   }
 
-  const groups = { resume, opening, posters, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, journey, marks, facts, drawers, governance, network, network2, access };
+  const groups = { resume, opening, posters, smooth, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, journey, marks, facts, drawers, governance, network, network2, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

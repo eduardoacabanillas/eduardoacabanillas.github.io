@@ -9,6 +9,8 @@
    wall.webp: the eight screens from close by, in two rows of four. Phones load wall-small.webp.
    room-light.webp: ten small pictures of the room. Each one says how much of the light at a place comes from one lamp:
    the eight screens, the monitors and the lights in the ceiling. With them the room can start in the dark. */
+const { bitmap, toward } = await import("./app.js" + new URL(import.meta.url).search);
+
 /* Where things are in the room, in meters, from the 3D model the picture was made with.
    camera: turns a place in the room into a place in the picture. */
 const camera = [
@@ -219,18 +221,17 @@ export function createRoom(canvas, box, open) {
   const texture = (unit, image) => {
     if (gone) return;
     gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image); image.close?.();
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     ready++;
   };
-  const fetched = src => { const i = new Image(); i.src = src; return i; };
-  [box.querySelector("img"), fetched("room-depth.webp"), fetched("room-mask.webp")].forEach((image, unit) => image.decode().then(() => texture(unit, image), () => {}));
+  [box.querySelector("img").currentSrc, "room-depth.webp", "room-mask.webp"].forEach((src, unit) => bitmap(src).then(image => texture(unit, image), () => {}));
   /* The sharper picture of the screens comes last. It is seen from near and from far, so it needs smaller copies of itself. */
   let crisp = 0, sharper = false;
   const wide = innerWidth > 760;
   if (gl.getParameter(gl.MAX_TEXTURE_SIZE) >= (wide ? 4096 : 2048)) {
-    const image = fetched(wide ? "wall.webp" : "wall-small.webp"), smooth = gl.getExtension("EXT_texture_filter_anisotropic");
-    image.decode().then(() => {
+    const smooth = gl.getExtension("EXT_texture_filter_anisotropic");
+    bitmap(wide ? "wall.webp" : "wall-small.webp").then(image => {
       if (gone) return;
       texture(3, image); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       if (smooth) gl.texParameterf(gl.TEXTURE_2D, smooth.TEXTURE_MAX_ANISOTROPY_EXT, 4);
@@ -238,7 +239,7 @@ export function createRoom(canvas, box, open) {
     }, () => {});
   }
   /* Only for the opening. Without it the room is simply lit from the start. */
-  if (open) { const image = fetched("room-light.webp"); image.decode().then(() => { texture(4, image); ready--; lamp = true; }, () => lamp = false); }
+  if (open) { bitmap("room-light.webp").then(image => { texture(4, image); ready--; lamp = true; }, () => lamp = false); }
   canvas.addEventListener("webglcontextlost", () => gone = true);
 
   /* ---- The lights that travel. Each one: place, how near, strength, size, shape ----
@@ -300,7 +301,7 @@ export function createRoom(canvas, box, open) {
   return {
     /* over: the number of the screen under the pointer, or -1. dive: from 0 to 1, how far the camera has flown into it.
        begin(): called once, just before the first picture. True when the room should start in the dark. hurry: how fast the opening goes, or 0 to end it. */
-    draw({ time, sharp, lean, spin = 0, rise = 0, over = -1, dive = 0, begin, hurry = 1 }) {
+    draw({ time, sharp, lean, spin = 0, gap = 0, rise = 0, over = -1, dive = 0, begin, hurry = 1 }) {
       if (gone || gl.isContextLost()) return null;
       if (ready < 3 || !linked && quiet && all.some(o => !gl.getProgramParameter(o.program, quiet.COMPLETION_STATUS_KHR))) return false;
       if (!linked) { if (all.some(o => !gl.getProgramParameter(o.program, gl.LINK_STATUS))) return null; all.forEach(finish); linked = true; }
@@ -318,8 +319,8 @@ export function createRoom(canvas, box, open) {
       /* The camera drifts by itself, follows the pointer, and turns further when it is dragged */
       const move = [(Math.sin(time * .13) * .40 + lean[0] * .95) * .020 - spin * .16, (Math.sin(time * .17 + 1) * .28 + lean[1] * .75) * .012], push = rise * 1.9 + .012 + Math.sin(time * .09) * .012 + close * .35;
       if (over !== lit[0]) { if (lit[1] > .02) { lit[2] = lit[0]; lit[3] = lit[1]; } lit[0] = over; lit[1] = 0; }
-      lit[1] += ((over < 0 ? 0 : 1) - lit[1]) * .16; lit[3] *= .84;
-      if (sharper && crisp < 1) crisp = Math.min(1, crisp + .04);
+      lit[1] = toward(lit[1], over < 0 ? 0 : 1, .16, gap); lit[3] = toward(lit[3], 0, .16, gap);
+      if (sharper && crisp < 1) crisp = Math.min(1, crisp + gap / 400);
       const at = [r.left - area.left, r.top - area.top, r.width, r.height];
       /* It stays beside the text: the left edge of the wall does not move, or its middle on a phone */
       if (close) { const more = close * .5; at[0] -= r.width * (innerWidth > 1000 ? .41 : .63) * more; at[1] -= r.height * .42 * more; at[2] *= 1 + more; at[3] *= 1 + more; }

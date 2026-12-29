@@ -121,6 +121,14 @@ On a first visit the room starts in the dark. The eight screens come on from lef
 
 Scrolling moves the camera of the three live scenes. `js/home.js` works out how far the page has moved and hands it to each scene: `rise` for the operations center, `land` and `rise` for the airfield, and `near` for the Earth. The room also moves a little by itself (`--go` in `style.css`), and the links over its screens move with it. With reduced motion, the still pictures stay.
 
+### Smooth movement
+
+- `js/app.js` has one loop for everything that moves. Movement toward a goal goes through `toward`, which counts time, so it is equally fast at 30, 60 or 120 pictures a second.
+- `pace` watches how fast the pictures follow each other. A device that can't keep up gets fewer pixels, and with too few the still picture comes back.
+- The airfield and the Earth have `prepare`, which builds them in small steps. That starts two and a half screens before they are in view.
+- `bitmap` unpacks a picture for the graphics card in the background.
+- `ahead` fetches the files of a page when a link to it is touched, rested on or reached with the keyboard.
+
 ### Details that open on request
 
 On the network and governance pages, `<details class="more">` holds what is not needed at first sight. The line on it names what is inside and how much, such as "IP addressing, 11 VLANs". The tests compare that number with the contents. These parts work without scripts, and they are all open on paper.

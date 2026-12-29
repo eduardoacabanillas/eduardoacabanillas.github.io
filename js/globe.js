@@ -3,6 +3,7 @@
    The second pass adds the network connections on top.
    The relief and the city lights are NASA data, the coastlines are Natural Earth. The network traffic is made up. */
 
+const { bitmap } = await import("./app.js" + new URL(import.meta.url).search);
 const sphereShader = `
 precision highp float;
 uniform vec2 size, center;
@@ -207,37 +208,43 @@ export function createGlobe(canvas, box, { map, sun = [.86, .44, .02], dawn = 0,
 
   const light = sun.map(v => v / Math.hypot(...sun));
   let ready = false, image = null, gone = false;
-  const picture = new Image();
-  picture.onload = () => { image = picture; };
-  picture.src = map;
+  bitmap(map).then(i => { gone ? i.close?.() : image = i; }, () => { gone = true; });
 
   const buffers = {};
   let count = 0, dots = 0;
-  function setup() {
-    const g = shapes();
-    count = g.index.length; dots = g.node.length / 3;
-    const put = (name, data, kind = gl.ARRAY_BUFFER, Type = Float32Array) => { buffers[name] = gl.createBuffer(); gl.bindBuffer(kind, buffers[name]); gl.bufferData(kind, new Type(data), gl.STATIC_DRAW); };
-    put("full", [-1, -1, 3, -1, -1, 3]);
-    for (const n of ["at", "next", "info", "node", "corner"]) put(n, g[n]);
-    put("index", g.index, gl.ELEMENT_ARRAY_BUFFER, Uint16Array);
-    for (const p of all) for (const n of ["size", "center", "radius", "dist", "time", "dawn", "sun", "turn", "map", "wide"]) p.at[n] = gl.getUniformLocation(p.program, n);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, image);
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    gl.blendFunc(gl.ONE, gl.ONE);
+  /* Built in small steps, so the page never stops for it */
+  const steps = [
+    ...all.map(p => () => { if (!gl.getProgramParameter(p.program, gl.LINK_STATUS)) return null; for (const n of ["size", "center", "radius", "dist", "time", "dawn", "sun", "turn", "map", "wide"]) p.at[n] = gl.getUniformLocation(p.program, n); }),
+    () => {
+      const g = shapes();
+      count = g.index.length; dots = g.node.length / 3;
+      const put = (name, data, kind = gl.ARRAY_BUFFER, Type = Float32Array) => { buffers[name] = gl.createBuffer(); gl.bindBuffer(kind, buffers[name]); gl.bufferData(kind, new Type(data), gl.STATIC_DRAW); };
+      put("full", [-1, -1, 3, -1, -1, 3]);
+      for (const n of ["at", "next", "info", "node", "corner"]) put(n, g[n]);
+      put("index", g.index, gl.ELEMENT_ARRAY_BUFFER, Uint16Array);
+    },
+    () => {
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, gl.LUMINANCE, gl.UNSIGNED_BYTE, image); image.close?.();
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.blendFunc(gl.ONE, gl.ONE); ready = true;
+    }
+  ];
+  /* Does one step. True when everything is there, false while preparing, null if it can't work. */
+  function prepare() {
+    if (gone || gl.isContextLost()) return null;
+    if (!ready && image && !(quiet && all.some(p => !gl.getProgramParameter(p.program, quiet.COMPLETION_STATUS_KHR))) && steps.shift()() === null) return null;
+    return ready;
   }
   const feed = list => list.forEach(([name, n], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, buffers[name]); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); });
 
   return {
+    prepare,
     /* Draws one frame. True once there is a picture, false while preparing, null if it can't work. */
     /* near: 1 is close to the edge of the planet, before sunrise. 0 is the whole view. */
     draw({ time, sharp = 1, lean = [0, 0], spin = 0, near = 0 }) {
       if (gone || gl.isContextLost()) return null;
-      if (!ready) {
-        if (!image || quiet && all.some(p => !gl.getProgramParameter(p.program, quiet.COMPLETION_STATUS_KHR))) return false;
-        if (all.some(p => !gl.getProgramParameter(p.program, gl.LINK_STATUS))) return null;
-        setup(); ready = true;
-      }
+      if (!ready) return prepare() && false;
       const a = canvas.getBoundingClientRect(), b = box.getBoundingClientRect();
       const W = Math.round(a.width * sharp), H = Math.round(a.height * sharp);
       if (!W || !H) return true;
@@ -263,6 +270,6 @@ export function createGlobe(canvas, box, { map, sun = [.86, .44, .02], dawn = 0,
       return true;
     },
     /* Gives the memory on the graphics card back */
-    dispose() { if (gone) return; gone = true; picture.onload = null; gl.getExtension("WEBGL_lose_context")?.loseContext(); }
+    dispose() { if (gone) return; gone = true; gl.getExtension("WEBGL_lose_context")?.loseContext(); }
   };
 }

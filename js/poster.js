@@ -2,6 +2,7 @@
    Next to every picture is a small one that says how near everything is. With it, the camera can move forward into the scene as the page
    scrolls, drift a little, and follow the pointer: near things grow and move more than far things.
    Light travels along the cables. Their paths come from the 3D model the picture was made with (js/paths.js). */
+const { bitmap } = await import("./app.js" + new URL(import.meta.url).search);
 const spot = `attribute vec2 spot; void main() { gl_Position = vec4(spot, 0., 1.); }`;
 const paint = `precision highp float; uniform sampler2D picture, depth; uniform vec4 box; uniform vec2 whole, move, goal; uniform float push, time;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -43,15 +44,14 @@ export function createPoster(canvas, image, paths) {
   const textures = [gl.createTexture(), gl.createTexture()];
   const put = (unit, picture) => {
     gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, textures[unit]);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture); picture.close?.();
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   };
   async function change() {
-    const src = now = image.currentSrc, depth = new Image(), tall = src.includes("-tall"); ready = false;
-    depth.src = src.replace(/(-tall)?\.webp/, "$1-depth.webp");
-    try { await Promise.all([image.decode(), depth.decode()]); } catch { if (now === src) gone = true; return; }
+    const src = now = image.currentSrc, tall = src.includes("-tall"), twin = src.replace(/(-tall)?\.webp/, "$1-depth.webp"); let both; ready = false;
+    try { both = await Promise.all([bitmap(src), bitmap(twin)]); } catch { if (now === src) gone = true; return; }
     if (gone || now !== src) return;
-    put(0, image); put(1, depth); shot = paths[tall ? "tall" : "wide"]; ready = true;
+    both.forEach((picture, unit) => put(unit, picture)); shot = paths[tall ? "tall" : "wide"]; ready = true;
   }
   change();
   canvas.addEventListener("webglcontextlost", () => gone = true);

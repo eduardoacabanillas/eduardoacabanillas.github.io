@@ -6,7 +6,15 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 12.1 (December 28, 2026)
+## 12.2 (December 29, 2026)
+
+- The live scenes draw every picture on phones too. Before, they drew every second one to save battery.
+- When a device can't keep up, the scenes get fewer pixels before the movement stutters. A phone that saves power shows only 30 pictures a second whatever the scenes do, so there they stay sharp.
+- The airfield and the Earth are built in small steps before they come into view, and pictures for the graphics card are unpacked in the background. The page no longer stops for them while it scrolls.
+- Camera movement counts time instead of pictures, so it is equally fast on every screen.
+- Resting on a link to another page, touching it or reaching it with the keyboard fetches the files of that page, so it opens right away. Visitors who save data are left out.
+
+## 12.1 (December 28, 2026, `1cd3bf9`)
 
 - The replays of CloudTrail, Wireshark and phishing stay clear of the text above them. When the page was scrolled only part of the way, mostly on phones, the project facts covered the top of the replay and cut it off in a hard line. Now the scene stands below the facts and moves up with the page, and the dark ground of the title ends softly.
 

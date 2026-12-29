@@ -1,5 +1,5 @@
 /* The project pages. Each part only runs on a page that has it. */
-const { $, $$, calm, load, near, soon, still, animate, stage, onScroll } = await import("./app.js" + new URL(import.meta.url).search);
+const { $, $$, calm, load, near, soon, still, animate, stage, onScroll, toward } = await import("./app.js" + new URL(import.meta.url).search);
 
 /* ---------- The picture that fills the first screen ----------
    The page slides over it while the camera goes forward. Without a graphics card the picture just grows a little. */
@@ -9,7 +9,7 @@ if ($("poster")) {
   onScroll(() => { gone = part(scrollY / box.offsetHeight); if (!still() && gone < 1) box.style.setProperty("--go", gone.toFixed(4)); });
   if (!calm.matches && !navigator.connection?.saveData) soon(async () => {
     const [{ createPoster }, { paths }] = await Promise.all([load("poster"), load("paths")]);
-    stage("poster", canvas => createPoster(canvas, picture, paths[page.dataset.project]), () => ({ go: at += Math.abs(gone - at) < 5e-4 ? gone - at : (gone - at) * .16 }), .30);
+    stage("poster", canvas => createPoster(canvas, picture, paths[page.dataset.project]), gap => ({ go: at = gone === 1 || Math.abs(gone - at) < 5e-4 ? gone : toward(at, gone, .16, gap) }), .30);
   });
 }
 
@@ -126,12 +126,12 @@ function player({ steps, make, tell, mine = () => {}, alone = () => {} }) {
   /* The film starts behind the title and is by itself one screen further down. part: how far the page is on the way there. go: the same, but softer.
      above and below: the header, and the stages in front of the film. rest: how much of the window the title still covers. */
   const title = document.querySelector(".cinema > .title"), foot = steps[0].closest("figcaption, ol"), set = canvas.parentNode, ready = () => still() ? Math.round(there) : there;
-  let there = 0, go = 0, above = 0, below = 0, rest = 0;
+  let there = 0, go = 0, above = 0, below = -1, rest = 0, wide = -1;
   function measure() {
     const r = figure.getBoundingClientRect(), first = title.offsetHeight, was = inView, before = [Math.round(there), rest].join();
-    figure.style.setProperty("--first", first + "px");
-    above = document.querySelector(".bar").offsetHeight; below = Math.max(0, Math.round(r.top + first + set.offsetHeight - foot.getBoundingClientRect().top));
-    figure.style.setProperty("--low", below + "px");
+    if (first !== wide) figure.style.setProperty("--first", (wide = first) + "px");
+    above = document.querySelector(".bar").offsetHeight; const low = Math.max(0, Math.round(r.top + first + set.offsetHeight - foot.getBoundingClientRect().top));
+    if (low !== below) figure.style.setProperty("--low", (below = low) + "px");
     there = part(-r.top / first); rest = Math.max(0, r.top + first); inView = rest < innerHeight * .36 && r.bottom > innerHeight * .55;
     if (inView !== was) auto();
     if (still() && before !== [Math.round(there), rest].join()) redraw();
@@ -197,7 +197,7 @@ function player({ steps, make, tell, mine = () => {}, alone = () => {} }) {
       if (turn < 1) { const q = ease(turn); s.forEach((v, i) => s[i] = old[i] + (v - old[i]) * q); }
       last = s;
       /* Behind the title, the scene stands to the side of it, or above it on a phone */
-      const goal = ready(), lens = film.film; go = still() || Math.abs(goal - go) < 5e-4 ? goal : go + (goal - go) * .16;
+      const goal = ready(), lens = film.film; go = still() || Math.abs(goal - go) < 5e-4 ? goal : toward(go, goal, .16, gap);
       const k = ease(go), tall = innerWidth / innerHeight < .8, shot = k < 1 ? s.map((v, i) => i < 6 ? film.first[i] + (v - film.first[i]) * k : v) : s;
       /* As long as the title covers a part of the window, the scene stands below it and moves up with the page */
       const down = k * (rest + Math.min(44, rest * .5)); lens.above = above + down; lens.below = below - down; lens.named = part((k - .55) / .35);

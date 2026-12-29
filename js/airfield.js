@@ -357,28 +357,33 @@ export function createAirfield(canvas, box) {
     put(name + "At", at, gl.ARRAY_BUFFER, Float32Array, use); put(name + "Tint", tint, gl.ARRAY_BUFFER, Float32Array, use); put(name + "Info", info, gl.ARRAY_BUFFER, Float32Array, use);
     count[name] = at.length / 3;
   };
-  function setup() {
-    put("full", [-1, -1, 3, -1, -1, 3]);
-    for (const [n, m] of [["jet", plane()], ["town", town()]]) { put(n + "At", m.at); put(n + "Normal", m.normal); put(n + "Kind", m.kind); count[n] = m.kind.length; }
-    const w = lines();
-    put("lineAt", w.at); put("lineNext", w.next); put("lineInfo", w.info); put("lineIndex", w.index, gl.ELEMENT_ARRAY_BUFFER, Uint16Array); count.line = w.index.length;
-    sprites("fixed", [...lamps2(), ...w.nodes.map(([x, y, z], i) => [x, y, z, 3.6, ...ice, i * .37 % 1])]);
-    for (const p of all) for (const n of ["size", "center", "focal", "time", "yaw", "eye", "beam", "model", "flip", "own", "dot2", "wide", "roll"]) p.at[n] = gl.getUniformLocation(p.program, n);
-    gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL);
+  /* Built in small steps, so the page never stops for it */
+  const solids = (n, m) => { put(n + "At", m.at); put(n + "Normal", m.normal); put(n + "Kind", m.kind); count[n] = m.kind.length; };
+  let ends = [];
+  const steps = [
+    ...all.map(p => () => { if (!gl.getProgramParameter(p.program, gl.LINK_STATUS)) return null; for (const n of ["size", "center", "focal", "time", "yaw", "eye", "beam", "model", "flip", "own", "dot2", "wide", "roll"]) p.at[n] = gl.getUniformLocation(p.program, n); }),
+    () => { put("full", [-1, -1, 3, -1, -1, 3]); solids("jet", plane()); },
+    () => solids("town", town()),
+    () => { const w = lines(); put("lineAt", w.at); put("lineNext", w.next); put("lineInfo", w.info); put("lineIndex", w.index, gl.ELEMENT_ARRAY_BUFFER, Uint16Array); count.line = w.index.length; ends = w.nodes; },
+    () => sprites("fixed", [...lamps2(), ...ends.map(([x, y, z], i) => [x, y, z, 3.6, ...ice, i * .37 % 1])]),
+    () => { gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL); ready = true; }
+  ];
+  /* Does one step. True when everything is there, false while preparing, null if it can't work. */
+  function prepare() {
+    if (gone || gl.isContextLost()) return null;
+    if (!ready && !(quiet && all.some(p => !gl.getProgramParameter(p.program, quiet.COMPLETION_STATUS_KHR))) && steps.shift()() === null) return null;
+    return ready;
   }
   const feed = set => set.forEach(([name, n], i) => { gl.bindBuffer(gl.ARRAY_BUFFER, buffers[name]); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); });
   const rest = n => { for (let i = n; i < 3; i++) gl.disableVertexAttribArray(i); };
   const parked = stands.map((z, i) => pose({ x: 172 - (i % 3) * 1.5, y: 5, z, yaw: -Math.PI / 2 })), still2 = pose({ x: 0, y: 0, z: 0 });
 
   return {
+    prepare,
     /* Draws one frame. True once there is a picture, false while preparing, null if it can't work. */
     draw({ time, sharp = 1, lean = [0, 0], spin = 0, land = 1, rise = 0 }) {
       if (gone || gl.isContextLost()) return null;
-      if (!ready) {
-        if (quiet && all.some(p => !gl.getProgramParameter(p.program, quiet.COMPLETION_STATUS_KHR))) return false;
-        if (all.some(p => !gl.getProgramParameter(p.program, gl.LINK_STATUS))) return null;
-        setup(); ready = true;
-      }
+      if (!ready) return prepare() && false;
       const a = canvas.getBoundingClientRect(), b = box.getBoundingClientRect(), W = Math.round(a.width * sharp), H = Math.round(a.height * sharp);
       if (!W || !H) return true;
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
