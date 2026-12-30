@@ -1,4 +1,4 @@
-/* The homepage: the operations center, the hallway, the overview, the projects, the timeline and the skills map */
+/* The homepage: the operations center, the overview, the projects, the timeline and the skills map */
 const { $, $$, root, calm, load, soon, near, still, animate, stage, onScroll, toward, nav } = await import("./app.js" + new URL(import.meta.url).search);
 
 /* ---------- The address of a project ----------
@@ -37,10 +37,8 @@ onScroll(() => {
 const hero = $("home");
 let over = -1, left = 0;
 const flight = () => { if (!left) return 0; const t = Math.min(1, (performance.now() - left) / 780); return Math.max(1e-4, t * t * (3 - 2 * t)); };
-const scene = $("opscenter").parentNode, wall = hero.querySelector(".wall");
-$$("a", wall).forEach((a, i) => {
-  /* Further down the page has covered it */
-  a.addEventListener("focus", () => { if (scrollY > innerHeight * .3 && a.matches(":focus-visible")) scrollTo({ top: 0, behavior: "instant" }); });
+const scene = $("opscenter").parentNode;
+$$(".wall a").forEach((a, i) => {
   for (const [type, now] of [["pointerenter", i], ["focus", i], ["pointerleave", -1], ["blur", -1]]) a.addEventListener(type, () => { if (!left) over = now; });
   a.addEventListener("click", e => {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || still() || !$("opscenter").classList.contains("on")) return;
@@ -74,33 +72,17 @@ for (const type of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventLi
 $("hold").addEventListener("click", skip);
 
 /* ---------- The live scenes ----------
-   One camera, moved by the page: forward into the operations center, along the hall of servers behind it and out through its open end,
-   in for a landing at the airfield, out again along the runway, and last away from the Earth as the sun comes up. */
+   One camera, moved by the page: forward into the operations center, in for a landing at the airfield
+   and out again along the runway, and last away from the Earth as the sun comes up. */
 const part = n => Math.max(0, Math.min(1, n));
 /* The camera follows the page softly, not in steps */
 const soft = () => { let at; return (goal, gap) => at = at === undefined || Math.abs(goal - at) < 1e-4 ? goal : toward(at, goal, .14, gap); };
-const work = $("experience"), shown = $("projects"), full = matchMedia("(min-width:1001px) and (min-height:600px) and (scripting:enabled)"); /* one project fills the window */
-onScroll(() => { if (scrollY < innerHeight * 1.4) hero.style.setProperty("--go", part(scrollY / scene.offsetHeight).toFixed(4)); wall.classList.toggle("behind", scrollY > innerHeight * .4); });
-/* The hall: where the visitor is in it, how bright it is, and how much of the window is covered by text.
-   It gets dark while the projects fill the window, and at the end, where the airfield begins. */
-const pace = 9.5, read = [document.querySelector(".bio"), document.querySelector(".split"), $("skillbox")]; /* meters for each window of scrolling */
-function walk(long) {
-  const box = e => e.getBoundingClientRect(), tall = innerHeight, first = box($("about")).top, show = box(shown), end = box(work).top;
-  const before = Math.min(part((.96 - first / tall) / .8), part(scrollY / tall * 1.8 - .04)), gone = part((end / tall - .12) / .55);
-  const over = full.matches ? Math.max(part((show.top / tall - .42) / .5), part((.62 - show.bottom / tall) / .5)) : 1;
-  const text = read.reduce((sum, e) => { const { top, bottom } = box(e); return sum + Math.max(0, Math.min(tall, bottom) - Math.max(0, top)); }, 0) / tall;
-  return { walk: show.bottom > tall * .5 ? (tall - first) / tall * pace + 2 : long + 1 - (end / tall - .30) * pace, light: before * over * gone, dim: part(text * 1.5) };
-}
+onScroll(() => { if (!still() && scrollY < innerHeight * 1.2) hero.style.setProperty("--go", part(scrollY / scene.offsetHeight).toFixed(4)); });
 function scenes() {
   if (calm.matches || navigator.connection?.saveData) return lit();
-  const [into, land, rise, away, step, light, dim] = Array.from({ length: 7 }, soft), last = $("contact"), ahead = "250% 0px"; /* two and a half screens before they are in view */
-  stage("opscenter", async (canvas, box) => (await load("opscenter")).createRoom(canvas, box, dark()), gap => ({ rise: into(part(scrollY / scene.offsetHeight), gap), over, dive: flight(), begin, hurry: still() ? 0 : hurry, rest: scrollY > scene.offsetHeight }), .30)
+  const [into, land, rise, away] = [soft(), soft(), soft(), soft()], work = $("experience"), last = $("contact"), ahead = "250% 0px"; /* two and a half screens before they are in view */
+  stage("opscenter", async (canvas, box) => (await load("opscenter")).createRoom(canvas, box, dark()), gap => ({ rise: into(part(scrollY / scene.offsetHeight), gap), over, dive: flight(), begin, hurry: still() ? 0 : hurry }), .30)
     .then(again => again ? $("hold").addEventListener("click", again) : lit());
-  /* The hall is built right after the first screen, because it is next. When it is dark it rests. */
-  soon(async () => {
-    const { createHall, long } = await load("hall");
-    stage("hall", createHall, gap => { const now = walk(long), lit = light(now.light, gap); return { walk: step(now.walk, gap), light: lit, dim: dim(now.dim, gap) * .54, rest: lit < .004 }; });
-  });
   near(work, () => stage("airfield", async (canvas, box) => (await load("airfield")).createAirfield(canvas, box), gap => {
     const top = work.getBoundingClientRect().top / innerHeight;
     return { land: land(part((.72 - top) / .8), gap), rise: rise(part(-.12 - top), gap) };

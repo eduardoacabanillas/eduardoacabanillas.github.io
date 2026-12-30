@@ -925,44 +925,30 @@ function check(name, ok, info = "") {
     await context.close();
   }
 
-  /* The hall behind the middle of the page, and the flight from one project to the next */
-  async function hall() {
+  /* The first screen, and the flight from one project to the next */
+  async function flight() {
     const context = await browser.newContext({ viewport: { width: 1010, height: 610 } }), page = await context.newPage(); page.on("pageerror", e => errors.push(e.message));
-    await page.addInitScript(() => { const name = new WeakMap(), P = WebGLRenderingContext.prototype, one = P.uniform1f, three = P.uniform3f, find = P.getUniformLocation, d = P.drawArrays; Object.assign(window, { sent: {}, draws: {}, shows: [] });
+    await page.addInitScript(() => { const name = new WeakMap(), P = WebGLRenderingContext.prototype, one = P.uniform1f, find = P.getUniformLocation, d = P.drawArrays; Object.assign(window, { sent: {}, draws: {}, shows: [] });
       P.getUniformLocation = function (p, n) { const at = find.call(this, p, n); if (at) name.set(at, this.canvas.id + " " + n); return at; };
       P.uniform1f = function (at, v) { if (at) { sent[name.get(at)] = v; if (name.get(at) === "tour show") shows.push(v); } return one.call(this, at, v); };
-      P.uniform3f = function (at, ...v) { if (at && name.get(at) === "hall eye") window.eye = v; return three.call(this, at, ...v); };
       P.drawArrays = function (...a) { draws[this.canvas.id] = (draws[this.canvas.id] || 0) + 1; return d.apply(this, a); };
       let now = 0, due = []; window.requestAnimationFrame = run => { if (due.push(run) === 1) setTimeout(() => { const all = due; due = []; now += 16; for (const f of all) f(now); }, 4); return due.length; }; });
     await card(page); await page.goto(url); const on = id => page.waitForSelector(`#${id}.on`, { timeout: 15000 }).then(() => true, () => false);
     const go = (id, part) => page.evaluate(([id, part]) => scrollTo({ top: document.getElementById(id).getBoundingClientRect().top + scrollY - innerHeight * part, behavior: "instant" }), [id, part]);
     const count = async id => { await page.evaluate(() => { window.draws = {}; }); await page.waitForTimeout(400); return page.evaluate(id => draws[id] || 0, id); };
-    const settle = async () => { let a = NaN; for (let i = 0; i < 40; i++) { await page.waitForTimeout(160); const b = await page.evaluate(() => eye[2]); if (Math.abs(b - a) < .02) break; a = b; } return page.evaluate(() => ({ z: eye[2], light: sent["hall power"], dim: sent["hall veil"] })); };
-    const lit = (light, dim) => until(page, ([light, dim]) => sent["hall power"] > light && sent["hall veil"] > dim, [light, dim], 12000);
-    await on("opscenter"); await go("about", .3); const live = await on("hall"); await lit(.8, 0); const a = await settle(); await go("overview", .3); await lit(.95, .4); const b = await settle();
-    check("the camera walks along the hall as the page scrolls, and it is darker behind text", live && b.z > a.z + 4 && a.light > .8 && b.dim > .4 && b.dim < .8, JSON.stringify([a, b]));
-    /* The projects cover the hall */
-    await go("projects", 0); const tour = await on("tour"), dark = () => until(page, () => getComputedStyle(document.getElementById("hall")).visibility === "hidden", null, 12000), off = await dark();
-    check("nothing is drawn in the hall while a project fills the window", tour && off && await count("hall") === 0 && await count("tour") > 0, [tour, off].join());
+    await on("opscenter"); await go("projects", 0); const tour = await on("tour");
+    check("the operations center rests while a project fills the window", tour && await count("opscenter") === 0 && await count("tour") > 0, String(tour));
     await page.evaluate(() => { shows.length = 0; }); await page.click("#strip button:nth-child(2)"); const over = await until(page, () => shows.length > 8 && shows.at(-1) === 1, null, 12000);
     const steps = await page.evaluate(() => shows.filter(v => v > .01 && v < .99)); check("the camera flies from one project into the next", steps.length > 5 && steps[0] < steps.at(-1) && over, steps.length + " steps");
-    /* Out of the open end, where the airfield begins */
-    await go("experience", 1); const c = await settle(); await go("experience", .46); const d = await settle();
-    check("the hall opens at its end, right before the airfield", c.z > 45 && c.z < 62 && d.z > 59 && d.light > .1, JSON.stringify([c, d]));
-    await go("experience", -.1); check("and it rests from there on", await dark() && await count("hall") === 0);
     await context.close();
-    /* Without a graphics card, and without scripts, a still picture is there */
-    const still = await open({ viewport: { width: 1366, height: 768 } }); await jump(still, "#overview", 200); await still.waitForTimeout(700);
-    check("without a graphics card the hall is a still picture", await still.evaluate(async () => { const i = document.querySelector(".hall img"); await i.decode(); return /hall-still\.webp$/.test(i.currentSrc) && getComputedStyle(i).opacity === "0.55" && !document.querySelector("#hall.on") && Math.abs(document.querySelector(".hall").getBoundingClientRect().top) < 1; }));
-    await still.context().close();
-    /* A size where one row and one column of pixels look exactly along the hall. They must not come out black. */
-    const level = await (await browser.newContext({ viewport: { width: 401, height: 675 } })).newPage(); level.on("pageerror", e => errors.push(e.message)); await card(level);
-    await level.addInitScript(() => { window.worst = 9; window.read = 0; const P = WebGLRenderingContext.prototype, d = P.drawArrays; Math.sin = (sin => x => window.calmly ? 0 : sin(x))(Math.sin);
-      P.drawArrays = function (...a) { d.apply(this, a); if (this.canvas.id !== "hall" || !window.calmly) return; const w = this.drawingBufferWidth, h = this.drawingBufferHeight, o = new Uint8Array(w * h * 4); if (w !== 401 || h !== 675) return; this.readPixels(0, 0, w, h, this.RGBA, this.UNSIGNED_BYTE, o); read++;
-        const rows = [], cols = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, s = o[i] + o[i + 1] + o[i + 2]; rows[y] = (rows[y] || 0) + s / w; cols[x] = (cols[x] || 0) + s / h; }
-        for (const list of [rows, cols]) for (let i = 4; i < list.length - 4; i++) worst = Math.min(worst, list[i] / Math.min(list[i - 4], list[i + 4])); }; });
-    await level.goto(url); await jump(level, "#about", 200); await level.waitForSelector("#hall.on", { timeout: 15000 }).catch(() => {}); await level.evaluate(() => { window.calmly = true; }); await until(level, () => read > 2, null, 9000);
-    check("no row or column of the hall is black", await level.evaluate(() => read > 2 && worst > .7), await level.evaluate(() => read + " pictures, " + worst.toFixed(2))); await level.context().close();
+    /* A first visit on a slow line: until the lights come on, nothing may show through the dark room but the room itself */
+    for (const [w, h, x, y, wide, high] of [[1458, 861, 620, 560, 800, 120], [390, 844, 0, 60, 390, 130]]) {
+      const night = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage(); night.on("pageerror", e => errors.push(e.message)); await card(night); await night.route("**/js/opscenter.js*", () => {});
+      await night.goto(url, { waitUntil: "load" }); await night.waitForTimeout(700);
+      const shot = await night.screenshot({ clip: { x, y, width: wide, height: high } }), dark = await night.evaluate(() => getComputedStyle(document.querySelector(".hero .scene")).opacity);
+      const top = await night.evaluate(async data => { const i = new Image(); i.src = "data:image/png;base64," + data; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const p = c.getContext("2d"); p.drawImage(i, 0, 0); const d = p.getImageData(0, 0, c.width, c.height).data; let all = 0; for (let k = 0; k < d.length; k += 4) all += d[k] + d[k + 1] + d[k + 2]; return all / d.length * 4 / 3; }, shot.toString("base64"));
+      check(`nothing shows through the dark room before the lights come on at ${w}px`, dark < .2 && top < 15, [dark, top.toFixed(1)].join()); await night.context().close();
+    }
     /* The first screen: nothing jumps while it loads, and the links stay on the screens of the video wall */
     const top = await (await browser.newContext({ viewport: { width: 1350, height: 940 } })).newPage(); top.on("pageerror", e => errors.push(e.message));
     await top.addInitScript(() => { window.jumps = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) jumps += e.value; }).observe({ type: "layout-shift", buffered: true }); });
@@ -970,10 +956,6 @@ function check(name, ok, info = "") {
     const apart = () => top.evaluate(() => { const r = e => e.getBoundingClientRect(), wall = r(document.querySelector(".wall")), scene = r(document.querySelector(".hero .scene")); return Math.max(...["left", "top", "width", "height"].map(k => Math.abs(wall[k] - scene[k]))); });
     const off0 = await apart(); await top.evaluate(() => scrollTo({ top: 260, behavior: "instant" })); await top.waitForTimeout(200); const off1 = await apart();
     check("the links stay on the screens while the page moves", off0 < 1 && off1 < 1, [off0, off1].join());
-    const under = () => top.evaluate(() => { const r = document.querySelector(".wall a:nth-child(6)").getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(".wall"); });
-    const open1 = await under(); await top.evaluate(() => scrollTo({ top: 560, behavior: "instant" })); await top.waitForTimeout(200); const open2 = await under();
-    await top.keyboard.press("Tab"); await top.evaluate(() => scrollTo({ top: 560, behavior: "instant" })); await top.waitForTimeout(150); await top.focus(".wall a:nth-child(6)"); await top.waitForTimeout(200);
-    check("they rest once the page covers them, and the keyboard brings them back", open1 && !open2 && await top.evaluate(() => scrollY) < 300, [open1, open2, await top.evaluate(() => scrollY)].join());
     await top.context().close();
   }
 
@@ -1377,7 +1359,7 @@ function check(name, ok, info = "") {
     const plain = await open({ to: "resume/", javaScriptEnabled: false }); check("the resume works without JavaScript", await plain.isVisible(".box") && await plain.isVisible(".over a[download]")); await plain.context().close();
   }
 
-  const groups = { resume, opening, posters, smooth, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, journey, hall, marks, facts, drawers, governance, network, network2, access };
+  const groups = { resume, opening, posters, smooth, layout: () => layout([320, 390, 700, 768, 1024, 1366]), layout2: () => layout([360, 600, 760, 1121, 1300, 1920]), layout3: () => layout([520, 820, 960, 1001, 1261, 2560]), wide: () => wide([390, 768, 1366]), wide2: () => wide([320, 600, 1024, 1920]), wide3: () => wide([360, 760, 1001, 2560]), first, menu, overview, projects, gallery, routes, around, terminal, skills, phone, motion, scenes, journey, flight, marks, facts, drawers, governance, network, network2, access };
   const wanted = process.argv.slice(2);
   await Promise.all(Object.entries(groups).filter(([name]) => !wanted.length || wanted.includes(name)).map(([name, run]) => run().catch(e => check(name + " ran to the end", false, e.message.slice(0, 300)))));
   check("no browser errors or outside requests", !errors.length, errors.join(" | "));

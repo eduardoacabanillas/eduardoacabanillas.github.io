@@ -88,7 +88,7 @@ function pace(gap, waiting) {
   else if (each < 40 && (enough || sharp * .8 < least)) enough = true;
   else { was ??= { each, sharp }; sharp *= .8; enough = false; }
 }
-/* scene: where the camera is now. With rest: true nothing is drawn, for a scene that can't be seen.
+/* scene: where the camera is now.
    limit: how far dragging can turn the view before it drifts back. Without one it turns all the way around. */
 export async function stage(id, make, scene, limit) {
   /* A poster does not move with the page, so its box says whether it is in view */
@@ -101,7 +101,7 @@ export async function stage(id, make, scene, limit) {
     if (done) break;
     await new Promise(requestAnimationFrame);
   }
-  let spin = 0, push = 0, held2 = null, begin = null, resting = false;
+  let spin = 0, push = 0, held2 = null, begin = null;
   /* Back to the still picture. A canvas that is switched off turns white, so it fades out first. */
   const stop = lost => {
     acts.delete(seen); watch.unobserve(seen); canvas.classList.remove("on");
@@ -113,11 +113,8 @@ export async function stage(id, make, scene, limit) {
     for (const i of [0, 1]) lean[i] = toward(lean[i], pointer[i], .045, gap);
     if (held2 === null) { spin += push * gap * .06; push = toward(push, 0, .05, gap); if (limit) spin = toward(spin, 0, .015, gap); }
     if (limit) spin = Math.max(-limit, Math.min(limit, spin));
-    const { width: w, height: h } = canvas.getBoundingClientRect(), now = scene(gap);
-    /* A scene that rests is not on the screen at all, so nothing has to be put together from it */
-    if (resting !== !!now.rest) canvas.style.visibility = (resting = !!now.rest) ? "hidden" : "";
-    if (resting) return;
-    const done = g.draw({ time: time - begin, sharp: Math.min(sharp, Math.sqrt(2.4e6 / (w * h || 1))), lean, spin, gap, ...now });
+    const { width: w, height: h } = canvas.getBoundingClientRect();
+    const done = g.draw({ time: time - begin, sharp: Math.min(sharp, Math.sqrt(2.4e6 / (w * h || 1))), lean, spin, gap, ...scene(gap) });
     if (done === null) return stop(true);
     if (gap && !still()) pace(gap, !done);
     if (!done) { begin = time; return; }

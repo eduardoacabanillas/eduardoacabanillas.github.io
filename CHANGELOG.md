@@ -6,7 +6,12 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 13.1 (December 29, 2026)
+## 13.2 (December 29, 2026)
+
+- The hall of servers behind the middle of the homepage is gone. About Me, Overview and Skills stand on the plain dark background again, and the operations center sinks into it as the page scrolls.
+- When the homepage opens, nothing shows through the dark operations center anymore. The hall did that until the lights came on.
+
+## 13.1 (December 29, 2026, `dd5cc08`)
 
 - On phones, the back button returns to the project the visitor comes from, also when the browser has to load the homepage again. Before, it showed the first project then.
 

@@ -114,17 +114,10 @@ canvas{display:block}
 .hero .scene::after{content:"";position:absolute;inset:auto 0 0;height:30%;background:linear-gradient(#070b1400,#070b1480 55%,var(--bg));pointer-events:none}
 /* The room always covers the first screen. The video wall begins 41% into the picture, and --wall is where it lands: clear of the text. */
 .room{--wall:max(43.500vw,calc(var(--gutter) + var(--text) + 36px));--w:max(106vw,calc(min(100svh,1080px)*1.885),min(var(--wall)/.41,2900px));position:absolute;aspect-ratio:2200/1238;width:var(--w);left:clamp(100vw - var(--w),var(--wall) - var(--w)*.41,0px);top:-3%}
-/* The camera goes forward as the page starts to scroll, and the light of the room goes down */
+/* The camera goes forward as the page starts to scroll: the room stays longer than the text and its light goes down */
+.room{translate:0 calc(var(--go,0)*17svh)}
 .wall .room{scale:calc(1 + var(--go,0)*.11);transform-origin:64% 42%}
-@media (prefers-reduced-motion:no-preference) and (scripting:enabled){.hero .scene{opacity:calc(1 - var(--go,0)*.75)}}
-/* On a computer the room stays in the window until it is dark. The hall behind it takes over from there. */
-@media screen and (min-width:1001px) and (prefers-reduced-motion:no-preference) and (scripting:enabled){
-  .hero{--first:min(100svh,1080px);min-height:calc(var(--first) + 100svh);padding-bottom:100svh;margin-bottom:-100svh}
-  .hero .scene{position:sticky;top:0;flex:none;height:var(--first);margin:calc(-1*var(--bar)) calc(-1*var(--gutter)) calc(var(--bar) - var(--first));opacity:clamp(0,1.12 - var(--go,0)*1.35,1)}
-  /* The links stay on the screens of the wall */
-  .wall{bottom:auto;height:var(--first);translate:0 calc(var(--go,0)*var(--first))}
-  .wall.behind a{pointer-events:none}
-}
+.hero .scene{opacity:calc(1 - var(--go,0)*.75)}
 .room img{width:100%;height:100%}
 /* In a window that is narrow for its height, the picture gets smaller, so all eight screens fit. The floor then ends in the dark. */
 @media(min-width:1001px) and (max-width:1240px),(min-width:1001px) and (max-aspect-ratio:3/2){
@@ -191,26 +184,6 @@ h1 span{display:block;margin:.58em 0 0 var(--out);font-size:clamp(20.500px,0.348
 .caret{display:inline-block;width:.62em;height:1.200em;background:var(--ice);opacity:.9}
 .term .entry:focus-within .caret{animation:blink 1.150s steps(1) infinite}
 @keyframes blink{50%{opacity:.12}}
-
-/* ============ The hall ============
-   Behind everything from About Me to Skills. It stays in the window while the page moves, and js/hall.js walks through it.
-   It begins behind the first screen and ends behind the airfield. */
-.inside{position:relative}
-.passage{position:absolute;z-index:-1;inset:0 0 -62svh;pointer-events:none}
-.hall{position:sticky;top:0;height:100vh;height:100lvh}
-.hall :is(img,canvas){position:absolute;inset:0;width:100%;height:100%}
-.hall img{object-fit:cover;opacity:.55;-webkit-mask:linear-gradient(#0000,#000 26% 62%,#0000);mask:linear-gradient(#0000,#000 26% 62%,#0000)}
-.hall canvas{opacity:0;transition:opacity 1.200s}
-.hall canvas.on{opacity:1}
-.hall:has(canvas.on) img{opacity:0;transition:opacity .6s 1.200s}
-/* Paused before the visitor came here: the still picture is there instead */
-.held .hall:has(canvas[style*=hidden]) img{opacity:.55;transition:none}
-/* Where the first screen moves away with the page, the hall comes up slowly below it */
-.passage::after{content:"";position:absolute;inset:0 0 auto;height:62svh;background:linear-gradient(var(--bg) 8%,#070b1400)}
-@media (prefers-reduced-motion:no-preference) and (scripting:enabled){
-  .passage{top:-70svh}
-  .passage::after{content:none}
-}
 
 /* ============ Shared section pieces ============ */
 .sec{position:relative;isolation:isolate;padding:var(--gap) var(--gutter) 0;scroll-margin-top:calc(52px - var(--gap))}
@@ -333,7 +306,7 @@ h1 span{display:block;margin:.58em 0 0 var(--out);font-size:clamp(20.500px,0.348
 .project .btn:active{transform:none}
 .project .btn:focus-visible{outline-offset:4px}
 #tour,.project .act{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s;pointer-events:none}
-/* Never fully solid: when a solid layer covers a part of the hall, a browser may cut the wrong part away */
+/* Never fully solid: when a solid layer covers a part of another moving picture, a browser may cut the wrong part away */
 :is(#tour,.act).on{opacity:.999}
 .project .act{background:var(--bg)}
 html:not(.js) #tour{display:none}
@@ -347,7 +320,7 @@ html:not(.js) #tour{display:none}
 /* On a computer: the section stays in the window for half a screen of scrolling for each project */
 @media screen and (min-width:1001px) and (min-height:600px) and (scripting:enabled){
   #projects{height:calc(100svh + 7*50svh);margin-top:var(--gap);padding:0;scroll-margin-top:calc(-1*var(--bar))}
-  .pin{position:sticky;top:0;height:100svh;overflow:hidden;background:#070b14fe}
+  .pin{position:sticky;top:0;height:100svh;overflow:hidden;background:var(--bg)}
   .pin>h2{position:absolute;z-index:4;left:var(--gutter);top:calc(var(--bar) + clamp(14px,3.200svh,32px));font-size:clamp(19px,1.500vw,22px);letter-spacing:-.020em;color:#a9b7cb}
   .rail{position:absolute;inset:0}
   .project,.project+.project{margin:0}
@@ -786,7 +759,7 @@ html:not(.js) .tools-bar button{visibility:hidden}
 .held *,.held *::before,.held *::after{animation-play-state:paused!important}
 /* What only appears once is there right away. Paused, it would stay invisible. */
 .held :is(.term .answer>*,.cells i){animation:none!important}
-@media print{.bar,.scene,.wall,.passage,.strip,#tour,.act,.drawer,#term-here,.views,.steps{display:none!important}
+@media print{.bar,.scene,.wall,.strip,#tour,.act,.drawer,#term-here,.views,.steps{display:none!important}
   .medal .twin,.project .big{display:none!important}
   .hero{min-height:0!important;padding-bottom:0!important;margin-bottom:0!important}
   .pin{--gap:20px}

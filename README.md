@@ -8,7 +8,6 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `project.css`: the layout of the project pages
 - `js/app.js`: what every page has: the menu, the pop-up terminal and the pause button. `js/home.js` starts the homepage and `js/project.js` starts a project page. They load the files below when they are needed.
 - `js/gallery.js`: the projects on the homepage, one in the window at a time. See "The projects on the homepage" below.
-- `js/hall.js`: the hall of servers behind the middle of the homepage, also WebGL with no libraries. See "The camera on the homepage" below.
 - `tools/pages.js`: copies the header, the footer, the contact section, the related projects and the version from `index.html` into every project page and the resume. It also writes `404.html` and `sitemap.xml`. The small pictures of the related projects are in `tools/pictures.html`.
 - `js/opscenter.js`: the operations center at the top of the page. The room is a picture. On top of it, this file draws what moves, with WebGL and no libraries: traffic on the eight project screens, the charts, monitors that change in brightness, their reflections in the desks and the floor, and the lights on the racks. It also lights up the screen under the pointer and flies the camera into it. It pauses when it is off the screen, draws less on slow devices, and leaves the still picture in place where it can't run.
 - `js/poster.js`: the large project pictures, on the homepage and on the first screen of a project page. It moves the camera into the picture as the page scrolls, flies from one picture into the next, and sends light along the cables. `js/paths.js` holds the places of the cables. See "The first screen of a project page" below.
@@ -23,7 +22,6 @@ My cybersecurity portfolio. Plain HTML, CSS and JavaScript, no build step.
 - `js/reticle.js`: the corner marks around the button under the pointer
 - `earth.webp` and `earth-small.webp` (phones): the maps for the globe in one picture: relief, city lights, coastlines and the tone of the land. Made from NASA images (public domain).
 - `room.webp` and `room-small.webp` (phones): the operations center. `room-depth.webp` holds two gray pictures: how near everything is, and the lights on the racks. `room-mask.webp` marks the screens (red), the floor (green) and the desks (blue). All of them come from the same 3D model as the numbers at the top of `js/opscenter.js`, so replace them together.
-- `hall.webp` and `hall-small.webp` (phones): eight server racks side by side, from a 3D model. `js/hall.js` puts them on both walls again and again. `hall-lamps.webp` marks their small lights, so they can blink. `hall-still.webp` and `hall-still-small.webp` are still pictures of the hall.
 - `room-light.webp`: how much of the light in the room comes from each lamp, for the opening. Ten small pictures: the eight screens, the monitors and the ceiling. It belongs to the same 3D model and only loads when the opening plays.
 - `wall.webp` and `wall-small.webp` (phones): the eight project screens of the video wall from close by, two rows of four in the order of the projects. `room.webp` already shows them. These keep them sharp when the camera flies in. The links over the screens are in `index.html`, and their places are in `style.css` under `.wall`. A new project order or name means new pictures of the wall and the room.
 - `brand/` and `icon.svg`: the symbol for the browser tab, phones and the skills map. See "Name and symbol" below.
@@ -127,9 +125,7 @@ On a first visit the room starts in the dark. The eight screens come on from lef
 
 ### The camera on the homepage
 
-Scrolling moves the camera of the four live scenes. `js/home.js` works out how far the page has moved and hands it to each scene: `rise` for the operations center, `walk` for the hall, `land` and `rise` for the airfield, and `near` for the Earth. The room also moves a little by itself (`--go` in `style.css`), and the links over its screens move with it. With reduced motion, the still pictures stay.
-
-The hall is 62 meters long, and its open end leads to the airfield. The way from About Me to the projects starts at the operations center, and the way through Skills is counted back from the open end, so the camera always comes out just before Experience. `dim` makes the hall darker the more of the window is covered by text. While a project fills the window, nothing is drawn.
+Scrolling moves the camera of the three live scenes. `js/home.js` works out how far the page has moved and hands it to each scene: `rise` for the operations center, `land` and `rise` for the airfield, and `near` for the Earth. The room also moves a little by itself (`--go` in `style.css`), and the links over its screens move with it. With reduced motion, the still pictures stay.
 
 ### Smooth movement
 
@@ -210,7 +206,6 @@ Linux Essentials and ITIL 4 Foundation have no Verify link because I haven't add
 These notes stay here. Each project page says under Type what kind of project it is, and the Command Center lists its demo data as synthetic.
 
 - The operations center at the top is a 3D scene, not a real workplace. Its video wall shows the eight projects, with the facts from their pages. The monitors on the desks show the Command Center screenshots, a network diagram and charts. The charts and the traffic are made up by a formula. They show no live or measured data.
-- The hall of servers behind the middle of the page is a 3D scene, not a real data center.
 - The airfield behind Experience. It is not a real airport or an Amazon building, and the planes and network connections are made up.
 - The pictures of the investigations are 3D illustrations, not photos or evidence. The ten marks on the hard drive stand for the ten pieces of potential evidence. Their positions are illustrative.
 - The event in the SHA-256 demo is a sample. The fingerprint is real and is worked out in the browser.
