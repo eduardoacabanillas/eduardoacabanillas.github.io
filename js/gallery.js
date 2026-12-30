@@ -110,6 +110,7 @@ export function createGallery(cards, live) {
     /* A little past the middle, so it never flickers between two */
     if (now < 0 || Math.abs(at - now) > .56) show(closest(at));
   });
-  if (!wide.matches) show(0);
+  /* The browser brings back the place on the page, but not the place in the row. The visitor may come from the page of a project. */
+  if (!wide.matches) { const from = Math.max(0, index(globalThis.navigation?.activation?.from?.url)); list.scrollLeft = pitch() * from; show(from); }
   return { to, get now() { return now; } };
 }

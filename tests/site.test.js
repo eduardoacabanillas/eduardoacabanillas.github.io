@@ -369,6 +369,7 @@ function check(name, ok, info = "") {
     const swiped = await until(phone, () => document.querySelector("#gallery .now").id === "governance" && document.querySelector("#strip [aria-current]").textContent === "Governance"); await phone.tap("#strip button:nth-child(8)");
     check("a swipe moves the dots, and a dot moves the row", swiped && await until(phone, () => document.querySelector("#gallery .now").id === "forensics" && document.querySelector("#forensics a").getBoundingClientRect().left > 0));
     await phone.tap("#forensics a"); await phone.waitForURL(url + at("forensics")); check("a tap opens the project", true);
+    await phone.goBack(); check("and the back button returns to it in the row", await until(phone, () => document.querySelector("#gallery .now")?.id === "forensics" && Math.abs(document.querySelector("#forensics").getBoundingClientRect().right - innerWidth) < 60), await phone.evaluate(() => document.querySelector("#gallery .now")?.id));
     await phone.context().close();
   }
 

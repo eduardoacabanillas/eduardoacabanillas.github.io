@@ -6,7 +6,11 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 13.0 (December 29, 2026)
+## 13.1 (December 29, 2026)
+
+- On phones, the back button returns to the project the visitor comes from, also when the browser has to load the homepage again. Before, it showed the first project then.
+
+## 13.0 (December 29, 2026, `ab3b5fa`)
 
 - Every project has the whole window. On a computer the section stays in place while the page scrolls, the camera flies from one project into the next, and a row of eight small pictures jumps to any of them. CloudTrail, Wireshark and phishing play their replay over the picture. On phones the projects stand in a row to swipe through, about one screen instead of six. The row of pictures replaces the filter.
 - The certifications stand on a dark, polished floor with their reflections, Security+ in the middle. On phones there are three rows: support, security, and data and projects. The badges and the Verify links are the same.
