@@ -73,6 +73,9 @@ function check(name, ok, info = "") {
       const sizes = badges.map(b => b.size), one = width > 1000, rows = one ? [badges] : [0, 3, 6].map(i => badges.slice(i, i + 3));
       const grows = one ? sizes.every((s, i) => s === sizes[8 - i] && (!i || i > 4 || s >= sizes[i - 1])) && sizes[4] > sizes[0] : new Set(sizes).size === 1;
       check(`nine badges stand on ${rows.length === 1 ? "one floor" : "three floors"} at ${width}px`, badges.length === 9 && grows && sizes[0] >= 64 && badges.every(b => b.square && b.name && b.left >= 0 && b.right <= width) && rows.every(r => r.every(b => Math.abs(b.floor - r[0].floor) < 2) && r.every((b, i) => !i || b.left >= r[i - 1].right && b.at[0] > r[i - 1].at[1])), sizes.join());
+      const plain = await page.$$eval(".certs li", all => all.every(li => { const imgs = [...li.querySelectorAll("img")]; for (let e = imgs[0]; e && !e.matches(".certs"); e = e.parentElement) { const s = getComputedStyle(e); if (s.filter !== "none" || s.opacity !== "1" || s.transform !== "none" || s.rotate !== "none" || s.scale !== "none" || (s.maskImage || "none") !== "none" || s.webkitBoxReflect && s.webkitBoxReflect !== "none") return false; } return imgs.length === 1; }));
+      const gaps = rows.flatMap(r => r.slice(1).map((b, i) => Math.round(b.left - r[i].right)));
+      check(`the badges are shown once, unchanged and with space between them at ${width}px`, plain && Math.min(...gaps) >= 12, [plain, Math.min(...gaps)].join());
       /* No two areas on the skills map may touch, and no two labels on a case picture */
       const touch = await page.evaluate(() => {
         const all = [...document.querySelectorAll(".board .hub")].filter(b => b.offsetParent).map(b => [b.textContent, b.getBoundingClientRect()]), bad = [];

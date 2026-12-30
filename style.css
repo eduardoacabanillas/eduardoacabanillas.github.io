@@ -504,29 +504,25 @@ html:not(.js) #tour{display:none}
 .did li::before{content:"";position:absolute;left:0;top:.78em;width:9px;height:1px;background:var(--blue)}
 
 /* ============ Certifications ============
-   Nine badges stand on a dark, polished floor, with Security+ in the middle. The artwork belongs to CompTIA, LPI and PeopleCert
-   and is shown unchanged. On phones they stand in three rows: support, security, and data and projects. */
-#certifications{--floor:calc(100% - clamp(230px,17vw,268px));overflow:clip;margin-top:var(--gap);padding-top:clamp(64px,6vw,96px);padding-bottom:clamp(76px,7vw,112px);scroll-margin-top:calc(60px - clamp(64px,6vw,96px))}
-/* The light behind the badges, the floor, and the line where they meet */
-#certifications::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#3b82f600 4%,#7dd3fc99 34% 66%,#3b82f600 96%) 0 var(--at)/100% 1px no-repeat,linear-gradient(#070b1400 var(--at),#0c1830 var(--at),#080e1a calc(var(--at) + 130px),var(--bg) calc(var(--at) + 230px)),radial-gradient(ellipse 52% 250px at 50% var(--at),#2563eb59,#1d4ed826 46%,#1d4ed800);--at:calc(100% - clamp(76px,7vw,112px) - var(--feet));-webkit-mask:linear-gradient(90deg,#0000,#000 16% 84%,#0000);mask:linear-gradient(90deg,#0000,#000 16% 84%,#0000)}
+   Nine badges in front of a soft light, with Security+ in the middle. The artwork belongs to CompTIA, LPI and PeopleCert
+   and is shown unchanged: no reflections, no effects, and nothing that touches it. On phones they stand in three rows: support, security, and data and projects. */
+#certifications{overflow:clip;margin-top:var(--gap);padding-top:clamp(64px,6vw,96px);padding-bottom:clamp(76px,7vw,112px);scroll-margin-top:calc(60px - clamp(64px,6vw,96px))}
+/* The light behind the badges */
+#certifications::before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse 54% 260px at 50% calc(100% - clamp(76px,7vw,112px) - 172px),#2563eb4d,#1d4ed821 48%,#1d4ed800)}
 .certs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));align-items:end;margin-inline:-14px;padding-top:clamp(20px,3vw,48px);text-align:center;perspective:1200px}
-#certifications{--feet:168px}
 .certs :is(a,div){position:relative;display:flex;flex-direction:column;align-items:center;color:var(--ink);text-decoration:none}
 /* Smaller toward both ends, like a group that stands in a curve */
 .certs li{--far:0}
 .certs :is(li:nth-child(4),li:nth-child(6)){--far:1}.certs :is(li:nth-child(3),li:nth-child(7)){--far:2}.certs :is(li:nth-child(2),li:nth-child(8)){--far:3}.certs :is(li:first-child,li:last-child){--far:4}
-.medal{position:relative;display:block;width:min(calc(100% - 2px - var(--far)*5px),calc(156px - var(--far)*8px));margin-bottom:98px}
-.medal img{width:100%;height:auto;transition:translate .45s var(--ease),opacity .45s}
-/* The reflection gets softer and weaker with the distance to the floor */
-.medal .twin{position:absolute;left:0;top:calc(100% + 1px);scale:1 -1;opacity:.40;filter:blur(1.200px);-webkit-mask:linear-gradient(#0000 40%,#0006 70%,#000);mask:linear-gradient(#0000 40%,#0006 70%,#000);pointer-events:none}
+.medal{position:relative;display:block;width:min(calc(100% - 18px - var(--far)*4px),calc(148px - var(--far)*7px));margin-bottom:26px}
+.medal img{width:100%;height:auto;transition:translate .45s var(--ease)}
 .certs h3{font-size:15px;line-height:1.25;letter-spacing:-.008em;font-stretch:104%;font-weight:500}
 .certs h3{white-space:nowrap}
 .certs p{display:flex;align-items:center;min-height:36px;font-size:14px;color:var(--muted)}
 .go{display:inline-flex;align-items:center;gap:3px;min-height:36px;font-size:14px;font-weight:500;color:var(--ice)}
 .go .i{width:15px;height:15px}
-/* A badge that is picked up rises, and its reflection sinks */
+/* A badge that is picked up rises */
 .certs :is(li:hover,a:focus-visible) img{translate:0 -10px}
-.certs :is(li:hover,a:focus-visible) .twin{translate:0 10px;opacity:.26}
 .certs a:hover .go{color:var(--ink);text-decoration:underline 1px;text-underline-offset:4px}
 
 /* ============ Education ============ */
@@ -629,16 +625,16 @@ footer a{display:inline-block;min-height:24px}
   h1{font-size:clamp(33.500px,8.178vw,65.500px)}
   .last{padding-bottom:clamp(280px,40vw,420px)}
   .last .globe{width:clamp(620px,118vw,1200px);left:62%;top:calc(100% - clamp(230px,34vw,380px))}
-  /* Nine badges, three by three. Every row has its own floor. */
-  #certifications{--feet:140px;padding-bottom:72px}
+  /* Nine badges, three by three. Every row has its own light. */
+  #certifications{padding-bottom:72px}
   #certifications::before{display:none}
   .certs{grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 0;max-width:660px;margin-inline:auto;padding-top:12px}
   .certs li{position:relative}
-  .certs li::before{content:"";position:absolute;z-index:-1;inset:auto 0 var(--feet);height:150px;background:linear-gradient(90deg,var(--a,#7dd3fc99),var(--b,#7dd3fc99)) 0 100%/100% 1px no-repeat,radial-gradient(ellipse var(--r,150%) 100% at var(--x,50%) 100%,#2563eb4d,#1d4ed800 78%)}
-  .certs li:nth-child(3n+1){--a:#3b82f600;--x:150%;--r:150%}
-  .certs li:nth-child(3n){--b:#3b82f600;--x:-50%;--r:150%}
+  .certs li::before{content:"";position:absolute;z-index:-1;inset:-24px 0 70px;background:radial-gradient(ellipse 150% 62% at var(--x,50%) 50%,#2563eb40,#1d4ed800 78%)}
+  .certs li:nth-child(3n+1){--x:150%}
+  .certs li:nth-child(3n){--x:-50%}
   .certs li:nth-child(n){--far:0}
-  .medal{width:min(82%,148px);margin-bottom:70px}
+  .medal{width:min(82%,148px);margin-bottom:20px}
   .last::after{height:60%;inset:0 0 auto;background:linear-gradient(var(--bg) 62%,#070b1400)}
   .role{grid-template:none/minmax(0,1fr)}
   .score{grid-column:1;grid-row:auto;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:20px 32px;margin-top:18px}
@@ -705,8 +701,7 @@ footer a{display:inline-block;min-height:24px}
   .score{gap:18px 24px}
   .certs{margin-inline:-6px}
   .certs h3{font-size:14.500px;white-space:normal;text-wrap:balance}
-  .medal{margin-bottom:58px}
-  #certifications{--feet:128px}
+  .medal{margin-bottom:16px}
   .last{padding-bottom:300px}
   .last .globe{top:calc(100% - 220px)}
   .contact .actions .btn{flex:1 1 100%}
@@ -760,7 +755,7 @@ html:not(.js) .tools-bar button{visibility:hidden}
 /* What only appears once is there right away. Paused, it would stay invisible. */
 .held :is(.term .answer>*,.cells i){animation:none!important}
 @media print{.bar,.scene,.wall,.strip,#tour,.act,.drawer,#term-here,.views,.steps{display:none!important}
-  .medal .twin,.project .big{display:none!important}
+  .project .big{display:none!important}
   .hero{min-height:0!important;padding-bottom:0!important;margin-bottom:0!important}
   .pin{--gap:20px}
   .project,.project+.project{min-height:0;margin:0;padding:18px 0;border-top:1px solid var(--rule);break-inside:avoid}

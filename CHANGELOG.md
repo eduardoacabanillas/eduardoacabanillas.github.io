@@ -6,7 +6,11 @@ Small changes add 0.1 (1.6 to 1.7). A full redesign starts a new whole number (2
 
 The code after each date is the commit for that version.
 
-## 13.2 (December 29, 2026)
+## 13.3 (December 29, 2026)
+
+- The certification badges have no reflections anymore. Each badge is shown once, as its owner made it, with more free space around it. The floor and its line are gone too, because the line touched the badges.
+
+## 13.2 (December 29, 2026, `fbe3458`)
 
 - The hall of servers behind the middle of the homepage is gone. About Me, Overview and Skills stand on the plain dark background again, and the operations center sinks into it as the page scrolls.
 - When the homepage opens, nothing shows through the dark operations center anymore. The hall did that until the lights came on.

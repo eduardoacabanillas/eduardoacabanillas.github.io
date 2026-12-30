@@ -190,7 +190,7 @@ Colors: `#E2E8F0` on the page, white on `#3B82F6` for the icons.
 
 ## Badges and logos
 
-The files in `badges/` are the issuers' own artwork. They were only scaled down and centered, so all nine look the same size. On the page they get a little smaller toward both ends. The reflection is the same file upside down (`class="twin"`), and `--feet` in `style.css` says how far the floor is from the lower edge.
+The files in `badges/` are the issuers' own artwork. They were only scaled down and centered, so all nine look the same size. On the page they get a little smaller toward both ends. CompTIA does not allow its logo to be distorted or rotated, so each badge is shown once and as it is: no reflections, no effects, and free space around it.
 
 - CompTIA A+, Network+, Security+, CySA+, PenTest+, Data+ and Project+: the "ce" badges from CompTIA's page on Credly. The "ce" versions match my records on CompTIA CertMetrics.
 - Linux Essentials: the Linux Professional Institute page on Credly
